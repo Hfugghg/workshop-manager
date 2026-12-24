@@ -48,7 +48,7 @@ Gradle 需 9.9.4 或兼容版本；Android SDK 路径通过 `android-app/local.p
 
 构建使用 JDK 25；Android 应用仍以 Java 17 字节码为目标，并由设备自带的 Android 运行时执行。依赖本地 Maven 仓库中的 JavaSteam fork（`1.8.0-wm2`，单独仓库：<https://github.com/Hfugghg/JavaSteam>，分支 `workshop-manager`；克隆到 `third_party/JavaSteam` 后按 [docs/JAVASTEAM_NOTES.md](docs/JAVASTEAM_NOTES.md) §5 构建并安装）。VS Code 工作区已配置（`.vscode/settings.json`）：Java 扩展不导入 Gradle 项目，`third_party/`、`tools/` 排除编辑/搜索，`experiments/` 排除 SonarLint 独立分析与 Java 诊断。
 
-本项目为非官方客户端，与 Valve 及任何游戏开发商无关。开源许可证尚未确定。
+本项目采用 [MIT License](LICENSE)；用到的第三方开源组件及许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。本项目为非官方客户端，与 Valve 及任何游戏开发商无关。
 
 ## 2. 硬性约束
 
@@ -87,12 +87,15 @@ Gradle 需 9.9.4 或兼容版本；Android SDK 路径通过 `android-app/local.p
 | [docs/TODO.md](docs/TODO.md) | 待办清单：已完成、进行中与未开始事项 |
 | [docs/PROJECT_DRAFT.md](docs/PROJECT_DRAFT.md) | 项目规划修订版：整合实测后的技术选型、缺陷清单、路线与风险（已按当前实现同步） |
 | [docs/steamcmd-arm64-android-plan.md](docs/steamcmd-arm64-android-plan.md) | 历史附录（已放弃）：`sonroyaalmerol/steamcmd-arm64` 仓库分析、Termux/proot 验证步骤、内嵌 rootfs 方案细节 |
+| [LICENSE](LICENSE) / [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | 项目 MIT 许可证；第三方开源组件、版本与许可证汇总 |
 
 ## 5. 当前仓库内容
 
 ```text
 workshop-manager/
 ├── README.md
+├── LICENSE                       # MIT License
+├── THIRD_PARTY_NOTICES.md        # 第三方开源组件与许可证汇总
 ├── .gitignore
 ├── .vscode\settings.json        # VS Code 工作区配置
 ├── docs\
