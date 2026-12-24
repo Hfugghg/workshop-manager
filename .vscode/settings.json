@@ -1,0 +1,37 @@
+{
+    "java.configuration.updateBuildConfiguration": "interactive",
+    // No Java Gradle project in this workspace is meant to be imported by the Java extension:
+    // android-app is Kotlin/Android (built with Gradle CLI), and third_party/JavaSteam is
+    // imported only when working inside that fork. Its release signing config otherwise fails
+    // the Gradle sync every time VS Code starts.
+    "java.import.gradle.enabled": false,
+    "java.import.exclusions": [
+        "**/third_party/**",
+        "**/tools/**"
+    ],
+    // third_party/ (JavaSteam fork + upstream tarball) and experiments/ are built outside the
+    // Java extension (Gradle/Maven CLI), so the language server sees them without their full
+    // classpath and reports false errors (TestPackets.java even hits javac's 100-error cap).
+    // Hide those diagnostics here; open those folders on their own when editing them.
+    "java.diagnostic.filter": [
+        "**/third_party/**",
+        "**/experiments/**"
+    ],
+    // The Java probe under experiments/ is a throwaway CLI, not part of the app; its
+    // console-based output is intentional and SonarLint's main-frame rules drown the Problems panel.
+    // This setting is a single glob string, not an array.
+    "sonarlint.analysisExcludesStandalone": "**/experiments/**",
+    "gradle.nestedProjects": false,
+    "files.watcherExclude": {
+        "**/third_party/**": true,
+        "**/tools/**": true,
+        "**/build/**": true,
+        "**/.gradle/**": true
+    },
+    "search.exclude": {
+        "**/third_party/**": true,
+        "**/tools/**": true,
+        "**/build/**": true,
+        "**/.gradle/**": true
+    }
+}

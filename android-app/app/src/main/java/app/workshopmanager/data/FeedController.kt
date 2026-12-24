@@ -1,0 +1,178 @@
+package app.workshopmanager.data
+
+import app.workshopmanager.steam.SteamSession
+import app.workshopmanager.workshop.TagCatalog
+import app.workshopmanager.workshop.TagFilter
+import app.workshopmanager.workshop.TagGroup
+import app.workshopmanager.workshop.WorkshopApi
+import app.workshopmanager.workshop.WorkshopItem
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class Feed(
+    val query: String = "",
+    val source: WorkshopApi.Source = WorkshopApi.Source.Everyone,
+    val sort: WorkshopApi.Sort = WorkshopApi.Sort.Trend,
+    /** How far back the trending sort looks. */
+    val trendDays: Int = 7,
+    val filter: TagFilter = TagFilter(),
+    val items: List<WorkshopItem> = emptyList(),
+    /** Sections declared by the game; empty if it has none or they could not be read. */
+    val sections: List<TagGroup> = emptyList(),
+    val sectionsLoading: Boolean = false,
+    /** Declared tags that no item carries. */
+    val unusedTags: Set<String> = emptySet(),
+    /** Frequent tags among the results, offered when there are no declared sections. */
+    val commonTags: List<String> = emptyList(),
+    val total: Int = 0,
+    val nextCursor: String? = null,
+    val loading: Boolean = false,
+    val loaded: Boolean = false,
+    val error: String? = null,
+)
+
+/** The discover screen's paged query; lives outside composition so it survives navigation. */
+class FeedController(
+    private val scope: CoroutineScope,
+    private val session: SteamSession,
+    private val api: WorkshopApi,
+    private val settings: SettingsStore,
+    private val tags: TagCatalog,
+) {
+    private val _feed = MutableStateFlow(Feed())
+    val feed = _feed.asStateFlow()
+    private var job: Job? = null
+    private var tagsJob: Job? = null
+    private var unusedJob: Job? = null
+
+    /** Searching and sorting cover the whole workshop, so both leave a personal source. */
+    fun search(query: String) = changeFilter { it.copy(query = query, source = WorkshopApi.Source.Everyone) }
+
+    fun sortBy(sort: WorkshopApi.Sort) =
+        changeFilter { it.copy(sort = sort, query = "", source = WorkshopApi.Source.Everyone) }
+
+    fun trendOver(days: Int) = changeFilter { it.copy(trendDays = days) }
+
+    fun browse(source: WorkshopApi.Source) = changeFilter { it.copy(source = source, query = "") }
+
+    fun filterBy(filter: TagFilter) = changeFilter { it.copy(filter = filter) }
+
+    /** Drops all filters and results. */
+    fun reset() {
+        job?.cancel()
+        tagsJob?.cancel()
+        unusedJob?.cancel()
+        _feed.value = Feed()
+    }
+
+    fun refresh() {
+        job?.cancel()
+        _feed.update { it.copy(items = emptyList(), nextCursor = null, total = 0, error = null, loading = false) }
+        loadSections()
+        findUnusedTags()
+        load("*")
+    }
+
+    /** Tag sections come over HTTP, independently of the Steam connection. */
+    private fun loadSections() {
+        val appId = settings.settings.value.appId
+        if (appId == 0 || _feed.value.sections.isNotEmpty() || tagsJob?.isActive == true) return
+        _feed.update { it.copy(sectionsLoading = true) }
+        tagsJob = scope.launch {
+            val sections = try {
+                tags.load(appId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                emptyList()
+            }
+            _feed.update { it.copy(sections = sections, sectionsLoading = false) }
+            findUnusedTags()
+        }
+    }
+
+    /** Counting needs the Steam connection, which may come after the sections do. */
+    private fun findUnusedTags() {
+        val appId = settings.settings.value.appId
+        val tags = _feed.value.sections.flatMap { group -> group.options.map { it.name } }
+        if (!session.state.value.online || tags.isEmpty() || unusedJob?.isActive == true) return
+        unusedJob = scope.launch {
+            try {
+                val unused = this@FeedController.tags.unused(appId, tags) { api.tagCount(appId, it) }
+                _feed.update { it.copy(unusedTags = unused) }
+            } catch (e: TimeoutCancellationException) {
+                session.log.add("统计标签数量超时")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                session.log.add("统计标签数量失败：$e")
+            }
+        }
+    }
+
+    fun loadMore() {
+        val feed = _feed.value
+        if (feed.loading || feed.error != null) return
+        load(feed.nextCursor ?: return)
+    }
+
+    fun retry() {
+        val cursor = _feed.value.nextCursor ?: "*"
+        _feed.update { it.copy(error = null) }
+        load(cursor)
+    }
+
+    private fun changeFilter(change: (Feed) -> Feed) {
+        _feed.update(change)
+        refresh()
+    }
+
+    private fun load(cursor: String) {
+        if (!session.state.value.online || settings.settings.value.appId == 0) return
+        _feed.update { it.copy(loading = true) }
+        job = scope.launch {
+            val feed = _feed.value
+            val current = settings.settings.value
+            try {
+                val page = api.query(
+                    current.appId, feed.source, feed.sort, feed.trendDays, feed.query, feed.filter, feed.sections,
+                    cursor, current.hideMature, current.blockedTags[current.appId].orEmpty(),
+                )
+                _feed.update { it.append(page) }
+            } catch (e: TimeoutCancellationException) {
+                fail("请求超时")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                session.log.add("工坊查询失败：$e")
+                fail(e.message ?: e.toString())
+            }
+        }
+    }
+
+    private fun Feed.append(page: WorkshopApi.Page): Feed {
+        val merged = (items + page.items).distinctBy { it.id }
+        val common = merged.flatMap { it.tags }.groupingBy { it }.eachCount()
+            .entries.sortedByDescending { it.value }.take(MAX_TAGS).map { it.key }
+        return copy(
+            items = merged,
+            commonTags = (filter.include + filter.exclude + common).distinct(),
+            total = page.total,
+            nextCursor = page.nextCursor,
+            loading = false,
+            loaded = true,
+        )
+    }
+
+    private fun fail(message: String) = _feed.update { it.copy(loading = false, loaded = true, error = message) }
+
+    private companion object {
+        const val MAX_TAGS = 16
+    }
+}

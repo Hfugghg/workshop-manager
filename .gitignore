@@ -1,0 +1,43 @@
+# Verification tools (may contain downloaded content and Steam credentials)
+tools/
+
+# Build outputs / probe artifacts
+**/target/
+**/build/
+**/.gradle/
+**/out/
+**/token/
+**/qr_url.txt
+*.log
+
+# JavaSteam fork is its own git repository (branch workshop-manager)
+third_party/JavaSteam/
+third_party/JavaSteam-tarball/
+third_party/*.tar.gz
+third_party/*.zip
+
+# Device screenshots may contain account information
+screen*.png
+
+# Release signing material
+*.jks
+*.keystore
+keystore.properties
+
+# Android / Kotlin build outputs
+android-app/local.properties
+**/.kotlin/
+**/.idea/
+*.iml
+
+# OMC runtime state
+.omc/
+
+# Probe download outputs
+experiments/javasteam-probe/out*/
+
+# Local private notes (unredacted environment details, original docs)
+.local/
+
+# Local Maven proxy settings for the probe
+experiments/javasteam-probe/maven-settings.xml

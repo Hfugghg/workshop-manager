@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An open-end wrench letting off steam. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:rotation="45"
+        android:translateX="59"
+        android:translateY="49">
+        <path
+            android:fillType="evenOdd"
+            android:pathData="M-7,-13.83V0Q-7,3 -4,3H4Q7,3 7,0V-13.83A15.5,15.5 0,0 1,6 14.29V30A6,6 0,0 1,-6 30V14.29A15.5,15.5 0,0 1,-7 -13.83ZM3,30a3,3 0,1 0,-6 0a3,3 0,1 0,6 0Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:endColor="#5B41D9"
+                    android:endX="8"
+                    android:endY="34"
+                    android:startColor="#C3B8FF"
+                    android:startX="-12"
+                    android:startY="-14"
+                    android:type="linear" />
+            </aapt:attr>
+        </path>
+    </group>
+    <path android:fillColor="#F2EAFBFF" android:pathData="M61.2,40a3.8,3.8 0,1 0,7.6 0a3.8,3.8 0,1 0,-7.6 0Z" />
+    <path android:fillColor="#E6EAFBFF" android:pathData="M65.3,33.5a5.2,5.2 0,1 0,10.4 0a5.2,5.2 0,1 0,-10.4 0Z" />
+    <path android:fillColor="#B3EAFBFF" android:pathData="M73,32a3.6,3.6 0,1 0,7.2 0a3.6,3.6 0,1 0,-7.2 0Z" />
+</vector>

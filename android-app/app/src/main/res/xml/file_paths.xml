@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="preview" path="preview/" />
+    <external-files-path name="workshop" path="workshop/" />
+    <files-path name="workshop_internal" path="workshop/" />
+    <external-path name="downloads" path="Download/WorkshopManager/" />
+</paths>

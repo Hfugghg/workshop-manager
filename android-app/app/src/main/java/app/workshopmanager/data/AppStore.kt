@@ -1,0 +1,84 @@
+package app.workshopmanager.data
+
+import android.content.Context
+import android.os.SystemClock
+import app.workshopmanager.content.ContentRepository
+import app.workshopmanager.download.DownloadManager
+import app.workshopmanager.steam.OwnedGame
+import app.workshopmanager.steam.SteamSession
+import app.workshopmanager.workshop.GameSearch
+import app.workshopmanager.workshop.TagCatalog
+import app.workshopmanager.workshop.WorkshopApi
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+
+/** Process-wide object graph shared by all screens. */
+class AppStore(context: Context) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val preferences = SettingsStore(context)
+
+    val session = SteamSession(context)
+    val api = WorkshopApi(session)
+    val downloads = DownloadManager(context, session, preferences.settings)
+    val content = ContentRepository(context, session, api, downloads)
+    val discover = FeedController(scope, session, api, preferences, TagCatalog(context, session))
+    val subscriptions = SubscriptionsController(
+        scope,
+        online = { session.state.value.online },
+        fetch = api::subscriptions,
+        remove = { appId, itemId -> api.setSubscribed(appId, itemId, false) },
+        log = session.log::add,
+        clock = SystemClock::elapsedRealtime,
+        votes = api::votes,
+    )
+    val settings = preferences.settings
+    val gameSearch = GameSearch(session, api)
+
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val messages = _messages.asSharedFlow()
+
+    /** Set when a Workshop link is shared into the app. */
+    val pendingLink = MutableStateFlow<Long?>(null)
+
+    init {
+        val proxy = settings.value.proxy
+        session.setProxy(proxy)
+        if (session.hasSavedToken()) session.login(proxy)
+        scope.launch {
+            session.state.map { it.online }.distinctUntilChanged().collect { online ->
+                if (online && !discover.feed.value.loaded) discover.refresh()
+            }
+        }
+        scope.launch {
+            session.state.map { it.account }.distinctUntilChanged().collect { account ->
+                if (account == null) discover.reset()
+                subscriptions.reset()
+            }
+        }
+    }
+
+    fun message(text: String) {
+        _messages.tryEmit(text)
+    }
+
+    fun updateSettings(change: (Settings) -> Settings) {
+        val old = settings.value
+        preferences.update(change)
+        val new = settings.value
+        if (old.proxy != new.proxy) session.setProxy(new.proxy)
+        if (old.hideMature != new.hideMature || old.blockedTags != new.blockedTags) discover.refresh()
+    }
+
+    fun selectGame(game: OwnedGame) {
+        updateSettings { it.copy(appId = game.appId, appName = game.name) }
+        discover.reset()
+        discover.refresh()
+    }
+}
