@@ -3,7 +3,7 @@
 - 版本：0.2.4-draft（2026-12-25：标记 steamcmd 等候选方案已放弃、同步订阅/实现现状；2026-12-24：同步 Android 代码现状、警告清理；2026-12-23：Android Compose 客户端、文件预览与使用须知）
 - 首要任务：**先验证下载链路（含 Android 独立下载），再开发完整 UI。**
 - 图例：`[x]` 已完成并验证；`[~]` 部分完成/源码已核对但未运行；`[ ]` 未开始。
-- 当前进度：Steam 会话、下载、内容读取和界面已迁入 `android-app/core`，Android 与桌面共用（见 [ARCHITECTURE.md](ARCHITECTURE.md)）。Windows 桌面端可登录并浏览、管理订阅，内置播放器支持边下边播；界面正在按桌面习惯分步重做（见 [TODO.md](TODO.md)），Windows 免安装版和 MSI 可以打包（安装过程未验证）；Linux 未验证。
+- 当前进度：Steam 会话、下载、内容读取和界面已迁入 `android-app/core`，Android 与桌面共用（见 [ARCHITECTURE.md](ARCHITECTURE.md)）。Windows 桌面端可登录并浏览、管理订阅，内置播放器支持边下边播；界面正在按桌面习惯分步重做（见 [TODO.md](TODO.md)），Windows 免安装版和安装程序可以打包；Linux 未验证。
 
 ## 下一步（Android）
 

@@ -7,8 +7,8 @@ plugins {
     id("org.jetbrains.compose") version "1.13.0" apply false
 }
 
-// Some security software (360) refuses to let the build write this copy of a Windows system DLL, which failed
-// desktop packaging. WiX only needs it to build patch (.msp) files, which we don't make.
+// Compose unpacks WiX even when no MSI is built. Some security software (360) refuses to let the build write
+// this copy of a Windows system DLL, which fails packaging; WiX only needs it for patch (.msp) files.
 tasks.withType<Copy>().matching { it.name == "unzipWix" }.configureEach {
     exclude("mspatchc.dll")
 }

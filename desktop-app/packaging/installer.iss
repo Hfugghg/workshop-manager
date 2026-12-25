@@ -1,0 +1,45 @@
+; Windows installer, built by `gradle :desktop:packageInstaller`, which passes the version and folders.
+#define AppName "Workshop Manager"
+
+[Setup]
+AppId={{8F1C9A4E-3D52-4B7A-9C61-2E0D5A7B4F13}
+AppName={#AppName}
+AppVersion={#AppVersion}
+AppPublisher=Hfugghg
+AppPublisherURL=https://github.com/Hfugghg/workshop-manager
+; Installs for the current user unless "for all users" is chosen.
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog
+DefaultDirName={autopf}\{#AppName}
+DisableProgramGroupPage=yes
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+SetupIconFile=app.ico
+UninstallDisplayIcon={app}\{#AppName}.exe
+WizardStyle=modern
+Compression=lzma2/max
+SolidCompression=yes
+OutputDir={#OutputDir}
+OutputBaseFilename=WorkshopManager-{#AppVersion}-setup
+
+[Languages]
+Name: "zh"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
+Name: "en"; MessagesFile: "compiler:Default.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+
+[InstallDelete]
+; Library file names change between versions, so an upgrade must not leave the old ones behind.
+Type: filesandordirs; Name: "{app}\app"
+Type: filesandordirs; Name: "{app}\runtime"
+
+[Files]
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+
+[Icons]
+Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppName}.exe"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppName}.exe"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\{#AppName}.exe"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent

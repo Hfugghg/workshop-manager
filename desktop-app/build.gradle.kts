@@ -26,21 +26,24 @@ kotlin {
 compose.desktop {
     application {
         mainClass = "app.workshopmanager.desktop.MainKt"
+        buildTypes.release.proguard {
+            version.set("7.10.0")
+            optimize.set(false)
+            obfuscate.set(false)
+            configurationFiles.from(file("packaging/proguard-rules.pro"))
+        }
         nativeDistributions {
             packageName = "Workshop Manager"
-            packageVersion = "1.0.0"
+            packageVersion = project.version.toString()
             // From suggestRuntimeModules, plus what the libraries load by name: the Windows certificate store
             // and DNS through JNDI.
             modules("java.instrument", "java.management", "jdk.unsupported", "java.naming", "jdk.crypto.mscapi", "jdk.httpserver")
             targetFormats(
-                org.jetbrains.compose.desktop.application.dsl.TargetFormat.Msi,
                 org.jetbrains.compose.desktop.application.dsl.TargetFormat.Deb,
                 org.jetbrains.compose.desktop.application.dsl.TargetFormat.Rpm,
             )
             windows {
-                menu = true
-                perUserInstall = true
-                upgradeUuid = "8f1c9a4e-3d52-4b7a-9c61-2e0d5a7b4f13"
+                iconFile.set(file("packaging/app.ico"))
             }
         }
     }
@@ -48,17 +51,34 @@ compose.desktop {
 
 // Finished packages are collected in build/ at the top of the repository.
 val dist = rootDir.parentFile.resolve("build")
+val portableDir = layout.buildDirectory.dir("compose/binaries/main-release/app/Workshop Manager")
 val collectPortable = tasks.register<Sync>("collectPortable") {
-    from(layout.buildDirectory.dir("compose/binaries/main/app/Workshop Manager"))
+    from(portableDir)
     into(dist.resolve("Workshop Manager"))
 }
-val collectInstaller = tasks.register<Copy>("collectInstaller") {
-    from(layout.buildDirectory.dir("compose/binaries/main")) { include("msi/*.msi", "deb/*.deb", "rpm/*.rpm") }
+val collectLinuxPackages = tasks.register<Copy>("collectLinuxPackages") {
+    from(layout.buildDirectory.dir("compose/binaries/main-release")) { include("deb/*.deb", "rpm/*.rpm") }
     into(dist)
     eachFile { path = name }
     includeEmptyDirs = false
 }
-collectPortable { dependsOn("createDistributable") }
-collectInstaller { mustRunAfter("packageMsi", "packageDeb", "packageRpm") }
-tasks.matching { it.name == "createDistributable" }.configureEach { finalizedBy(collectPortable) }
-tasks.matching { it.name in setOf("packageMsi", "packageDeb", "packageRpm") }.configureEach { finalizedBy(collectInstaller) }
+collectPortable { dependsOn("createReleaseDistributable") }
+collectLinuxPackages { mustRunAfter("packageReleaseDeb", "packageReleaseRpm") }
+tasks.matching { it.name == "createReleaseDistributable" }.configureEach { finalizedBy(collectPortable) }
+tasks.matching { it.name in setOf("packageReleaseDeb", "packageReleaseRpm") }.configureEach { finalizedBy(collectLinuxPackages) }
+
+// The Windows installer. Needs Inno Setup 6 or later: set ISCC to its compiler, or unpack it into tools/.
+tasks.register<Exec>("packageInstaller") {
+    dependsOn("createReleaseDistributable")
+    val compiler = System.getenv("ISCC")
+        ?: rootDir.parentFile.resolve("tools/innosetup/ISCC.exe").takeIf { it.exists() }?.path
+        ?: "ISCC.exe"
+    commandLine(
+        compiler,
+        "/Qp",
+        "/DAppVersion=${project.version}",
+        "/DSourceDir=${portableDir.get().asFile}",
+        "/DOutputDir=$dist",
+        file("packaging/installer.iss").path,
+    )
+}
