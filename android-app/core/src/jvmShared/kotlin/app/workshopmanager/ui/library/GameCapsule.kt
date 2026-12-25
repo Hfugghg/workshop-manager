@@ -14,6 +14,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.workshopmanager.steam.OwnedGame
+import app.workshopmanager.ui.components.LocalWideLayout
 import app.workshopmanager.ui.components.NetworkImage
 import app.workshopmanager.ui.components.bounceClick
 import app.workshopmanager.ui.components.capsuleImage
@@ -32,7 +33,11 @@ internal fun GameCapsule(game: OwnedGame, selected: Boolean, onClick: () -> Unit
         Text(
             game.name,
             Modifier.padding(top = 6.dp, start = 2.dp),
-            style = MaterialTheme.typography.labelMedium,
+            style = if (LocalWideLayout.current) {
+                MaterialTheme.typography.titleSmall
+            } else {
+                MaterialTheme.typography.labelMedium
+            },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

@@ -11,6 +11,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 
 private val windows = System.getProperty("os.name").startsWith("Windows")
+private const val TEXT_SCALE = 1.2f
 
 /**
  * The defaults look soft on ordinary Windows screens: unhinted grey smoothing, and Chinese glyphs taken
@@ -31,7 +32,13 @@ internal fun desktopTypography(base: Typography): Typography {
         ),
     )
     val family = FontFamily("Microsoft YaHei UI")
-    fun TextStyle.adapted() = copy(fontFamily = family, platformStyle = rendering)
+    // Desktop screens are read from further away than a phone, and the pictures here are larger.
+    fun TextStyle.adapted() = copy(
+        fontFamily = family,
+        fontSize = fontSize * TEXT_SCALE,
+        lineHeight = lineHeight * TEXT_SCALE,
+        platformStyle = rendering,
+    )
     return base.copy(
         displayLarge = base.displayLarge.adapted(),
         displayMedium = base.displayMedium.adapted(),

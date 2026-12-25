@@ -46,6 +46,7 @@ import app.workshopmanager.download.DownloadStatus
 import app.workshopmanager.ui.browse.BrowseScreen
 import app.workshopmanager.ui.components.LocalAnimatedScope
 import app.workshopmanager.ui.components.LocalSharedScope
+import app.workshopmanager.ui.components.LocalWideLayout
 import app.workshopmanager.ui.detail.DetailScreen
 import app.workshopmanager.ui.discover.DiscoverScreen
 import app.workshopmanager.ui.downloads.DownloadsScreen
@@ -144,6 +145,7 @@ fun AppRoot(store: AppStore) {
                     label = "screen",
                 ) { overlay ->
                     CompositionLocalProvider(
+                        LocalWideLayout provides wide,
                         LocalSharedScope provides this@SharedTransitionLayout,
                         LocalAnimatedScope provides this@AnimatedContent,
                     ) {
@@ -177,7 +179,9 @@ fun AppRoot(store: AppStore) {
                                     is Overlay.Browse -> BrowseScreen(store, overlay.item, ::pop)
                                     // Constrains its own content, so that the background fills the window.
                                     Overlay.Login -> LoginScreen(store, ::pop)
-                                    else -> Box(Modifier.centered(760.dp)) {
+                                    else -> Box(
+                                        Modifier.centered(if (wide && overlay is Overlay.Detail) 1200.dp else 760.dp),
+                                    ) {
                                         when (overlay) {
                                             is Overlay.Detail -> DetailScreen(store, overlay.item, ::pop, browse)
                                             Overlay.Settings -> SettingsScreen(store, ::pop)
@@ -210,6 +214,6 @@ private fun Modifier.centered(maxWidth: Dp) =
 private val Tab.maxWidth: Dp
     get() = when (this) {
         Tab.Discover -> 1600.dp
-        Tab.Games -> 1200.dp
+        Tab.Games -> 1600.dp
         else -> 880.dp
     }

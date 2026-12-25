@@ -49,6 +49,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.workshopmanager.data.AppStore
 import app.workshopmanager.ui.components.EmptyState
 import app.workshopmanager.ui.components.ItemCard
+import app.workshopmanager.ui.components.LocalWideLayout
 import app.workshopmanager.ui.components.shimmer
 import app.workshopmanager.workshop.WorkshopItem
 import app.workshopmanager.workshop.WorkshopSource
@@ -69,8 +70,9 @@ fun DiscoverScreen(
     val session by store.session.state.collectAsStateWithLifecycle()
     val grid = rememberLazyStaggeredGridState()
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    // The featured carousel presents the top of a workshop-wide ranking.
-    val showHero = feed.source == WorkshopSource.Everyone &&
+    val wide = LocalWideLayout.current
+    // The featured carousel presents the top of a workshop-wide ranking; wide windows show an even grid instead.
+    val showHero = !wide && feed.source == WorkshopSource.Everyone &&
         feed.query.isEmpty() && feed.filter.isEmpty && feed.items.size > 8
     val rest = if (showHero) feed.items.drop(HERO_COUNT) else feed.items
 
@@ -86,7 +88,7 @@ fun DiscoverScreen(
 
     PullToRefreshBox(isRefreshing = false, onRefresh = store.discover::refresh, modifier = Modifier.fillMaxSize()) {
         LazyVerticalStaggeredGrid(
-            columns = StaggeredGridCells.Adaptive(150.dp),
+            columns = StaggeredGridCells.Adaptive(if (wide) 260.dp else 150.dp),
             state = grid,
             contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = top + 12.dp, bottom = 128.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -141,14 +143,14 @@ fun DiscoverScreen(
                     downloaded = item.id in downloaded,
                     onClick = { onOpen(item) },
                     onLongClick = { onQuickDownload(item) },
-                    aspect = if (item.id % 3 == 0L) 0.74f else 1f,
+                    aspect = if (!wide && item.id % 3 == 0L) 0.74f else 1f,
                 )
             }
 
             if (settings.appId != 0 && feed.items.isEmpty() && (feed.loading || (!feed.loaded && session.active))) {
                 items(8) { index ->
                     Box(
-                        Modifier.fillMaxWidth().aspectRatio(if (index % 3 == 0) 0.74f else 1f)
+                        Modifier.fillMaxWidth().aspectRatio(if (!wide && index % 3 == 0) 0.74f else 1f)
                             .clip(RoundedCornerShape(22.dp)).shimmer()
                     )
                 }

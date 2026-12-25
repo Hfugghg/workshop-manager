@@ -6,6 +6,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import app.workshopmanager.ui.components.LocalWideLayout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -109,14 +113,7 @@ fun DetailScreen(store: AppStore, initial: WorkshopItem, onBack: () -> Unit, onB
     }
 
     Box(Modifier.fillMaxSize().background(background)) {
-        Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
-            Box(Modifier.fillMaxWidth().aspectRatio(1f).graphicsLayer { translationY = scroll.value * 0.45f }) {
-                NetworkImage(item.previewUrl, Modifier.fillMaxSize().sharedPreview("preview-${item.id}", 0.dp))
-                Box(
-                    Modifier.fillMaxSize()
-                        .background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to background))
-                )
-            }
+        val content: @Composable () -> Unit = {
             DetailContent(
                 item,
                 accent,
@@ -129,6 +126,33 @@ fun DetailScreen(store: AppStore, initial: WorkshopItem, onBack: () -> Unit, onB
                     }
                 },
             )
+        }
+        if (LocalWideLayout.current) {
+            // Picture beside the text: a full-width square would fill the whole window.
+            Row(Modifier.fillMaxSize().statusBarsPadding().padding(top = 68.dp)) {
+                Box(
+                    Modifier.weight(0.45f).fillMaxHeight().padding(start = 20.dp, bottom = 110.dp),
+                    Alignment.TopCenter,
+                ) {
+                    NetworkImage(
+                        item.previewUrl,
+                        Modifier.aspectRatio(1f).sharedPreview("preview-${item.id}", 22.dp)
+                            .clip(RoundedCornerShape(22.dp)),
+                    )
+                }
+                Column(Modifier.weight(0.55f).fillMaxHeight().verticalScroll(scroll)) { content() }
+            }
+        } else {
+            Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+                Box(Modifier.fillMaxWidth().aspectRatio(1f).graphicsLayer { translationY = scroll.value * 0.45f }) {
+                    NetworkImage(item.previewUrl, Modifier.fillMaxSize().sharedPreview("preview-${item.id}", 0.dp))
+                    Box(
+                        Modifier.fillMaxSize()
+                            .background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to background))
+                    )
+                }
+                content()
+            }
         }
 
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp), Arrangement.SpaceBetween) {
