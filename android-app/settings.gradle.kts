@@ -16,4 +16,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "WorkshopManager"
+include(":core")
 include(":app")

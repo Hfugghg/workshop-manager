@@ -55,6 +55,8 @@ configurations.configureEach {
 }
 
 dependencies {
+    implementation(project(":core"))
+
     // Workshop Manager fork of JavaSteam 1.8.0 (see third_party/JavaSteam, published to mavenLocal).
     implementation("in.dragonbra:javasteam:1.8.0-wm2")
     implementation("in.dragonbra:javasteam-depotdownloader:1.8.0-wm2")
