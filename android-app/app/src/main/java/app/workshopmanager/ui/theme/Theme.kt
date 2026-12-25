@@ -14,43 +14,46 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import app.workshopmanager.ui.ThemeColors
 
 private val Dark = darkColorScheme(
-    primary = Color(0xFFA594FF),
-    onPrimary = Color(0xFF1B1147),
-    primaryContainer = Color(0xFF33296B),
-    onPrimaryContainer = Color(0xFFE5DEFF),
-    secondary = Color(0xFF52E0CF),
-    onSecondary = Color(0xFF00201C),
-    secondaryContainer = Color(0xFF123F3B),
-    onSecondaryContainer = Color(0xFFB5F5EC),
-    tertiary = Color(0xFFFF93B4),
-    background = Color(0xFF090A0F),
-    onBackground = Color(0xFFECEDF5),
-    surface = Color(0xFF090A0F),
-    onSurface = Color(0xFFECEDF5),
-    surfaceVariant = Color(0xFF1C1F2B),
-    onSurfaceVariant = Color(0xFFA9ADC0),
-    surfaceContainerLowest = Color(0xFF07080C),
-    surfaceContainerLow = Color(0xFF0F1118),
-    surfaceContainer = Color(0xFF141720),
-    surfaceContainerHigh = Color(0xFF1B1F2B),
-    surfaceContainerHighest = Color(0xFF242939),
-    outline = Color(0xFF4A4F63),
-    outlineVariant = Color(0xFF2A2E3D),
+    primary = Color(ThemeColors.darkPrimary),
+    onPrimary = Color(ThemeColors.darkOnPrimary),
+    primaryContainer = Color(ThemeColors.darkPrimaryContainer),
+    onPrimaryContainer = Color(ThemeColors.darkOnPrimaryContainer),
+    secondary = Color(ThemeColors.darkSecondary),
+    onSecondary = Color(ThemeColors.darkOnSecondary),
+    secondaryContainer = Color(ThemeColors.darkSecondaryContainer),
+    onSecondaryContainer = Color(ThemeColors.darkOnSecondaryContainer),
+    tertiary = Color(ThemeColors.darkTertiary),
+    background = Color(ThemeColors.darkBackground),
+    onBackground = Color(ThemeColors.darkOnBackground),
+    surface = Color(ThemeColors.darkSurface),
+    onSurface = Color(ThemeColors.darkOnSurface),
+    surfaceVariant = Color(ThemeColors.darkSurfaceVariant),
+    onSurfaceVariant = Color(ThemeColors.darkOnSurfaceVariant),
+    surfaceContainerLowest = Color(ThemeColors.darkSurfaceContainerLowest),
+    surfaceContainerLow = Color(ThemeColors.darkSurfaceContainerLow),
+    surfaceContainer = Color(ThemeColors.darkSurfaceContainer),
+    surfaceContainerHigh = Color(ThemeColors.darkSurfaceContainerHigh),
+    surfaceContainerHighest = Color(ThemeColors.darkSurfaceContainerHighest),
+    outline = Color(ThemeColors.darkOutline),
+    outlineVariant = Color(ThemeColors.darkOutlineVariant),
 )
 
 private val Light = lightColorScheme(
-    primary = Color(0xFF5B45D6),
-    primaryContainer = Color(0xFFE6E0FF),
-    secondary = Color(0xFF00776B),
-    secondaryContainer = Color(0xFFBDF2EA),
-    tertiary = Color(0xFFB0305F),
-    background = Color(0xFFF7F7FC),
-    surface = Color(0xFFF7F7FC),
+    primary = Color(ThemeColors.lightPrimary),
+    primaryContainer = Color(ThemeColors.lightPrimaryContainer),
+    secondary = Color(ThemeColors.lightSecondary),
+    secondaryContainer = Color(ThemeColors.lightSecondaryContainer),
+    tertiary = Color(ThemeColors.lightTertiary),
+    background = Color(ThemeColors.lightBackground),
+    surface = Color(ThemeColors.lightSurface),
 )
 
-val AccentBrush = Brush.linearGradient(listOf(Color(0xFF7C5CFF), Color(0xFF2FB8E6), Color(0xFF38E0B8)))
+val AccentBrush = Brush.linearGradient(
+    listOf(Color(ThemeColors.accentPurple), Color(ThemeColors.accentBlue), Color(ThemeColors.accentGreen))
+)
 
 private val Type = Typography().let {
     it.copy(
