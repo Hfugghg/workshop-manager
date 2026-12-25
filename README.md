@@ -2,7 +2,7 @@
 
 **Steam Workshop 第三方浏览、下载与资源管理工具**
 
-> 项目状态：Android 客户端已可日常试用（功能见下文，细节见 [docs/ANDROID_PROBE.md](docs/ANDROID_PROBE.md)）；桌面端尚未开始
+> 项目状态：Android 客户端已可日常试用（功能见下文，细节见 [docs/ANDROID_PROBE.md](docs/ANDROID_PROBE.md)）；KMP 共享核心与 Compose Desktop 外壳已搭建，Windows/Linux 功能迁移尚未完成
 > 文档版本：0.2.4-draft（2026-12-25）
 > 目标平台：Android、Windows、Linux
 > 范围：Steam 创意工坊（任意 AppID，由用户从自己的游戏库里选择）
@@ -110,6 +110,8 @@ workshop-manager/
 │   ├── PROJECT_DRAFT.md
 │   └── steamcmd-arm64-android-plan.md
 ├── android-app\                  # Android 客户端（Kotlin + Jetpack Compose）
+│   └── core\                     # Kotlin Multiplatform 共享模块（Android + JVM；领域类型与主题色）
+├── desktop-app\                  # Compose Multiplatform 桌面外壳（Windows/Linux 打包配置）
 ├── third_party\                  # 本地依赖源码，已 gitignore
 │   └── JavaSteam\                # JavaSteam fork（单独仓库 https://github.com/Hfugghg/JavaSteam，分支 workshop-manager，版本 1.8.0-wm2）
 ├── experiments\

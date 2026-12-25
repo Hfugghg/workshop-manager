@@ -3,7 +3,7 @@
 - 版本：0.2.4-draft（2026-12-25：标记 steamcmd 等候选方案已放弃、同步订阅/实现现状；2026-12-24：同步 Android 代码现状、警告清理；2026-12-23：Android Compose 客户端、文件预览与使用须知）
 - 首要任务：**先验证下载链路（含 Android 独立下载），再开发完整 UI。**
 - 图例：`[x]` 已完成并验证；`[~]` 部分完成/源码已核对但未运行；`[ ]` 未开始。
-- 当前进度：`android-app`（Jetpack Compose，见 [ANDROID_PROBE.md](ANDROID_PROBE.md)）在单一 Android 工程里覆盖了阶段 1、2 的大部分功能（下文勾选项）；Kotlin Multiplatform 拆分与桌面端尚未开始。
+- 当前进度：`android-app`（Jetpack Compose，见 [ANDROID_PROBE.md](ANDROID_PROBE.md)）继续提供现有 Android 功能；`android-app/core` 已建立 KMP Android/JVM 共享模块，`desktop-app` 有 Compose Desktop 外壳和 Windows/Linux 打包目标。共享 UI、Steam 工作流和平台服务迁移仍未完成。
 
 ## 下一步（Android）
 
@@ -40,7 +40,7 @@
 
 ## 阶段 1：最小可用客户端（MVP）
 
-- [ ] 搭建 Kotlin Multiplatform + Compose Multiplatform 工程（Android + Desktop JVM）。
+- [~] 搭建 Kotlin Multiplatform + Compose Multiplatform 工程（Android + Desktop JVM）：KMP 核心模块和桌面外壳已建立；现有 Android 屏幕、Steam 工作流与平台服务尚未迁移。
   - 工具链已就绪（JDK 25（App 与探针）、JDK 17（JavaSteam fork）、Gradle 8.14.3/9.9.4、Android SDK platforms 35/37.2、build-tools）。
   - 可复用 `android-app`：令牌存储、登录、工坊查询、下载与 Compose 界面已实现，需要迁移到公共模块。
 - [ ] 公共模块：模型、SQLDelight 数据库（按 [DATA_MODEL.md](DATA_MODEL.md)，含 `owned_app`）、设置存储。
@@ -62,8 +62,8 @@
 
 ## 阶段 3：多平台与可选项（P1/P2）
 
-- [ ] Windows 桌面端打包与发布。
-- [ ] Linux 桌面端（x86_64）打包；Linux ARM64 可选支持。
+- [~] Windows 桌面端构建/打包目标已配置，功能尚未迁移或验证。
+- [~] Linux（x86_64）DEB/RPM 打包目标已配置，功能尚未迁移或验证；Linux ARM64 可选支持。
 - ~~SteamCMDAdapter（桌面备选后端）~~ —— 已放弃：桌面端同样使用 JavaSteam，不封装 steamcmd。
 - [ ] （P2，可选）RemoteAdapter：连接另一台设备上的下载服务；默认关闭，不得成为任何平台必需项。
 - [ ] （P2）跨设备同步资源列表与任务（可选）。

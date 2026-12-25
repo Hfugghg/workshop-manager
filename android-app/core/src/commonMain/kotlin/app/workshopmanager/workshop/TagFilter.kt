@@ -4,7 +4,7 @@ package app.workshopmanager.workshop
 data class TagFilter(
     val include: Set<String> = emptySet(),
     val exclude: Set<String> = emptySet(),
-) : java.io.Serializable {
+) {
     /** Applies the filter to an item that is already on the phone. */
     fun matches(tags: List<String>, sections: List<TagGroup>): Boolean {
         val present = tags.mapTo(HashSet()) { it.lowercase() }
