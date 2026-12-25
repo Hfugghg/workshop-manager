@@ -63,6 +63,11 @@ class AppStore(platform: AppPlatform) {
             }
         }
         scope.launch {
+            session.state.map { it.replaced }.distinctUntilChanged().collect { replaced ->
+                if (replaced) message(session.state.value.message)
+            }
+        }
+        scope.launch {
             session.state.map { it.account }.distinctUntilChanged().collect { account ->
                 if (account == null) discover.reset()
                 subscriptions.reset()

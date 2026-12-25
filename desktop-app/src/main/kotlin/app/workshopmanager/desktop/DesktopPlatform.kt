@@ -24,7 +24,6 @@ class DesktopPlatform(val paths: DesktopPaths = DesktopPaths(), os: DesktopOs = 
     // Desktop connections are not metered, and a lost one surfaces as the Steam session going offline.
     override val network = MutableStateFlow(NetworkState(connected = true, wifi = true))
 
-    override val loginId = 150
     override val deviceName = "Workshop Manager $os"
 
     override fun preferences(name: String): Preferences =

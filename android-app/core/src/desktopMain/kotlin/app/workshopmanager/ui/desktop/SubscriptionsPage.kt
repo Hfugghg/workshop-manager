@@ -254,7 +254,10 @@ internal fun SubscriptionsPage(
                             !session.online && session.active ->
                                 EmptyState(Icons.Rounded.BookmarkBorder, "正在连接 Steam…")
                             !session.online -> EmptyState(
-                                Icons.Rounded.BookmarkBorder, "登录后管理订阅", action = "登录", onAction = onLogin,
+                                Icons.Rounded.BookmarkBorder,
+                                if (session.replaced) session.message else "登录后管理订阅",
+                                action = if (session.replaced) "重新连接" else "登录",
+                                onAction = onLogin,
                             )
                             state.error != null -> EmptyState(
                                 Icons.Rounded.BookmarkBorder, "读取失败", detail = state.error.orEmpty(),

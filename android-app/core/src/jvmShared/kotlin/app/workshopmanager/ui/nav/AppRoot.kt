@@ -91,6 +91,14 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
     fun pop() {
         stack.removeLastOrNull()
     }
+    // A session that was taken over still has its token, so there is nothing to ask for.
+    val login = {
+        if (store.session.state.value.replaced) {
+            store.session.login(store.settings.value.proxy)
+        } else {
+            push(Overlay.Login)
+        }
+    }
     val open = { item: WorkshopItem -> push(Overlay.Detail(item)) }
     val browse = { item: WorkshopItem -> push(Overlay.Browse(item)) }
 
@@ -128,13 +136,13 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
                 desktop.Subscriptions(
                     store, open, browse,
                     onPickGame = { tab = Tab.Games },
-                    onLogin = { push(Overlay.Login) },
+                    onLogin = login,
                 )
             } else {
                 SubscriptionsScreen(
                     store, open,
                     onPickGame = { tab = Tab.Games },
-                    onLogin = { push(Overlay.Login) },
+                    onLogin = login,
                     onSelecting = { selecting = it },
                 )
             }
@@ -144,7 +152,7 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
                 onSettings = { push(Overlay.Settings) },
                 onSteamSettings = { push(Overlay.SteamSettings) },
                 onLogs = { push(Overlay.Logs) },
-                onLogin = { push(Overlay.Login) },
+                onLogin = login,
                 onNotice = { push(Overlay.Notice) },
             )
         }

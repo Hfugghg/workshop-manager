@@ -43,7 +43,13 @@ internal fun ProfileCard(session: SessionState, onLogin: () -> Unit, onLogout: (
             )
         }
         FilledTonalButton(if (session.active) onLogout else onLogin) {
-            Text(if (session.active) "退出" else "登录")
+            Text(
+                when {
+                    session.active -> "退出"
+                    session.replaced -> "重新连接"
+                    else -> "登录"
+                }
+            )
         }
     }
 }

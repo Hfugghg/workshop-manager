@@ -38,7 +38,7 @@ class SteamSession(platform: AppPlatform) {
 
     /** Timers and teardown that must run on the UI thread. */
     private val main = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private val loginId = platform.loginId
+    private val loginId = installLoginId(platform.preferences("device"))
     private val deviceName = platform.deviceName
 
     private val _state = MutableStateFlow(SessionState())
@@ -121,7 +121,7 @@ class SteamSession(platform: AppPlatform) {
         callbacks.subscribe<ConnectedCallback> { onConnected(gen) }
         callbacks.subscribe<DisconnectedCallback> { cb -> onDisconnected(gen, cb) }
         callbacks.subscribe<LoggedOnCallback> { cb -> onLoggedOn(gen, cb) }
-        callbacks.subscribe<LoggedOffCallback> { cb -> onLoggedOff(cb) }
+        callbacks.subscribe<LoggedOffCallback> { cb -> onLoggedOff(gen, cb) }
         callbacks.subscribe<LicenseListCallback> { cb -> onLicenseList(cb) }
         callbacks.subscribe<AccountInfoCallback> { cb -> _state.update { it.copy(persona = cb.personaName) } }
 
@@ -309,9 +309,26 @@ class SteamSession(platform: AppPlatform) {
         log.add("登录成功")
     }
 
-    private fun onLoggedOff(cb: LoggedOffCallback) {
+    private fun onLoggedOff(gen: Int, cb: LoggedOffCallback) {
+        if (gen != generation) return
         log.add("已登出：${cb.result}")
         loggedOn = false
+        if (cb.result in TAKEN_OVER) {
+            // Reconnecting by itself would drop the other session, which would then do the same to this one.
+            main.launch {
+                if (gen != generation) return@launch
+                val last = _state.value
+                stop()
+                _state.value = SessionState(
+                    replaced = true,
+                    message = "账号在别处登录，本设备已断开",
+                    account = last.account,
+                    persona = last.persona,
+                    steamId = last.steamId,
+                )
+            }
+            return
+        }
         _state.update { it.copy(online = false, message = "已从 Steam 登出") }
     }
 
@@ -355,5 +372,6 @@ class SteamSession(platform: AppPlatform) {
         const val MAX_LOGON_ATTEMPTS = 5
         const val CONNECT_TIMEOUT_MS = 12_000L
         val REJECTED_TOKEN = setOf(EResult.InvalidPassword, EResult.AccessDenied, EResult.Expired, EResult.Revoked)
+        val TAKEN_OVER = setOf(EResult.LogonSessionReplaced, EResult.LoggedInElsewhere)
     }
 }
