@@ -1,7 +1,7 @@
 package app.workshopmanager.data
 
-import app.workshopmanager.workshop.WorkshopApi
 import app.workshopmanager.workshop.WorkshopItem
+import app.workshopmanager.workshop.WorkshopPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -27,7 +27,7 @@ data class SubscriptionsState(
 class SubscriptionsController(
     private val scope: CoroutineScope,
     private val online: () -> Boolean,
-    private val fetch: suspend (appId: Int, page: Int) -> WorkshopApi.Page,
+    private val fetch: suspend (appId: Int, page: Int) -> WorkshopPage,
     private val remove: suspend (appId: Int, itemId: Long) -> Unit,
     private val log: (String) -> Unit,
     private val clock: () -> Long,

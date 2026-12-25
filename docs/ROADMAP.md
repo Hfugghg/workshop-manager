@@ -3,7 +3,7 @@
 - 版本：0.2.4-draft（2026-12-25：标记 steamcmd 等候选方案已放弃、同步订阅/实现现状；2026-12-24：同步 Android 代码现状、警告清理；2026-12-23：Android Compose 客户端、文件预览与使用须知）
 - 首要任务：**先验证下载链路（含 Android 独立下载），再开发完整 UI。**
 - 图例：`[x]` 已完成并验证；`[~]` 部分完成/源码已核对但未运行；`[ ]` 未开始。
-- 当前进度：`android-app`（Jetpack Compose，见 [ANDROID_PROBE.md](ANDROID_PROBE.md)）继续提供现有 Android 功能；`android-app/core` 已建立 KMP Android/JVM 共享模块，`desktop-app` 有 Compose Desktop 外壳和 Windows/Linux 打包目标。共享 UI、Steam 工作流和平台服务迁移仍未完成。
+- 当前进度：`android-app`（Jetpack Compose，见 [ANDROID_PROBE.md](ANDROID_PROBE.md)）继续提供现有 Android 功能；`android-app/core` 的 KMP Android/JVM 共享模块现含 Feed/订阅控制器与领域契约，`desktop-app` 有 Compose Desktop 外壳和 Windows/Linux 打包目标。屏幕共享、Steam 会话、数据源接入和平台服务迁移仍未完成。
 
 ## 下一步（Android）
 

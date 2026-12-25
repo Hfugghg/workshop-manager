@@ -29,30 +29,31 @@ import app.workshopmanager.data.Feed
 import app.workshopmanager.ui.components.bounceClick
 import app.workshopmanager.workshop.TagFilter
 import app.workshopmanager.workshop.TagGroup
-import app.workshopmanager.workshop.WorkshopApi
+import app.workshopmanager.workshop.WorkshopSort
+import app.workshopmanager.workshop.WorkshopSource
 
 /** Sort order pills, the filter button and the tags currently applied. */
 @Composable
 internal fun FilterRows(
     feed: Feed,
     blocked: Set<String>,
-    onSort: (WorkshopApi.Sort) -> Unit,
+    onSort: (WorkshopSort) -> Unit,
     onTrendDays: (Int) -> Unit,
-    onSource: (WorkshopApi.Source) -> Unit,
+    onSource: (WorkshopSource) -> Unit,
     onFilter: (TagFilter) -> Unit,
 ) {
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
     val labels = remember(feed.sections) {
         feed.sections.flatMap { it.options }.associate { it.name to it.label }
     }
-    val everyone = feed.source == WorkshopApi.Source.Everyone
+    val everyone = feed.source == WorkshopSource.Everyone
     // Personal lists have their own fixed order, so the sort pills do not apply to them.
     if (everyone) {
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            WorkshopApi.Sort.entries.forEach { sort ->
+            WorkshopSort.entries.forEach { sort ->
                 SortPill(sort.label, feed.query.isEmpty() && feed.sort == sort) { onSort(sort) }
             }
         }
@@ -62,7 +63,7 @@ internal fun FilterRows(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         SourceChip(feed.source, onSource)
-        if (everyone && feed.query.isEmpty() && feed.sort == WorkshopApi.Sort.Trend) {
+        if (everyone && feed.query.isEmpty() && feed.sort == WorkshopSort.Trend) {
             PeriodChip(feed.trendDays, onTrendDays)
         }
         FilterChip(

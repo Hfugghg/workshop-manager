@@ -20,7 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardType
-import app.workshopmanager.workshop.WorkshopApi
+import app.workshopmanager.workshop.WorkshopSource
 
 private val PERIODS = listOf(7 to "近一周", 30 to "近一个月", 365 to "近一年")
 private const val MAX_DAYS = 365
@@ -46,9 +46,9 @@ private fun MenuChip(
 
 /** Everything, or only what the account and the people around it saved or made. */
 @Composable
-internal fun SourceChip(source: WorkshopApi.Source, onSelect: (WorkshopApi.Source) -> Unit) {
-    MenuChip(source.label, source != WorkshopApi.Source.Everyone) { close ->
-        WorkshopApi.Source.entries.forEach { option ->
+internal fun SourceChip(source: WorkshopSource, onSelect: (WorkshopSource) -> Unit) {
+    MenuChip(source.label, source != WorkshopSource.Everyone) { close ->
+        WorkshopSource.entries.forEach { option ->
             DropdownMenuItem({ Text(option.label) }, { close(); onSelect(option) })
         }
     }

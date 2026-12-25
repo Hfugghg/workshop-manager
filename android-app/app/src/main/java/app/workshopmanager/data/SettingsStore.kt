@@ -5,18 +5,6 @@ import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-data class Settings(
-    val proxy: String,
-    val hideMature: Boolean,
-    val dynamicColor: Boolean,
-    val appId: Int,
-    val appName: String,
-    val noticeAccepted: Boolean,
-    val wifiOnly: Boolean,
-    /** Tags the user never wants to see while browsing, per game. */
-    val blockedTags: Map<Int, Set<String>> = emptyMap(),
-)
-
 /** Non-sensitive preferences. */
 class SettingsStore(context: Context) {
     private val prefs = context.getSharedPreferences("ui", Context.MODE_PRIVATE)

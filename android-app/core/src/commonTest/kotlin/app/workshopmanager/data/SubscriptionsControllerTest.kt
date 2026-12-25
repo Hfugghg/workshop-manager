@@ -1,16 +1,15 @@
 package app.workshopmanager.data
 
-import app.workshopmanager.workshop.WorkshopApi
 import app.workshopmanager.workshop.WorkshopItem
+import app.workshopmanager.workshop.WorkshopPage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
-import java.io.IOException
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SubscriptionsControllerTest {
@@ -26,11 +25,11 @@ class SubscriptionsControllerTest {
         online = { online },
         fetch = { appId, page ->
             requests += appId to page
-            if (failing) throw IOException("offline")
+            if (failing) error("offline")
             val items = pages[page - 1].map { WorkshopItem(it, appId, "$it", "") }
-            WorkshopApi.Page(items, 4, if (page < pages.size) "${page + 1}" else null)
+            WorkshopPage(items, 4, if (page < pages.size) "${page + 1}" else null)
         },
-        remove = { _, id -> if (id in refused) throw IOException("refused") },
+        remove = { _, id -> if (id in refused) error("refused") },
         log = {},
         clock = { now },
     )

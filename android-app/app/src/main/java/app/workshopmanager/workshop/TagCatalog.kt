@@ -14,10 +14,10 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 /** Each game's tag sections, fetched once and kept on disk. */
-class TagCatalog(context: Context, private val session: SteamSession) {
+class TagCatalog(context: Context, private val session: SteamSession) : WorkshopTagCatalog {
     private val directory = File(context.cacheDir, "tags")
 
-    suspend fun load(appId: Int): List<TagGroup> = withContext(Dispatchers.IO) {
+    override suspend fun load(appId: Int): List<TagGroup> = withContext(Dispatchers.IO) {
         val cache = File(directory, "$appId.html")
         val fresh = cache.exists() && System.currentTimeMillis() - cache.lastModified() < MAX_AGE_MS
         if (fresh) return@withContext TagPageParser.parse(cache.readText())
@@ -37,7 +37,7 @@ class TagCatalog(context: Context, private val session: SteamSession) {
      * Declared tags that no item carries; developers can leave placeholders behind. The answer is
      * only cached if every tag could be counted.
      */
-    suspend fun unused(appId: Int, tags: List<String>, count: suspend (String) -> Int): Set<String> =
+    override suspend fun unused(appId: Int, tags: List<String>, count: suspend (String) -> Int): Set<String> =
         withContext(Dispatchers.IO) {
             val cache = File(directory, "$appId.unused")
             if (cache.exists() && System.currentTimeMillis() - cache.lastModified() < MAX_AGE_MS) {

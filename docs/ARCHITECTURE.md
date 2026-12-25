@@ -4,9 +4,9 @@
 - 适用：Workshop Manager（Kotlin + Compose Multiplatform；当前 Android 实现为单工程 Jetpack Compose，代码结构见 [ANDROID_PROBE.md](ANDROID_PROBE.md)）
 - 关联：[README](../README.md)、[STEAM_INTEGRATION](STEAM_INTEGRATION.md)、[DATA_MODEL](DATA_MODEL.md)、[ROADMAP](ROADMAP.md)
 
-> **当前实现（2026-12-25）**：Android 功能仍由 `android-app/app`（Jetpack Compose + Jetpack 组件）提供；新增 `android-app/core` Kotlin Multiplatform 模块（Android + JVM）共享领域模型、任务状态、会话状态、标签/链接逻辑与主题色；`desktop-app` 是使用 Compose Multiplatform 的桌面外壳，Windows MSI 与 Linux DEB/RPM 打包目标已配置。桌面端尚未接入 Steam 登录、浏览、订阅、下载或预览工作流，不能视为完整平台支持。
+> **当前实现（2026-12-25）**：Android 功能仍由 `android-app/app`（Jetpack Compose + Jetpack 组件）提供；新增 `android-app/core` Kotlin Multiplatform 模块（Android + JVM）共享领域模型、设置状态、Feed/订阅控制器、浏览接口契约、任务/会话状态、标签/链接逻辑与主题色；`desktop-app` 是使用 Compose Multiplatform 的桌面外壳，Windows MSI 与 Linux DEB/RPM 打包目标已配置。桌面端尚未连接 Steam 登录、实际数据源、下载服务或预览工作流，不能视为完整平台支持。
 >
-> - §2 的完整 `commonMain` / 平台适配器分层、`repository` 命名、SQLDelight 存储仍是**目标设计**，尚未落地；Android 业务实现结构见 [ANDROID_PROBE.md](ANDROID_PROBE.md)。
+> - §2 的完整 `commonMain` / 平台适配器分层、`repository` 命名、SQLDelight 存储仍是**目标设计**，尚未落地；Feed 与订阅控制器已迁入 `commonMain`，Android 对 Steam/标签/设置的具体适配仍位于 `android-app/app`。实现结构见 [ANDROID_PROBE.md](ANDROID_PROBE.md)。
 > - §6 / §7 中与当前实现不同的细节（本地目录、任务状态名）已在对应位置注明现状。KMP 共享模块目前仅承载不依赖 Android API 的部分；现有 Android Compose 屏幕和 Android 平台服务尚未迁移至共同源码。
 
 ## 1. 设计约束

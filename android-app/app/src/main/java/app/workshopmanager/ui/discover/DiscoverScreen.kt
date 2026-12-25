@@ -45,8 +45,8 @@ import app.workshopmanager.data.AppStore
 import app.workshopmanager.ui.components.EmptyState
 import app.workshopmanager.ui.components.ItemCard
 import app.workshopmanager.ui.components.shimmer
-import app.workshopmanager.workshop.WorkshopApi
 import app.workshopmanager.workshop.WorkshopItem
+import app.workshopmanager.workshop.WorkshopSource
 
 private const val HERO_COUNT = 5
 
@@ -65,7 +65,7 @@ fun DiscoverScreen(
     val grid = rememberLazyStaggeredGridState()
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     // The featured carousel presents the top of a workshop-wide ranking.
-    val showHero = feed.source == WorkshopApi.Source.Everyone &&
+    val showHero = feed.source == WorkshopSource.Everyone &&
         feed.query.isEmpty() && feed.filter.isEmpty && feed.items.size > 8
     val rest = if (showHero) feed.items.drop(HERO_COUNT) else feed.items
 

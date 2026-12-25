@@ -16,33 +16,13 @@ import kotlinx.coroutines.future.await
 import kotlinx.coroutines.withTimeout
 
 /** Workshop queries and account actions over the logged-on CM connection. */
-class WorkshopApi(private val session: SteamSession) {
+class WorkshopApi(private val session: SteamSession) : WorkshopBrowseRepository {
     private val preferences = ContentPreferences(session)
-    /** `queryType` values come from Steam's EPublishedFileQueryType. */
-    enum class Sort(val label: String, val queryType: Int) {
-        Trend("热门", 3),
-        Newest("最新", 1),
-        Subscribed("最多订阅", 9),
-        Rated("评分最高", 0),
-        VotedUp("最多赞同", 11),
-        Updated("最近更新", 21),
-    }
 
-    /** Whose items to browse. A null `queryType` means the account's own list rather than a workshop query. */
-    enum class Source(val label: String, val queryType: Int?) {
-        Everyone("全部", null),
-        Favorites("我的收藏", null),
-        FriendFavorites("好友收藏", 4),
-        FriendCreations("好友创建", 5),
-        FollowedCreations("已关注用户创建", 7),
-    }
-
-    data class Page(val items: List<WorkshopItem>, val total: Int, val nextCursor: String?)
-
-    suspend fun query(
+    override suspend fun query(
         appId: Int,
-        source: Source,
-        sort: Sort,
+        source: WorkshopSource,
+        sort: WorkshopSort,
         trendDays: Int,
         text: String,
         filter: TagFilter,
@@ -50,10 +30,10 @@ class WorkshopApi(private val session: SteamSession) {
         cursor: String,
         hideMature: Boolean,
         blocked: Set<String>,
-    ): Page {
+    ): WorkshopPage {
         val restricted = restrictions(hideMature)
         val excluded = filter.exclude + blocked
-        if (source == Source.Favorites) {
+        if (source == WorkshopSource.Favorites) {
             return favorites(appId, filter, excluded, sections, cursor, hideMature, restricted)
         }
         val request = CPublishedFile_QueryFiles_Request.newBuilder().apply {
@@ -62,7 +42,7 @@ class WorkshopApi(private val session: SteamSession) {
             this.cursor = cursor
             numperpage = PAGE_SIZE
             if (text.isNotBlank()) searchText = text.trim()
-            if (queryType == Sort.Trend.queryType) days = trendDays
+            if (queryType == WorkshopSort.Trend.queryType) days = trendDays
             filter.includeGroups(sections).forEach { tags ->
                 addTaggroups(CPublishedFile_QueryFiles_Request.TagGroup.newBuilder().addAllTags(tags))
             }
@@ -77,11 +57,11 @@ class WorkshopApi(private val session: SteamSession) {
         check(response.result == EResult.OK) { "查询失败：${response.result}" }
         val body = response.body
         val next = body.nextCursor.takeIf { it.isNotEmpty() && it != cursor && body.publishedfiledetailsCount > 0 }
-        return Page(browsable(body.publishedfiledetailsList, hideMature), body.total, next)
+        return WorkshopPage(browsable(body.publishedfiledetailsList, hideMature), body.total, next)
     }
 
     /** How many items in the whole workshop carry the tag. */
-    suspend fun tagCount(appId: Int, tag: String): Int =
+    override suspend fun tagCount(appId: Int, tag: String): Int =
         total(CPublishedFile_QueryFiles_Request.newBuilder().setAppid(appId).addRequiredtags(tag))
 
     /** How many of a game's items the account gets to see under its content preferences. */
@@ -96,7 +76,7 @@ class WorkshopApi(private val session: SteamSession) {
     }
 
     private suspend fun total(builder: CPublishedFile_QueryFiles_Request.Builder): Int {
-        val request = builder.setQueryType(Sort.Rated.queryType).setTotalonly(true).build()
+        val request = builder.setQueryType(WorkshopSort.Rated.queryType).setTotalonly(true).build()
         val response = call { service -> service.queryFiles(request).toFuture() }
         check(response.result == EResult.OK) { "查询失败：${response.result}" }
         return response.body.total
@@ -111,7 +91,7 @@ class WorkshopApi(private val session: SteamSession) {
         cursor: String,
         hide: Boolean,
         restricted: List<EContentDescriptorID>,
-    ): Page {
+    ): WorkshopPage {
         val page = cursor.toIntOrNull() ?: 1
         val request = CPublishedFile_GetUserFiles_Request.newBuilder().apply {
             steamid = session.state.value.steamId
@@ -132,7 +112,7 @@ class WorkshopApi(private val session: SteamSession) {
         check(response.result == EResult.OK) { "读取收藏失败：${response.result}" }
         val body = response.body
         val next = if (page * PAGE_SIZE < body.total) (page + 1).toString() else null
-        return Page(browsable(body.publishedfiledetailsList, hide), body.total, next)
+        return WorkshopPage(browsable(body.publishedfiledetailsList, hide), body.total, next)
     }
 
     private fun browsable(details: List<PublishedFileDetails>, hide: Boolean) = details
@@ -173,7 +153,7 @@ class WorkshopApi(private val session: SteamSession) {
         )
     }
 
-    suspend fun subscriptions(appId: Int, page: Int): Page {
+    override suspend fun subscriptions(appId: Int, page: Int): WorkshopPage {
         val request = CPublishedFile_GetUserFiles_Request.newBuilder().apply {
             steamid = session.state.value.steamId
             appid = appId
@@ -199,7 +179,7 @@ class WorkshopApi(private val session: SteamSession) {
             }
         }
         val more = page * PAGE_SIZE < body.total
-        return Page(items, body.total, if (more) (page + 1).toString() else null)
+        return WorkshopPage(items, body.total, if (more) (page + 1).toString() else null)
     }
 
     suspend fun isSubscribed(appId: Int, itemId: Long): Boolean {
@@ -244,7 +224,7 @@ class WorkshopApi(private val session: SteamSession) {
     }
 
     /** The account's votes on the given items: true for up, false for down; unvoted items are absent. */
-    suspend fun votes(ids: List<Long>): Map<Long, Boolean> = ids.chunked(VOTE_BATCH).flatMap { batch ->
+    override suspend fun votes(ids: List<Long>): Map<Long, Boolean> = ids.chunked(VOTE_BATCH).flatMap { batch ->
         val request = CPublishedFile_GetUserVoteSummary_Request.newBuilder().addAllPublishedfileids(batch).build()
         val response = call { service -> service.getUserVoteSummary(request).toFuture() }
         check(response.result == EResult.OK) { "读取投票记录失败：${response.result}" }

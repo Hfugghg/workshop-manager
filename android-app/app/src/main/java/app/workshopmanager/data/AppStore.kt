@@ -28,7 +28,14 @@ class AppStore(context: Context) {
     val api = WorkshopApi(session)
     val downloads = DownloadManager(context, session, preferences.settings)
     val content = ContentRepository(context, session, api, downloads)
-    val discover = FeedController(scope, session, api, preferences, TagCatalog(context, session))
+    val discover = FeedController(
+        scope,
+        online = { session.state.value.online },
+        api = api,
+        settings = preferences.settings,
+        tags = TagCatalog(context, session),
+        log = session.log::add,
+    )
     val subscriptions = SubscriptionsController(
         scope,
         online = { session.state.value.online },
