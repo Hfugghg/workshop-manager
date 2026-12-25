@@ -88,24 +88,13 @@ fun SubscriptionsScreen(
         selection = emptySet()
     }
 
-    fun enqueue(subscriptions: List<Subscription>) {
-        subscriptions.forEach { store.downloads.enqueue(it.item, appId) }
-        store.message("已加入队列：${subscriptions.size} 项")
-    }
+    val actions = SubscriptionActions(store, platform, appId)
 
     fun request(wanted: List<Subscription>) {
-        // Several items can easily be gigabytes, so say how much before starting.
-        if (wanted.size > 1) bulk = wanted else enqueue(wanted)
+        if (wanted.size > 1) bulk = wanted else actions.enqueue(wanted)
     }
 
-    fun download(subscriptions: List<Subscription>) =
-        request(subscriptions.filter { it.missing || (it.outdated && it.item.available) })
-
-    fun copyLinks(subscriptions: List<Subscription>) {
-        val links = subscriptions.joinToString("\n") { WorkshopLinks.url(it.item.id) }
-        platform.copyText("工坊链接", links)
-        store.message("已复制 ${subscriptions.size} 个链接")
-    }
+    fun download(subscriptions: List<Subscription>) = request(actions.downloadable(subscriptions))
 
     BackHandler(selecting) { finish() }
 
@@ -196,12 +185,10 @@ fun SubscriptionsScreen(
                     finish()
                 },
                 onPause = {
-                    // Waiting items first, so that stopping the running one does not start the next.
-                    selected.filter { it.active }.sortedBy { it.task?.status == DownloadStatus.Running }
-                        .forEach { store.downloads.pause(it.item.id) }
+                    actions.pause(selected)
                     finish()
                 },
-                onCopyLinks = { copyLinks(selected) },
+                onCopyLinks = { actions.copyLinks(selected) },
                 onUnsubscribe = { confirm = Confirm.Unsubscribe },
                 onDeleteLocal = { confirm = Confirm.DeleteLocal },
                 modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 92.dp),
@@ -209,79 +196,22 @@ fun SubscriptionsScreen(
         }
     }
 
-    fun deleteLocal(ids: List<Long>) = ids.forEach { store.downloads.delete(it) }
-
-    bulk?.let { wanted ->
-        val size = wanted.sumOf { it.item.fileSize }
-        val free = remember { platform.freeSpace() }
-        AlertDialog(
-            onDismissRequest = { bulk = null },
-            title = { Text("下载 ${wanted.size} 项？") },
-            text = {
-                Text(
-                    "共 ${formatBytes(size)}，${platform.deviceName}剩余 ${formatBytes(free)}。" +
-                        if (size > free) "空间不够放下全部内容。" else ""
-                )
-            },
-            confirmButton = {
-                TextButton({
-                    bulk = null
-                    enqueue(wanted)
-                }) { Text("下载") }
-            },
-            dismissButton = { TextButton({ bulk = null }) { Text("返回") } },
-        )
-    }
+    bulk?.let { wanted -> BulkDownloadDialog(wanted, platform, { bulk = null }) { actions.enqueue(wanted) } }
 
     when (confirm) {
         Confirm.Unsubscribe -> {
-            var alsoDelete by remember { mutableStateOf(false) }
             val targets = selected
-            AlertDialog(
-                onDismissRequest = { confirm = null },
-                title = { Text("取消订阅 ${targets.size} 项？") },
-                text = {
-                    Column {
-                        Text("会从你的 Steam 账号中移除订阅。")
-                        Row(
-                            Modifier.fillMaxWidth().clickable { alsoDelete = !alsoDelete },
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Checkbox(alsoDelete, { alsoDelete = it })
-                            Text("同时删除本地文件")
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton({
-                        confirm = null
-                        finish()
-                        store.subscriptions.unsubscribe(targets.map { it.item }) { removed, failed ->
-                            if (alsoDelete) deleteLocal(removed.map { it.id })
-                            store.message(
-                                "已取消订阅 ${removed.size} 项" + if (failed > 0) "，$failed 项失败" else "",
-                            )
-                        }
-                    }) { Text("取消订阅") }
-                },
-                dismissButton = { TextButton({ confirm = null }) { Text("返回") } },
-            )
+            UnsubscribeDialog(targets.size, { confirm = null }) { alsoDelete ->
+                finish()
+                actions.unsubscribe(targets, alsoDelete)
+            }
         }
         Confirm.DeleteLocal -> {
             val targets = selected.filter { it.task != null && !it.active }
-            AlertDialog(
-                onDismissRequest = { confirm = null },
-                title = { Text("删除 ${targets.size} 项本地文件？") },
-                text = { Text("只删除${platform.deviceName}上的文件，Steam 订阅不受影响。") },
-                confirmButton = {
-                    TextButton({
-                        confirm = null
-                        finish()
-                        deleteLocal(targets.map { it.item.id })
-                    }) { Text("删除") }
-                },
-                dismissButton = { TextButton({ confirm = null }) { Text("返回") } },
-            )
+            DeleteLocalDialog(targets.size, platform.deviceName, { confirm = null }) {
+                finish()
+                actions.deleteLocal(targets)
+            }
         }
         null -> Unit
     }

@@ -15,6 +15,7 @@ import androidx.compose.ui.window.rememberWindowState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.workshopmanager.data.AppStore
 import app.workshopmanager.ui.LocalPlatformUi
+import app.workshopmanager.ui.desktop.DesktopShell
 import app.workshopmanager.ui.nav.AppRoot
 import app.workshopmanager.ui.newImageLoader
 import app.workshopmanager.ui.notice.NoticeGate
@@ -48,6 +49,7 @@ fun main(args: Array<String>) {
     application {
         val window = rememberWindowState(size = DpSize(1280.dp, 840.dp))
         val ui = remember { DesktopPlatformUi(platform.paths, window) }
+        val shell = remember { DesktopShell { reveal(it) } }
         Window(
             onCloseRequest = ::exitApplication,
             title = "Workshop Manager",
@@ -61,7 +63,7 @@ fun main(args: Array<String>) {
             CompositionLocalProvider(LocalPlatformUi provides ui) {
                 AppTheme(dynamicColor = false) {
                     if (settings.noticeAccepted) {
-                        AppRoot(store)
+                        AppRoot(store, shell)
                     } else {
                         NoticeGate(
                             onAccept = { store.updateSettings { it.copy(noticeAccepted = true) } },

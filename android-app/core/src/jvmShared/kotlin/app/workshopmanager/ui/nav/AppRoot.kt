@@ -65,7 +65,7 @@ import dev.chrisbanes.haze.hazeSource
 
 /** Tabs, the overlay back stack and app-wide dialogs. */
 @Composable
-fun AppRoot(store: AppStore) {
+fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
     var tab by rememberSaveable { mutableStateOf(Tab.Discover) }
     val stack = remember { mutableStateListOf<Overlay>() }
     val tasks by store.downloads.tasks.collectAsStateWithLifecycle()
@@ -116,11 +116,19 @@ fun AppRoot(store: AppStore) {
                 store.selectGame(it)
                 tab = Tab.Discover
             }
-            Tab.Subscriptions -> SubscriptionsScreen(
-                store, open,
-                onPickGame = { tab = Tab.Games },
-                onLogin = { push(Overlay.Login) },
-            )
+            Tab.Subscriptions -> if (desktop != null && LocalWideLayout.current) {
+                desktop.Subscriptions(
+                    store, open, browse,
+                    onPickGame = { tab = Tab.Games },
+                    onLogin = { push(Overlay.Login) },
+                )
+            } else {
+                SubscriptionsScreen(
+                    store, open,
+                    onPickGame = { tab = Tab.Games },
+                    onLogin = { push(Overlay.Login) },
+                )
+            }
             Tab.Downloads -> DownloadsScreen(store, open, browse)
             Tab.Me -> MeScreen(
                 store,
@@ -153,7 +161,15 @@ fun AppRoot(store: AppStore) {
                             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                                 when (overlay) {
                                     null -> Row {
-                                        if (wide) SideRail(tab, pending) { tab = it }
+                                        if (wide) {
+                                            if (desktop == null) {
+                                                SideRail(tab, pending) { tab = it }
+                                            } else {
+                                                desktop.Sidebar(store, tab, pending, { tab = it }) {
+                                                    push(Overlay.Settings)
+                                                }
+                                            }
+                                        }
                                         Box(Modifier.weight(1f).fillMaxHeight()) {
                                             AnimatedContent(
                                                 tab,
@@ -165,7 +181,12 @@ fun AppRoot(store: AppStore) {
                                                 label = "tab",
                                             ) { current ->
                                                 saved.SaveableStateProvider(current.name) {
-                                                    Box(Modifier.centered(current.maxWidth)) { TabContent(current) }
+                                                    val width = if (desktop != null && current == Tab.Subscriptions) {
+                                                        Dp.Infinity
+                                                    } else {
+                                                        current.maxWidth
+                                                    }
+                                                    Box(Modifier.centered(width)) { TabContent(current) }
                                                 }
                                             }
                                             if (!wide) {
