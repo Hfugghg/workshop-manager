@@ -54,6 +54,15 @@ configurations.configureEach {
     exclude(group = "com.squareup.okhttp3", module = "okhttp-jvm")
 }
 
+// Finished packages are collected in build/ at the top of the repository.
+val collectDebugApk = tasks.register<Copy>("collectDebugApk") {
+    dependsOn("assembleDebug")
+    from(layout.buildDirectory.dir("outputs/apk/debug")) { include("*.apk") }
+    into(rootDir.parentFile.resolve("build"))
+    rename { "WorkshopManager-debug.apk" }
+}
+tasks.matching { it.name == "assembleDebug" }.configureEach { finalizedBy(collectDebugApk) }
+
 dependencies {
     implementation(project(":core"))
 

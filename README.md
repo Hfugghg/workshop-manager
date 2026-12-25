@@ -41,7 +41,7 @@ Workshop Manager 是一个面向 Steam Workshop 的第三方客户端，提供�
 - 视频和音频用内置播放器，支持边下边播（系统解码器放不了的格式可交给系统播放器）；GIF 会动；暂不支持网页预览；工坊内容里的可执行文件和脚本只能在文件夹中查看，应用不会打开它们。
 - Esc 返回上一页。
 - Linux：目录已按 XDG 规范区分，但还没有系统密钥环实现，登录只在本次运行内有效，未做过运行验证。
-- 打包：Windows 上免安装版和 MSI 都能生成，输出在 `desktop-app\build\compose\binaries\main\`。构建不解压 WiX 的 `mspatchc.dll`（360 会拒绝写入它，且只有制作 `.msp` 补丁包才用得到）。
+- 打包：Windows 上免安装版和 MSI 都能生成。构建不解压 WiX 的 `mspatchc.dll`（360 会拒绝写入它，且只有制作 `.msp` 补丁包才用得到）。
 
 尚未实现：合集、作者页、前置依赖、更新记录、评论区、自定义下载目录、搜索历史、本地库搜索/排序/分组、多语言等，详见 [docs/TODO.md](docs/TODO.md)。
 
@@ -53,10 +53,12 @@ cd android-app             # Gradle 根目录，包含 :core（共享）、:app�
 gradle :app:assembleDebug
 gradle :core:allTests      # 单元测试（JVM，不需要设备）
 gradle :app:lintDebug
-adb install -r app\build\outputs\apk\debug\app-debug.apk
+adb install -r ..\build\WorkshopManager-debug.apk
 gradle :desktop:run        # 运行桌面端
 gradle :desktop:createDistributable   # 打包免安装版；packageMsi 生成安装包
 ```
+
+打好的 APK、安装包和免安装版文件夹（`Workshop Manager\`）统一收在仓库根目录的 `build\`。
 
 Gradle 需 9.9.4 或兼容版本；Android SDK 路径通过 `android-app/local.properties` 或 `ANDROID_HOME` 指定。
 

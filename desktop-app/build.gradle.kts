@@ -45,3 +45,20 @@ compose.desktop {
         }
     }
 }
+
+// Finished packages are collected in build/ at the top of the repository.
+val dist = rootDir.parentFile.resolve("build")
+val collectPortable = tasks.register<Sync>("collectPortable") {
+    from(layout.buildDirectory.dir("compose/binaries/main/app/Workshop Manager"))
+    into(dist.resolve("Workshop Manager"))
+}
+val collectInstaller = tasks.register<Copy>("collectInstaller") {
+    from(layout.buildDirectory.dir("compose/binaries/main")) { include("msi/*.msi", "deb/*.deb", "rpm/*.rpm") }
+    into(dist)
+    eachFile { path = name }
+    includeEmptyDirs = false
+}
+collectPortable { dependsOn("createDistributable") }
+collectInstaller { mustRunAfter("packageMsi", "packageDeb", "packageRpm") }
+tasks.matching { it.name == "createDistributable" }.configureEach { finalizedBy(collectPortable) }
+tasks.matching { it.name in setOf("packageMsi", "packageDeb", "packageRpm") }.configureEach { finalizedBy(collectInstaller) }
