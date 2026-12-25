@@ -24,7 +24,7 @@ private const val HOST = "item.invalid"
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-internal fun WebPreview(source: ContentSource, page: ContentFile) {
+internal fun AndroidWebPreview(source: ContentSource, page: ContentFile) {
     AndroidView(
         factory = { context ->
             WebView(context).apply {

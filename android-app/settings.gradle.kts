@@ -18,3 +18,5 @@ dependencyResolutionManagement {
 rootProject.name = "WorkshopManager"
 include(":core")
 include(":app")
+include(":desktop")
+project(":desktop").projectDir = file("../desktop-app")

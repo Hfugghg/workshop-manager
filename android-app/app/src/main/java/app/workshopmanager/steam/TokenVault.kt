@@ -6,6 +6,7 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import android.util.Log
 import androidx.core.content.edit
+import app.workshopmanager.platform.SecretStore
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -13,15 +14,8 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /** Stores the Steam refresh token encrypted with an AndroidKeyStore AES-GCM key. */
-object TokenVault {
-    private const val TAG = "TokenVault"
-    private const val PREFS = "session"
-    private const val ALIAS = "wm_refresh_token_key"
-    private const val KEY_ACCOUNT = "account"
-    private const val KEY_TOKEN = "token"
-    private const val TRANSFORM = "AES/GCM/NoPadding"
-
-    fun save(context: Context, account: String, token: String) {
+class TokenVault(private val context: Context) : SecretStore {
+    override fun save(account: String, token: String) {
         try {
             val cipher = Cipher.getInstance(TRANSFORM)
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
@@ -37,7 +31,7 @@ object TokenVault {
         }
     }
 
-    fun load(context: Context): Pair<String, String>? {
+    override fun load(): Pair<String, String>? {
         return try {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             val account = prefs.getString(KEY_ACCOUNT, null) ?: return null
@@ -55,7 +49,7 @@ object TokenVault {
         }
     }
 
-    fun clear(context: Context) {
+    override fun clear() {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { clear() }
     }
 
@@ -71,5 +65,14 @@ object TokenVault {
                 .build()
         )
         return generator.generateKey()
+    }
+
+    private companion object {
+        const val TAG = "TokenVault"
+        const val PREFS = "session"
+        const val ALIAS = "wm_refresh_token_key"
+        const val KEY_ACCOUNT = "account"
+        const val KEY_TOKEN = "token"
+        const val TRANSFORM = "AES/GCM/NoPadding"
     }
 }

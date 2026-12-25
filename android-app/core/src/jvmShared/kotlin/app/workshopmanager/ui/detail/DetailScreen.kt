@@ -1,0 +1,184 @@
+package app.workshopmanager.ui.detail
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.workshopmanager.data.AppStore
+import app.workshopmanager.download.DownloadStatus
+import app.workshopmanager.ui.LocalPlatformUi
+import app.workshopmanager.ui.components.NetworkImage
+import app.workshopmanager.ui.components.sharedPreview
+import app.workshopmanager.workshop.WorkshopItem
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.launch
+
+@Composable
+fun DetailScreen(store: AppStore, initial: WorkshopItem, onBack: () -> Unit, onBrowse: (WorkshopItem) -> Unit) {
+    val platform = LocalPlatformUi.current
+    val scope = rememberCoroutineScope()
+    val session by store.session.state.collectAsStateWithLifecycle()
+    val tasks by store.downloads.tasks.collectAsStateWithLifecycle()
+    val settings by store.settings.collectAsStateWithLifecycle()
+    var item by remember(initial.id) { mutableStateOf(initial) }
+    var subscribed by remember(initial.id) { mutableStateOf<Boolean?>(null) }
+    var busy by remember(initial.id) { mutableStateOf(false) }
+    var checkFailed by remember(initial.id) { mutableStateOf(false) }
+    var checkAttempt by remember(initial.id) { mutableIntStateOf(0) }
+    val scroll = rememberScrollState()
+    val appId = if (item.appId > 0) item.appId else settings.appId
+    val accent = rememberAccentColor(item.previewUrl)
+    val background = MaterialTheme.colorScheme.background
+
+    suspend fun guard(fallback: String, block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (e: TimeoutCancellationException) {
+            store.message("请求超时")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            store.message(e.message ?: fallback)
+        }
+    }
+
+    fun act(block: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try {
+                guard("操作失败", block)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    LaunchedEffect(initial.id, session.online) {
+        if (!session.online) return@LaunchedEffect
+        guard("读取详情失败") {
+            val fresh = store.api.details(listOf(initial.id)).firstOrNull()
+            if (fresh == null) {
+                store.message("找不到这个工坊物品")
+            } else {
+                item = fresh.copy(previewUrl = fresh.previewUrl.ifEmpty { initial.previewUrl })
+            }
+        }
+    }
+
+    // Independent of the details request; shared links only learn their appId from it.
+    LaunchedEffect(initial.id, item.appId, session.online, checkAttempt) {
+        if (!session.online || item.appId <= 0) return@LaunchedEffect
+        checkFailed = false
+        subscribed = null
+        guard("读取订阅状态失败") { subscribed = store.api.isSubscribed(item.appId, initial.id) }
+        checkFailed = subscribed == null
+    }
+
+    Box(Modifier.fillMaxSize().background(background)) {
+        Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+            Box(Modifier.fillMaxWidth().aspectRatio(1f).graphicsLayer { translationY = scroll.value * 0.45f }) {
+                NetworkImage(item.previewUrl, Modifier.fillMaxSize().sharedPreview("preview-${item.id}", 0.dp))
+                Box(
+                    Modifier.fillMaxSize()
+                        .background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to background))
+                )
+            }
+            DetailContent(
+                item,
+                accent,
+                onBrowse = { onBrowse(item) },
+                onVote = { up ->
+                    act {
+                        store.api.vote(item.id, up)
+                        store.subscriptions.invalidate()
+                        store.message(if (up) "已点赞" else "已点踩")
+                    }
+                },
+            )
+        }
+
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp), Arrangement.SpaceBetween) {
+            RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, "返回", onBack)
+            RoundButton(Icons.Rounded.Share, "分享") {
+                val url = "https://steamcommunity.com/sharedfiles/filedetails/?id=${item.id}"
+                platform.shareLink(url, item.title)?.let(store::message)
+            }
+        }
+
+        val task = tasks.find { it.itemId == item.id }
+        DetailActionBar(
+            subscription = when {
+                !session.online -> SubscriptionState.Offline
+                busy -> SubscriptionState.Checking
+                subscribed == true -> SubscriptionState.Subscribed
+                subscribed == false -> SubscriptionState.NotSubscribed
+                checkFailed -> SubscriptionState.Failed
+                else -> SubscriptionState.Checking
+            },
+            task = task,
+            latest = item.timeUpdated,
+            accent = accent,
+            onSubscriptionClick = {
+                val current = subscribed
+                if (current == null) {
+                    checkAttempt++
+                } else {
+                    act {
+                        store.api.setSubscribed(appId, item.id, !current)
+                        subscribed = !current
+                        store.subscriptions.invalidate()
+                        store.message(if (current) "已取消订阅" else "已订阅")
+                    }
+                }
+            },
+            onDownload = {
+                when (task?.status) {
+                    DownloadStatus.Running, DownloadStatus.Queued -> store.downloads.cancel(item.id)
+                    else -> if (appId > 0) store.downloads.enqueue(item, appId) else store.message("详情还没加载完")
+                }
+            },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
+}
+
+@Composable
+private fun RoundButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+    IconButton(onClick, Modifier.size(44.dp).background(Color.Black.copy(alpha = 0.45f), CircleShape)) {
+        Icon(icon, description, tint = Color.White)
+    }
+}

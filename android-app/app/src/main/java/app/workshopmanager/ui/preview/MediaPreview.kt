@@ -19,30 +19,18 @@ import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
-import app.workshopmanager.content.StreamingFile
 import app.workshopmanager.ui.components.EmptyState
 import app.workshopmanager.ui.player.VideoPlayer
-import java.io.File
 
-/** Where the player reads from: a finished file, or one that is still arriving. */
-internal sealed interface Media {
-    data class OnDisk(val file: File) : Media
-    data class Streaming(val file: StreamingFile) : Media
-}
-
-/**
- * Sets up video or audio playback with Media3.
- *
- * @param onFullscreen null hides the fullscreen button.
- */
+/** Sets up video or audio playback with Media3. */
 @Composable
 @androidx.annotation.OptIn(UnstableApi::class)
-internal fun MediaPreview(
+internal fun AndroidMediaPreview(
     name: String,
     media: Media,
     video: Boolean,
-    fullscreen: Boolean = false,
-    onFullscreen: ((enter: Boolean, landscape: Boolean) -> Unit)? = null,
+    fullscreen: Boolean,
+    onFullscreen: ((enter: Boolean, landscape: Boolean) -> Unit)?,
 ) {
     val context = LocalContext.current
     var error by remember(media) { mutableStateOf<PlaybackException?>(null) }

@@ -7,8 +7,6 @@ import android.net.NetworkCapabilities
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-data class NetworkState(val connected: Boolean, val wifi: Boolean)
-
 /** Follows the default network. A VPN reports the transports of the network underneath it. */
 class NetworkMonitor(context: Context) {
     private val manager = context.getSystemService(ConnectivityManager::class.java)

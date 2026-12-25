@@ -1,8 +1,10 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
-    id("org.jetbrains.kotlin.multiplatform") version "2.4.21"
-    id("com.android.kotlin.multiplatform.library") version "9.5.3"
+    id("org.jetbrains.kotlin.multiplatform")
+    id("com.android.kotlin.multiplatform.library")
+    id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.compose")
 }
 
 group = "app.workshopmanager"
@@ -10,7 +12,7 @@ version = "0.1.0"
 
 kotlin {
     jvmToolchain(25)
-    androidLibrary {
+    android {
         namespace = "app.workshopmanager.core"
         compileSdk {
             version = release(37) { minorApiLevel = 2 }
@@ -26,6 +28,8 @@ kotlin {
         }
     }
 
+    applyDefaultHierarchyTemplate()
+
     sourceSets {
         commonMain.dependencies {
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
@@ -34,5 +38,70 @@ kotlin {
             implementation(kotlin("test"))
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
         }
+
+        // Android, Windows and Linux all run on a JVM, so everything that is not a platform
+        // capability (Steam, downloads, content and the UI) lives here.
+        val jvmShared = create("jvmShared") {
+            dependsOn(commonMain.get())
+            dependencies {
+                // Workshop Manager fork of JavaSteam 1.8.0 (see third_party/JavaSteam, published to mavenLocal).
+                api("in.dragonbra:javasteam:1.8.0-wm2")
+                api("in.dragonbra:javasteam-depotdownloader:1.8.0-wm2")
+
+                // Explicit transitives (the locally installed fork POM has no dependency list).
+                implementation("org.bouncycastle:bcprov-jdk18on:1.86")
+                implementation("org.tukaani:xz:1.12")
+                api("com.squareup.okhttp3:okhttp:5.3.2")
+                implementation("com.google.protobuf:protobuf-java:4.31.1")
+                implementation("org.apache.commons:commons-lang3:3.20.0")
+                implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
+                implementation("com.squareup.okio:okio:3.16.0")
+                implementation("io.ktor:ktor-client-core:3.3.3")
+                implementation("io.ktor:ktor-client-cio:3.3.3")
+                implementation("io.ktor:ktor-client-websockets:3.3.3")
+
+                implementation("com.google.zxing:core:3.5.3")
+
+                api("org.jetbrains.compose.runtime:runtime:1.13.0")
+                api("org.jetbrains.compose.foundation:foundation:1.13.0")
+                api("org.jetbrains.compose.ui:ui:1.13.0")
+                api("org.jetbrains.compose.animation:animation:1.13.0")
+                api("org.jetbrains.compose.material3:material3:1.13.0")
+                api("org.jetbrains.compose.material:material-icons-extended:1.7.3")
+                api("org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
+                api("io.coil-kt.coil3:coil-compose:3.7.0")
+                api("io.coil-kt.coil3:coil-network-okhttp:3.7.0")
+                implementation("dev.chrisbanes.haze:haze:1.6.10")
+                implementation("dev.chrisbanes.haze:haze-materials:1.6.10")
+
+                // File previews.
+                implementation("dev.snipme:highlights:1.2.0")
+                implementation("org.apache.commons:commons-compress:1.28.0")
+            }
+        }
+        androidMain {
+            dependsOn(jvmShared)
+            dependencies {
+                implementation("com.github.luben:zstd-jni:1.6.0-3@aar")
+            }
+        }
+        getByName("desktopMain") {
+            dependsOn(jvmShared)
+            dependencies {
+                implementation("com.github.luben:zstd-jni:1.6.0-3")
+                // Android ships org.json; other platforms need it.
+                implementation("org.json:json:20250517")
+            }
+        }
+        getByName("desktopTest") {
+            dependencies {
+                implementation("junit:junit:4.13.2")
+            }
+        }
     }
+}
+
+configurations.matching { it.name.startsWith("android") }.configureEach {
+    // okhttp-jvm comes from JavaSteam's POM; on Android Gradle already picks okhttp-android, so drop the JVM jar.
+    exclude(group = "com.squareup.okhttp3", module = "okhttp-jvm")
 }

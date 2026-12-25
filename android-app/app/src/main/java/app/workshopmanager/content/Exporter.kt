@@ -12,8 +12,6 @@ import java.io.File
 
 /** Hands files from the app's private storage to the rest of the phone. */
 object Exporter {
-    val canSaveToDownloads = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-
     /** Copies into Download/WorkshopManager/[folder]/, keeping the item's sub-directories. */
     @RequiresApi(Build.VERSION_CODES.Q)
     fun saveToDownloads(context: Context, source: File, folder: String, path: String) {
@@ -40,7 +38,6 @@ object Exporter {
     }
 
     fun openWith(context: Context, file: File) = start(context, file, Intent.ACTION_VIEW)
-
     fun share(context: Context, file: File) = start(context, file, Intent.ACTION_SEND)
 
     private fun start(context: Context, file: File, action: String) {
@@ -54,7 +51,4 @@ object Exporter {
         }
         context.startActivity(Intent.createChooser(intent, file.name))
     }
-
-    fun safeName(name: String) =
-        name.replace(Regex("""[\\/:*?"<>|\p{Cntrl}]"""), "_").trim().trim('.').take(60).ifEmpty { "item" }
 }

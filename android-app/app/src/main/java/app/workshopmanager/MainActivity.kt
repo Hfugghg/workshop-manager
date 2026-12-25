@@ -9,13 +9,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import app.workshopmanager.platform.AndroidPlatformUi
+import app.workshopmanager.ui.LocalPlatformUi
 import app.workshopmanager.ui.nav.AppRoot
 import app.workshopmanager.ui.notice.NoticeGate
 import app.workshopmanager.ui.theme.AppTheme
@@ -58,14 +62,16 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handle(intent)
         setContent {
             val settings by store.settings.collectAsStateWithLifecycle()
-            AppTheme(settings.dynamicColor) {
-                if (settings.noticeAccepted) {
-                    AppRoot(store)
-                } else {
-                    NoticeGate(
-                        onAccept = { store.updateSettings { it.copy(noticeAccepted = true) } },
-                        onDecline = ::finishAndRemoveTask,
-                    )
+            CompositionLocalProvider(LocalPlatformUi provides remember { AndroidPlatformUi(this) }) {
+                AppTheme(settings.dynamicColor) {
+                    if (settings.noticeAccepted) {
+                        AppRoot(store)
+                    } else {
+                        NoticeGate(
+                            onAccept = { store.updateSettings { it.copy(noticeAccepted = true) } },
+                            onDecline = ::finishAndRemoveTask,
+                        )
+                    }
                 }
             }
         }
