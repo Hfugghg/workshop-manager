@@ -39,7 +39,9 @@ fun main(args: Array<String>) {
     }
 
     val store = AppStore(platform)
-    SingletonImageLoader.setSafe { context -> newImageLoader(context) { store.session.httpClient } }
+    SingletonImageLoader.setSafe { context ->
+        newImageLoader(context, listOf(GifDecoderFactory())) { store.session.httpClient }
+    }
     // A Workshop link may be passed on the command line.
     args.firstNotNullOfOrNull(WorkshopLinks::parseItemId)?.let { store.pendingLink.value = it }
 
@@ -49,10 +51,12 @@ fun main(args: Array<String>) {
         Window(
             onCloseRequest = ::exitApplication,
             title = "Workshop Manager",
+            icon = AppIcon,
             state = window,
             onKeyEvent = { it.type == KeyEventType.KeyUp && it.key == Key.Escape && ui.back() },
         ) {
             this.window.minimumSize = Dimension(420, 600)
+            ThemedTitleBar(this.window)
             val settings by store.settings.collectAsStateWithLifecycle()
             CompositionLocalProvider(LocalPlatformUi provides ui) {
                 AppTheme(dynamicColor = false) {

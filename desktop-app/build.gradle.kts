@@ -14,6 +14,9 @@ dependencies {
     implementation("net.java.dev.jna:jna-platform:5.17.0")
     implementation("me.saket.telephoto:zoomable:0.19.0")
     implementation("org.json:json:20250517")
+    // Plays with the system's decoders: Media Foundation on Windows, GStreamer on Linux.
+    implementation("io.github.kdroidfilter:composemediaplayer:0.11.4")
+    testImplementation(kotlin("test"))
 }
 
 kotlin {
@@ -28,7 +31,7 @@ compose.desktop {
             packageVersion = "1.0.0"
             // From suggestRuntimeModules, plus what the libraries load by name: the Windows certificate store
             // and DNS through JNDI.
-            modules("java.instrument", "java.management", "jdk.unsupported", "java.naming", "jdk.crypto.mscapi")
+            modules("java.instrument", "java.management", "jdk.unsupported", "java.naming", "jdk.crypto.mscapi", "jdk.httpserver")
             targetFormats(
                 org.jetbrains.compose.desktop.application.dsl.TargetFormat.Msi,
                 org.jetbrains.compose.desktop.application.dsl.TargetFormat.Deb,

@@ -3,6 +3,7 @@ package app.workshopmanager.ui.discover
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -56,6 +57,17 @@ import app.workshopmanager.workshop.WorkshopSource
 
 private const val HERO_COUNT = 5
 
+/** Pull to refresh only where there is touch: a mouse wheel reaching the top would trigger it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RefreshContainer(onRefresh: () -> Unit, content: @Composable BoxScope.() -> Unit) {
+    if (LocalPlatformUi.current.canPullToRefresh) {
+        PullToRefreshBox(isRefreshing = false, onRefresh, Modifier.fillMaxSize(), content = content)
+    } else {
+        Box(Modifier.fillMaxSize(), content = content)
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiscoverScreen(
@@ -86,7 +98,7 @@ fun DiscoverScreen(
         if (nearEnd) store.discover.loadMore()
     }
 
-    PullToRefreshBox(isRefreshing = false, onRefresh = store.discover::refresh, modifier = Modifier.fillMaxSize()) {
+    RefreshContainer(store.discover::refresh) {
         LazyVerticalStaggeredGrid(
             columns = StaggeredGridCells.Adaptive(if (wide) 260.dp else 150.dp),
             state = grid,

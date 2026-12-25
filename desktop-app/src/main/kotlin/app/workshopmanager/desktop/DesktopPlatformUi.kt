@@ -143,7 +143,6 @@ class DesktopPlatformUi(private val paths: DesktopPaths, private val window: Win
         }
     }
 
-    /** There is no embedded player yet: video and audio open in the system's own player. */
     @Composable
     override fun MediaPreview(
         name: String,
@@ -151,7 +150,11 @@ class DesktopPlatformUi(private val paths: DesktopPaths, private val window: Win
         video: Boolean,
         fullscreen: Boolean,
         onFullscreen: ((enter: Boolean, landscape: Boolean) -> Unit)?,
-    ) {
+    ) = DesktopPlayer(name, media, video, fullscreen, onFullscreen) { ExternalPlayback(name, media, video, it) }
+
+    /** For what the system's decoders cannot play: another program may still manage. */
+    @Composable
+    private fun ExternalPlayback(name: String, media: Media, video: Boolean, reason: String) {
         val scope = rememberCoroutineScope()
         var loading by remember(media) { mutableStateOf(false) }
         var error by remember(media) { mutableStateOf<String?>(null) }
@@ -183,7 +186,8 @@ class DesktopPlatformUi(private val paths: DesktopPaths, private val window: Win
         if (loading) {
             CircularProgressIndicator()
         } else {
-            EmptyState(icon, name, detail = error ?: "用系统播放器打开", action = "播放", onAction = ::play)
+            val detail = error ?: "内置播放器无法播放：$reason"
+            EmptyState(icon, name, detail = detail, action = "用系统播放器打开", onAction = ::play)
         }
     }
 
