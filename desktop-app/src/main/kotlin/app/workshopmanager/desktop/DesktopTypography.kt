@@ -1,0 +1,52 @@
+package app.workshopmanager.desktop
+
+import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.FontRasterizationSettings
+import androidx.compose.ui.text.FontSmoothing
+import androidx.compose.ui.text.FontHinting
+import androidx.compose.ui.text.PlatformParagraphStyle
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+
+private val windows = System.getProperty("os.name").startsWith("Windows")
+
+/**
+ * The defaults look soft on ordinary Windows screens: unhinted grey smoothing, and Chinese glyphs taken
+ * from a fallback font with synthesised heavy weights. Other systems keep their own defaults.
+ */
+@OptIn(ExperimentalTextApi::class)
+internal fun desktopTypography(base: Typography): Typography {
+    if (!windows) return base
+    val rendering = PlatformTextStyle(
+        null,
+        PlatformParagraphStyle(
+            FontRasterizationSettings(
+                smoothing = FontSmoothing.SubpixelAntiAlias,
+                hinting = FontHinting.Full,
+                subpixelPositioning = false,
+                autoHintingForced = false,
+            ),
+        ),
+    )
+    val family = FontFamily("Microsoft YaHei UI")
+    fun TextStyle.adapted() = copy(fontFamily = family, platformStyle = rendering)
+    return base.copy(
+        displayLarge = base.displayLarge.adapted(),
+        displayMedium = base.displayMedium.adapted(),
+        displaySmall = base.displaySmall.adapted(),
+        headlineLarge = base.headlineLarge.adapted(),
+        headlineMedium = base.headlineMedium.adapted(),
+        headlineSmall = base.headlineSmall.adapted(),
+        titleLarge = base.titleLarge.adapted(),
+        titleMedium = base.titleMedium.adapted(),
+        titleSmall = base.titleSmall.adapted(),
+        bodyLarge = base.bodyLarge.adapted(),
+        bodyMedium = base.bodyMedium.adapted(),
+        bodySmall = base.bodySmall.adapted(),
+        labelLarge = base.labelLarge.adapted(),
+        labelMedium = base.labelMedium.adapted(),
+        labelSmall = base.labelSmall.adapted(),
+    )
+}

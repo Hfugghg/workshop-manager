@@ -9,6 +9,7 @@ import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -57,6 +58,8 @@ class DesktopPlatformUi(private val paths: DesktopPaths, private val window: Win
     override val canPullToRefresh = false
     override val openNotificationSettings: (() -> Unit)? = null
     override val supportsDynamicColor = false
+
+    override fun typography(base: Typography) = desktopTypography(base)
 
     @Composable
     override fun dynamicColorScheme(dark: Boolean): ColorScheme? = null

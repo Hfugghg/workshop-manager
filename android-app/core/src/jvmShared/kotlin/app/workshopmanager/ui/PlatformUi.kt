@@ -1,6 +1,7 @@
 package app.workshopmanager.ui
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -29,6 +30,9 @@ interface PlatformUi {
     val openNotificationSettings: (() -> Unit)?
 
     val supportsDynamicColor: Boolean
+
+    /** Adjusts text for how the host renders fonts. */
+    fun typography(base: Typography): Typography = base
 
     @Composable
     fun dynamicColorScheme(dark: Boolean): ColorScheme?

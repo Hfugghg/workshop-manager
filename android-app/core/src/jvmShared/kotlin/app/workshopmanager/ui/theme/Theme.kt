@@ -6,6 +6,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -65,7 +66,9 @@ private val Type = Typography().let {
 @Composable
 fun AppTheme(dynamicColor: Boolean, content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
-    val dynamic = if (dynamicColor) LocalPlatformUi.current.dynamicColorScheme(dark) else null
+    val platform = LocalPlatformUi.current
+    val dynamic = if (dynamicColor) platform.dynamicColorScheme(dark) else null
     val colors = dynamic ?: if (dark) Dark else Light
-    MaterialTheme(colorScheme = colors, typography = Type, content = content)
+    val type = remember(platform) { platform.typography(Type) }
+    MaterialTheme(colorScheme = colors, typography = type, content = content)
 }
