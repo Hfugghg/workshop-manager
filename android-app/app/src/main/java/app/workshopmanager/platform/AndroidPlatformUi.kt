@@ -38,6 +38,7 @@ import java.io.File
 class AndroidPlatformUi(private val activity: Activity) : PlatformUi {
     override val deviceName = "手机"
     override val hasMeteredNetworks = true
+    override val canPullToRefresh = true
 
     override val openNotificationSettings: () -> Unit = {
         activity.startActivity(
@@ -82,8 +83,11 @@ class AndroidPlatformUi(private val activity: Activity) : PlatformUi {
     override val canSaveToDownloads = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 
     override fun saveToDownloads(source: File, folder: String, path: String) {
-        check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) { "系统版本不支持" }
-        Exporter.saveToDownloads(activity.applicationContext, source, folder, path)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            Exporter.saveToDownloads(activity.applicationContext, source, folder, path)
+        } else {
+            error("系统版本不支持")
+        }
     }
 
     override val fileActions = listOf(

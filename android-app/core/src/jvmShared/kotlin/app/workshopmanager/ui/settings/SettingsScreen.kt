@@ -97,7 +97,7 @@ fun SettingsScreen(store: AppStore, onBack: () -> Unit) {
                     { value -> store.updateSettings { it.copy(proxy = value) } },
                     Modifier.fillMaxWidth().padding(14.dp),
                     label = { Text("HTTP 代理") },
-                    placeholder = { Text("留空为直连，如 127.0.0.1:7890") },
+                    placeholder = { Text("留空跟随系统，如 127.0.0.1:7890") },
                     supportingText = { Text("对 Steam 连接的修改在下次登录时生效") },
                     singleLine = true,
                 )

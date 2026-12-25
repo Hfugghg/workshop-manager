@@ -1,6 +1,6 @@
 package app.workshopmanager.ui.subscriptions
 
-import androidx.compose.foundation.horizontalScroll
+import app.workshopmanager.ui.components.sideScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -105,7 +105,7 @@ internal fun SubscriptionFilters(
 @Composable
 private fun ChipRow(content: @Composable () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        Modifier.fillMaxWidth().sideScroll(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) { content() }
 }

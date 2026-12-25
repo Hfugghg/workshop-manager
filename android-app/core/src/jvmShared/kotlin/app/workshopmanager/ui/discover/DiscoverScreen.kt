@@ -5,6 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import app.workshopmanager.ui.LocalPlatformUi
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -90,7 +95,14 @@ fun DiscoverScreen(
         ) {
             item(span = StaggeredGridItemSpan.FullLine, key = "header") {
                 Column {
-                    GameSwitcher(settings.appId, settings.appName, session.online, session.message, onPickGame)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) {
+                            GameSwitcher(settings.appId, settings.appName, session.online, session.message, onPickGame)
+                        }
+                        if (!LocalPlatformUi.current.canPullToRefresh && settings.appId != 0) {
+                            IconButton(store.discover::refresh) { Icon(Icons.Rounded.Refresh, "刷新") }
+                        }
+                    }
                     if (settings.appId != 0) {
                         Spacer(Modifier.height(14.dp))
                         SearchBar(feed.query, store.discover::search)

@@ -13,6 +13,7 @@ import java.util.concurrent.TimeUnit
  */
 class QrLogin(
     private val client: SteamClient,
+    private val deviceName: String,
     private val onQr: (String) -> Unit,
     private val onLog: (String) -> Unit,
     private val isActive: () -> Boolean,
@@ -43,7 +44,7 @@ class QrLogin(
     private fun qrLoginOnce(): AuthPollResult {
         val auth = SteamAuthentication(client)
         val details = AuthSessionDetails()
-        details.deviceFriendlyName = "Workshop Manager Android"
+        details.deviceFriendlyName = deviceName
         val session = auth.beginAuthSessionViaQR(details).get(30, TimeUnit.SECONDS)
         session.challengeUrlChanged = IChallengeUrlChanged { s -> s?.challengeUrl?.let(onQr) }
         onQr(session.challengeUrl)

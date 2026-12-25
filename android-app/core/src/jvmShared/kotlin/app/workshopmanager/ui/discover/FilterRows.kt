@@ -1,7 +1,7 @@
 package app.workshopmanager.ui.discover
 
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.horizontalScroll
+import app.workshopmanager.ui.components.sideScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,7 +50,7 @@ internal fun FilterRows(
     // Personal lists have their own fixed order, so the sort pills do not apply to them.
     if (everyone) {
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            Modifier.fillMaxWidth().sideScroll(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             WorkshopSort.entries.forEach { sort ->
@@ -59,7 +59,7 @@ internal fun FilterRows(
         }
     }
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        Modifier.fillMaxWidth().sideScroll(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         SourceChip(feed.source, onSource)

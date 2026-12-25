@@ -1,6 +1,6 @@
 package app.workshopmanager.ui.subscriptions
 
-import androidx.compose.foundation.horizontalScroll
+import app.workshopmanager.ui.components.sideScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -112,7 +112,7 @@ internal fun SubscriptionsHeader(
             singleLine = true,
         )
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            Modifier.fillMaxWidth().sideScroll(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SubscriptionFilter.entries.forEach { option ->

@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -43,7 +45,10 @@ fun NoticeGate(onAccept: () -> Unit, onDecline: () -> Unit) {
         if (atEnd) reachedEnd = true
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(Modifier.statusBarsPadding().navigationBarsPadding()) {
+        Column(
+            // Long lines are hard to read, so wide windows leave margins.
+            Modifier.statusBarsPadding().navigationBarsPadding().wrapContentWidth().widthIn(max = 760.dp),
+        ) {
             Column(Modifier.weight(1f).verticalScroll(scroll)) {
                 Spacer(Modifier.height(20.dp))
                 NoticeBody()

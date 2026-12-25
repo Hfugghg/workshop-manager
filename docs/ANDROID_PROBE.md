@@ -1,6 +1,7 @@
 # Android 客户端（android-app）
 
 - 位置：`android-app/`（Kotlin + Jetpack Compose，Material 3）
+- 下文的代码路径：除平台相关部分外，源码现位于 `android-app/core/src/jvmShared/kotlin/app/workshopmanager/`，与桌面端共用。
 - 版本：`0.1.0`（versionCode 2），minSdk 26 / targetSdk 37 / compileSdk 37.2
 - 图标：扳手喷蒸汽（`res/drawable/ic_launcher_wrench.xml`，自适应 + 单色主题图标）；避开 Steam 标志的造型。部分手机按版本号缓存图标，换图标需递增 versionCode
 - 依赖：JavaSteam fork `1.8.0-wm2`（`~/.m2` 本地仓库），zstd-jni 1.6.0-3（aar），OkHttp 5.3.2，Ktor 3.3.3，ZXing core 3.5.3，BouncyCastle 1.86；界面用 Compose BOM 2026.12.00、Coil 3.7.0、Haze 1.6.10、Palette 1.1.0；预览用 Telephoto 0.19.0、coil-gif 3.7.0、Media3 1.11.2、Highlights 1.2.0、Commons Compress 1.28.0

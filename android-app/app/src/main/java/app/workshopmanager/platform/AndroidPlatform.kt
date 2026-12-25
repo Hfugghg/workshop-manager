@@ -34,6 +34,9 @@ class AndroidPlatform(context: Context) : AppPlatform {
     override val secrets = TokenVault(this.context)
     override val network = NetworkMonitor(this.context).state
 
+    override val loginId = 149
+    override val deviceName = "Workshop Manager Android"
+
     override fun preferences(name: String): Preferences = SharedPrefs(context, name)
 
     override fun keepDownloadsAlive() {

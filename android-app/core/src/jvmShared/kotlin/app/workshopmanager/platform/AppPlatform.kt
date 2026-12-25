@@ -17,6 +17,12 @@ interface AppPlatform {
     val secrets: SecretStore
     val network: StateFlow<NetworkState>
 
+    /** Distinguishes this app's Steam session from the account's other devices on the same network. */
+    val loginId: Int
+
+    /** How the device is listed in Steam's authorised devices. */
+    val deviceName: String
+
     fun preferences(name: String): Preferences
 
     /** Called when there is queued work, for systems that would otherwise suspend the app. */

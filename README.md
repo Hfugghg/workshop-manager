@@ -2,7 +2,7 @@
 
 **Steam Workshop 第三方浏览、下载与资源管理工具**
 
-> 项目状态：Android 客户端已可日常试用（功能见下文，细节见 [docs/ANDROID_PROBE.md](docs/ANDROID_PROBE.md)）；KMP 共享核心与 Compose Desktop 外壳已搭建，Windows/Linux 功能迁移尚未完成
+> 项目状态：Android 客户端已可日常试用（功能见下文，细节见 [docs/ANDROID_PROBE.md](docs/ANDROID_PROBE.md)）；Windows 桌面端与 Android 共用界面和业务代码，可运行但登录后的功能尚未逐项验证；Linux 仅预留了平台实现入口
 > 文档版本：0.2.4-draft（2026-12-25）
 > 目标平台：Android、Windows、Linux
 > 范围：Steam 创意工坊（任意 AppID，由用户从自己的游戏库里选择）
@@ -28,8 +28,18 @@ Workshop Manager 是一个面向 Steam Workshop 的第三方客户端，提供�
 - 详情、订阅/取消订阅、点赞点踩、分享链接；可从其他应用分享工坊链接或直接点击工坊链接进入。
 - 浏览物品内的文件，不必整包下载即可预览图片、音视频（边下边播）、文本、网页、压缩包；支持全部保存到手机、分享或用其他应用打开。
 - 订阅管理（搜索、状态/标签/大小/时间/我的投票筛选、排序、多选批量操作、下载缺失/全部更新）；下载队列与本地库（前台服务与通知、暂停/继续、完整性校验、检查更新）；支持仅 Wi-Fi 下载、动态取色、HTTP 代理、Steam 账号设置网页入口与运行日志；Android 11+ 保存到手机的 `下载/WorkshopManager/`，卸载重装后遇到不可覆盖文件会另存新文件夹。
-- 首次启动显示使用须知与免责声明（[全文](android-app/app/src/main/assets/notice.md)）。
-- 代码质量（2026-12-24）：Android Lint 0 issues、Kotlin 编译 0 warnings；32 个 JVM 单元测试 0 失败（1 个在 Windows 上按设计跳过）；debug 包已构建并安装到 Android 真机。
+- 首次启动显示使用须知与免责声明（[全文](android-app/core/src/jvmShared/resources/notice.md)）。
+- 代码质量（2026-12-26）：32 个 JVM 单元测试 0 失败；debug 包已构建并在 Android 模拟器上回归。
+
+### 桌面端（Windows）
+
+与 Android 同一套界面和业务代码，宽窗口使用侧边导航栏。与手机版的差异：
+
+- 登录凭据用 Windows DPAPI 加密；应用数据在 `%LOCALAPPDATA%\WorkshopManager\`，下载内容在“下载”文件夹的 `WorkshopManager\`。
+- 代理：设置里留空时跟随系统代理。
+- 视频和音频用系统播放器打开；暂不支持网页预览；工坊内容里的可执行文件和脚本只能在文件夹中查看，应用不会打开它们。
+- Esc 返回上一页。
+- Linux：目录已按 XDG 规范区分，但还没有系统密钥环实现，登录只在本次运行内有效，未做过运行验证。
 
 尚未实现：合集、作者页、前置依赖、更新记录、评论区、自定义下载目录、搜索历史、本地库搜索/排序/分组、多语言、平板布局等，详见 [docs/TODO.md](docs/TODO.md)。
 
@@ -37,11 +47,13 @@ Workshop Manager 是一个面向 Steam Workshop 的第三方客户端，提供�
 
 ```powershell
 $env:JAVA_HOME = '<JDK 25 安装目录>'
-cd android-app
-gradle assembleDebug
-gradle testDebugUnitTest   # 单元测试（JVM，不需要设备）
-gradle lintDebug           # Android Lint（当前 0 issues）
+cd android-app             # Gradle 根目录，包含 :core（共享）、:app（Android）、:desktop（桌面）
+gradle :app:assembleDebug
+gradle :core:allTests      # 单元测试（JVM，不需要设备）
+gradle :app:lintDebug
 adb install -r app\build\outputs\apk\debug\app-debug.apk
+gradle :desktop:run        # 运行桌面端
+gradle :desktop:createDistributable   # 打包免安装版；packageMsi 生成安装包
 ```
 
 Gradle 需 9.9.4 或兼容版本；Android SDK 路径通过 `android-app/local.properties` 或 `ANDROID_HOME` 指定。
@@ -109,9 +121,10 @@ workshop-manager/
 │   ├── ANDROID_PROBE.md
 │   ├── PROJECT_DRAFT.md
 │   └── steamcmd-arm64-android-plan.md
-├── android-app\                  # Android 客户端（Kotlin + Jetpack Compose）
-│   └── core\                     # Kotlin Multiplatform 共享模块（Android + JVM；领域类型与主题色）
-├── desktop-app\                  # Compose Multiplatform 桌面外壳（Windows/Linux 打包配置）
+├── android-app\                  # Gradle 根目录
+│   ├── app\                      # Android 平台实现（Keystore、前台服务、播放器、WebView）
+│   └── core\                     # Kotlin Multiplatform 共享模块（Steam 会话、下载、内容读取、界面）
+├── desktop-app\                  # 桌面平台实现（Windows；Linux 预留）
 ├── third_party\                  # 本地依赖源码，已 gitignore
 │   └── JavaSteam\                # JavaSteam fork（单独仓库 https://github.com/Hfugghg/JavaSteam，分支 workshop-manager，版本 1.8.0-wm2）
 ├── experiments\

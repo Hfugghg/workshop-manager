@@ -4,7 +4,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assume.assumeFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -55,14 +54,15 @@ class StreamingFileTest {
 
     @Test
     fun becomesTheTargetOnceEveryPieceHasArrived() {
-        // The file is renamed while still open, which Android allows and Windows does not.
-        assumeFalse(System.getProperty("os.name").orEmpty().startsWith("Windows"))
         val target = File(folder.root, "out")
         StreamingFile(pieces(), 100, target).use { file ->
             runBlocking { file.loadAll() }
 
             assertEquals(target, file.complete.value)
             assertArrayEquals(content, target.readBytes())
+            // Playback carries on from the renamed file.
+            val buffer = ByteArray(10)
+            assertEquals(10, file.read(90, buffer, 0, 10))
         }
     }
 

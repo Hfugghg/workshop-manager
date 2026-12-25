@@ -3,7 +3,7 @@ package app.workshopmanager.ui.detail
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import app.workshopmanager.ui.components.sideScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -94,7 +94,7 @@ internal fun DetailContent(item: WorkshopItem, accent: Color, onBrowse: () -> Un
         }
         if (item.screenshots.isNotEmpty()) {
             Spacer(Modifier.height(18.dp))
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.sideScroll(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 item.screenshots.forEach {
                     NetworkImage(it, Modifier.width(240.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp)))
                 }

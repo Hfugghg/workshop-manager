@@ -7,7 +7,7 @@ import java.net.URI
 import java.util.concurrent.TimeUnit
 
 object HttpClients {
-    /** @param proxySpec `host:port` or `http://host:port`; blank means a direct connection. */
+    /** @param proxySpec `host:port` or `http://host:port`; blank means the system's proxy settings. */
     fun create(proxySpec: String): OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)

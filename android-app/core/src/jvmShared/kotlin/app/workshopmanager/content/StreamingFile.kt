@@ -35,7 +35,9 @@ class StreamingFile(
     private val loading = ConcurrentHashMap<Int, Deferred<Unit>>()
     private val loaded = ConcurrentHashMap.newKeySet<Int>()
     private val part: File
-    private val data: RandomAccessFile
+    private val lock = Any()
+    private var data: RandomAccessFile
+    private var closed = false
     private val _complete = MutableStateFlow<File?>(null)
 
     /** The finished file, once there is one. */
@@ -57,7 +59,7 @@ class StreamingFile(
         runBlocking { current.await() }
         val piece = pieces[index]
         val count = minOf(length.toLong(), piece.offset + piece.length - position).toInt()
-        synchronized(data) {
+        synchronized(lock) {
             data.seek(position)
             data.readFully(buffer, offset, count)
         }
@@ -75,19 +77,32 @@ class StreamingFile(
             permits.withPermit {
                 val piece = pieces[index]
                 val bytes = piece.load()
-                synchronized(data) {
+                synchronized(lock) {
+                    // A piece that arrives after close has nowhere to go.
+                    if (closed) return@withPermit
                     data.seek(piece.offset)
                     data.write(bytes)
+                    loaded += index
+                    if (loaded.size == pieces.size) finish()
                 }
-                loaded += index
-                if (loaded.size == pieces.size && part.renameTo(target)) _complete.value = target
             }
         }
     }!!
 
+    /** Windows cannot rename an open file, so it is reopened under its final name. */
+    private fun finish() {
+        data.close()
+        val renamed = part.renameTo(target)
+        data = RandomAccessFile(if (renamed) target else part, "r")
+        if (renamed) _complete.value = target
+    }
+
     override fun close() {
         scope.cancel()
-        synchronized(data) { data.close() }
+        synchronized(lock) {
+            closed = true
+            data.close()
+        }
         part.delete()
     }
 

@@ -11,6 +11,13 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -93,72 +100,93 @@ fun AppRoot(store: AppStore) {
         store.pendingLink.value = null
     }
 
+    @Composable
+    fun TabContent(current: Tab) {
+        when (current) {
+            Tab.Discover -> DiscoverScreen(
+                store, downloaded, open,
+                onQuickDownload = {
+                    store.downloads.enqueue(it, it.appId.takeIf { id -> id > 0 } ?: store.settings.value.appId)
+                    store.message("已加入下载队列")
+                },
+                onPickGame = { tab = Tab.Games },
+            )
+            Tab.Games -> GamesScreen(store) {
+                store.selectGame(it)
+                tab = Tab.Discover
+            }
+            Tab.Subscriptions -> SubscriptionsScreen(
+                store, open,
+                onPickGame = { tab = Tab.Games },
+                onLogin = { push(Overlay.Login) },
+            )
+            Tab.Downloads -> DownloadsScreen(store, open, browse)
+            Tab.Me -> MeScreen(
+                store,
+                onSettings = { push(Overlay.Settings) },
+                onSteamSettings = { push(Overlay.SteamSettings) },
+                onLogs = { push(Overlay.Logs) },
+                onLogin = { push(Overlay.Login) },
+                onNotice = { push(Overlay.Notice) },
+            )
+        }
+    }
+
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        SharedTransitionLayout {
-            AnimatedContent(
-                targetState = stack.lastOrNull(),
-                transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(200)) },
-                contentKey = { it?.key ?: "tabs" },
-                label = "screen",
-            ) { overlay ->
-                CompositionLocalProvider(
-                    LocalSharedScope provides this@SharedTransitionLayout,
-                    LocalAnimatedScope provides this@AnimatedContent,
-                ) {
-                    saved.SaveableStateProvider(overlay?.key ?: "tabs") {
-                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                            when (overlay) {
-                                null -> {
-                                    AnimatedContent(
-                                        tab,
-                                        Modifier.fillMaxSize().hazeSource(haze)
-                                            .background(MaterialTheme.colorScheme.background),
-                                        transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) },
-                                        label = "tab",
-                                    ) { current ->
-                                        saved.SaveableStateProvider(current.name) {
-                                            when (current) {
-                                                Tab.Discover -> DiscoverScreen(
-                                                    store, downloaded, open,
-                                                    onQuickDownload = {
-                                                        store.downloads.enqueue(
-                                                            it,
-                                                            it.appId.takeIf { id -> id > 0 } ?: store.settings.value.appId,
-                                                        )
-                                                        store.message("已加入下载队列")
-                                                    },
-                                                    onPickGame = { tab = Tab.Games },
-                                                )
-                                                Tab.Games -> GamesScreen(store) {
-                                                    store.selectGame(it)
-                                                    tab = Tab.Discover
+        BoxWithConstraints {
+            // Wide windows get a side rail instead of the floating bottom bar.
+            val wide = maxWidth >= 840.dp
+            SharedTransitionLayout {
+                AnimatedContent(
+                    targetState = stack.lastOrNull(),
+                    transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(200)) },
+                    contentKey = { it?.key ?: "tabs" },
+                    label = "screen",
+                ) { overlay ->
+                    CompositionLocalProvider(
+                        LocalSharedScope provides this@SharedTransitionLayout,
+                        LocalAnimatedScope provides this@AnimatedContent,
+                    ) {
+                        saved.SaveableStateProvider(overlay?.key ?: "tabs") {
+                            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                                when (overlay) {
+                                    null -> Row {
+                                        if (wide) SideRail(tab, pending) { tab = it }
+                                        Box(Modifier.weight(1f).fillMaxHeight()) {
+                                            AnimatedContent(
+                                                tab,
+                                                Modifier.fillMaxSize().hazeSource(haze)
+                                                    .background(MaterialTheme.colorScheme.background),
+                                                transitionSpec = {
+                                                    fadeIn(tween(220)) togetherWith fadeOut(tween(120))
+                                                },
+                                                label = "tab",
+                                            ) { current ->
+                                                saved.SaveableStateProvider(current.name) {
+                                                    Box(Modifier.centered(current.maxWidth)) { TabContent(current) }
                                                 }
-                                                Tab.Subscriptions -> SubscriptionsScreen(
-                                                    store, open,
-                                                    onPickGame = { tab = Tab.Games },
-                                                    onLogin = { push(Overlay.Login) },
-                                                )
-                                                Tab.Downloads -> DownloadsScreen(store, open, browse)
-                                                Tab.Me -> MeScreen(
-                                                    store,
-                                                    onSettings = { push(Overlay.Settings) },
-                                                    onSteamSettings = { push(Overlay.SteamSettings) },
-                                                    onLogs = { push(Overlay.Logs) },
-                                                    onLogin = { push(Overlay.Login) },
-                                                    onNotice = { push(Overlay.Notice) },
+                                            }
+                                            if (!wide) {
+                                                BottomBar(
+                                                    haze, tab, pending, { tab = it },
+                                                    Modifier.align(Alignment.BottomCenter),
                                                 )
                                             }
                                         }
                                     }
-                                    BottomBar(haze, tab, pending, { tab = it }, Modifier.align(Alignment.BottomCenter))
+                                    is Overlay.Browse -> BrowseScreen(store, overlay.item, ::pop)
+                                    // Constrains its own content, so that the background fills the window.
+                                    Overlay.Login -> LoginScreen(store, ::pop)
+                                    else -> Box(Modifier.centered(760.dp)) {
+                                        when (overlay) {
+                                            is Overlay.Detail -> DetailScreen(store, overlay.item, ::pop, browse)
+                                            Overlay.Settings -> SettingsScreen(store, ::pop)
+                                            Overlay.SteamSettings -> SteamSettingsScreen(::pop)
+                                            Overlay.Logs -> LogsScreen(store, ::pop)
+                                            Overlay.Notice -> NoticeScreen(::pop)
+                                        }
+                                    }
                                 }
-                                is Overlay.Detail -> DetailScreen(store, overlay.item, ::pop, browse)
-                                is Overlay.Browse -> BrowseScreen(store, overlay.item, ::pop)
-                                Overlay.Settings -> SettingsScreen(store, ::pop)
-                                Overlay.SteamSettings -> SteamSettingsScreen(::pop)
-                                Overlay.Logs -> LogsScreen(store, ::pop)
-                                Overlay.Login -> LoginScreen(store, ::pop)
-                                Overlay.Notice -> NoticeScreen(::pop)
                             }
                         }
                     }
@@ -174,3 +202,14 @@ fun AppRoot(store: AppStore) {
     }
     codeRequest?.let { CodeDialog(it, store.session.guard::answer) }
 }
+
+/** Keeps a screen from stretching across the whole of a wide window. */
+private fun Modifier.centered(maxWidth: Dp) =
+    fillMaxSize().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = maxWidth).fillMaxWidth()
+
+private val Tab.maxWidth: Dp
+    get() = when (this) {
+        Tab.Discover -> 1600.dp
+        Tab.Games -> 1200.dp
+        else -> 880.dp
+    }

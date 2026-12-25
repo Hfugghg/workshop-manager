@@ -38,6 +38,8 @@ class SteamSession(platform: AppPlatform) {
 
     /** Timers and teardown that must run on the UI thread. */
     private val main = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val loginId = platform.loginId
+    private val deviceName = platform.deviceName
 
     private val _state = MutableStateFlow(SessionState())
     val state = _state.asStateFlow()
@@ -107,7 +109,10 @@ class SteamSession(platform: AppPlatform) {
         val http = HttpClients.create(proxySpec)
         httpClient = http
         val sc = SteamClient(
-            SteamConfiguration.create { b -> b.withHttpClient(http).withProtocolTypes(ProtocolTypes.WEB_SOCKET) }
+            SteamConfiguration.create { b ->
+                b.withHttpClient(http).withProtocolTypes(ProtocolTypes.WEB_SOCKET)
+                    .withConnectionFactory(proxyAwareConnections)
+            }
         )
         client = sc
         steamUser = sc.getHandler(SteamUser::class.java)
@@ -131,7 +136,7 @@ class SteamSession(platform: AppPlatform) {
         }, "steam-callbacks").apply { isDaemon = true; start() }
 
         _state.value = SessionState(active = true, message = "正在连接 Steam…")
-        log.add("连接 Steam CM，代理：${proxySpec.ifBlank { "直连" }}")
+        log.add("连接 Steam CM，代理：${proxySpec.ifBlank { "跟随系统" }}")
         connectWithWatchdog(gen)
     }
 
@@ -243,11 +248,12 @@ class SteamSession(platform: AppPlatform) {
             }
             val result = if (credentials != null) {
                 setMessage("正在验证账号…")
-                CredLogin(sc, guard, log::add, isActive).authenticate(credentials.first, credentials.second)
+                CredLogin(sc, deviceName, guard, log::add, isActive).authenticate(credentials.first, credentials.second)
             } else {
                 setMessage("正在生成二维码…")
                 QrLogin(
                     client = sc,
+                    deviceName = deviceName,
                     onQr = { url ->
                         if (gen == generation) _state.update { it.copy(qrUrl = url, message = "用 Steam 手机 App 扫码") }
                     },
@@ -268,7 +274,7 @@ class SteamSession(platform: AppPlatform) {
         activeToken = token
         _state.update { it.copy(account = account, qrUrl = null, message = "正在登录…") }
         steamUser?.logOn(
-            LogOnDetails(username = account, accessToken = token, loginID = 149, shouldRememberPassword = true)
+            LogOnDetails(username = account, accessToken = token, loginID = loginId, shouldRememberPassword = true)
         )
     }
 

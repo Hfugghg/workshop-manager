@@ -13,6 +13,7 @@ import java.util.concurrent.TimeUnit
  */
 class CredLogin(
     private val client: SteamClient,
+    private val deviceName: String,
     private val authenticator: IAuthenticator,
     private val onLog: (String) -> Unit,
     private val isActive: () -> Boolean,
@@ -23,7 +24,7 @@ class CredLogin(
         val details = AuthSessionDetails()
         details.username = username
         details.password = password
-        details.deviceFriendlyName = "Workshop Manager Android"
+        details.deviceFriendlyName = deviceName
         details.persistentSession = true
         details.authenticator = authenticator
         val session = auth.beginAuthSessionViaCredentials(details).get(30, TimeUnit.SECONDS)

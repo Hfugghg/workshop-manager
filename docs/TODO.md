@@ -11,7 +11,7 @@
 - [ ] **筛选里的“排除”**：A 只保留勾选（推荐）/ B 默认全勾、取消即排除 / C 保持现状。
 - [ ] **同组标签的匹配方式**：现在是“任一”，是否给每组加“任一 / 全部”开关。
 - [ ] **范围**：是否做第 4 节的账号、社交功能。建议先不做，保持“工坊工具”的定位。
-- [~] **桌面端**：已确定采用 Kotlin Multiplatform + Compose Multiplatform，尽量共享 Android 端 UI 与业务逻辑。KMP 共享核心和桌面外壳已建立；Steam 工作流、平台服务和现有屏幕迁移仍待完成。
+- [~] **桌面端**：Kotlin Multiplatform + Compose Multiplatform，界面与业务代码已和 Android 共用。待办：Windows 上登录后的功能逐项验证；安装包打包；内置视频播放器与网页预览；Linux 密钥环（Secret Service）与运行验证。
 
 ## 1. 优先做：稳定性和发布准备
 

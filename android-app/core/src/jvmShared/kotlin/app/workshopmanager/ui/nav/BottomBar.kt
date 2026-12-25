@@ -23,6 +23,8 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,6 +49,25 @@ enum class Tab(val label: String, val icon: ImageVector) {
     Subscriptions("订阅", Icons.Rounded.Bookmarks),
     Downloads("下载", Icons.Rounded.Download),
     Me("我的", Icons.Rounded.Person),
+}
+
+/** The wide-window counterpart of [BottomBar]. */
+@Composable
+fun SideRail(selected: Tab, pending: Int, onSelect: (Tab) -> Unit) {
+    NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Tab.entries.forEach { tab ->
+            NavigationRailItem(
+                selected = tab == selected,
+                onClick = { onSelect(tab) },
+                icon = {
+                    BadgedBox(badge = { if (tab == Tab.Downloads && pending > 0) Badge { Text("$pending") } }) {
+                        Icon(tab.icon, tab.label)
+                    }
+                },
+                label = { Text(tab.label) },
+            )
+        }
+    }
 }
 
 /** Floating frosted-glass tab bar; only the selected tab shows its label. */

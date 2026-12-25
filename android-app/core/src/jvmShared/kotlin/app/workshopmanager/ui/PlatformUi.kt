@@ -22,6 +22,9 @@ interface PlatformUi {
     /** Whether downloads can be held back on metered networks. */
     val hasMeteredNetworks: Boolean
 
+    /** Whether lists can be refreshed by pulling them down; without it a button is shown. */
+    val canPullToRefresh: Boolean
+
     /** Null when the system has no per-app notification settings. */
     val openNotificationSettings: (() -> Unit)?
 
