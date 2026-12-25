@@ -25,6 +25,7 @@ import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowState
 import app.workshopmanager.content.ContentFile
 import app.workshopmanager.content.ContentSource
+import app.workshopmanager.content.safeFileName
 import app.workshopmanager.content.safeName
 import app.workshopmanager.ui.FileAction
 import app.workshopmanager.ui.PlatformUi
@@ -101,7 +102,7 @@ class DesktopPlatformUi(private val paths: DesktopPaths, private val window: Win
     override val canSaveToDownloads = true
 
     override fun saveToDownloads(source: File, folder: String, path: String) {
-        val parts = path.split('/').map(::safeName)
+        val parts = path.split('/').map(::safeFileName)
         val target = parts.fold(File(paths.downloads, safeName(folder)), ::File)
         target.parentFile.mkdirs()
         source.copyTo(target, overwrite = true)

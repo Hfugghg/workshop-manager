@@ -17,6 +17,9 @@ import app.workshopmanager.workshop.TagOption
 import app.workshopmanager.workshop.WorkshopItem
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.io.ObjectInputStream
+import java.io.ObjectOutputStream
 import java.util.Locale
 
 class SubscriptionTest {
@@ -76,6 +79,13 @@ class SubscriptionTest {
         assertEquals(listOf(2L), ids(SubscriptionCriteria(vote = VoteFilter.Down), mapOf(1L to true, 2L to false)))
         assertEquals(listOf(3L, 2L, 1L), ids(SubscriptionCriteria(sort = SubscriptionSort.Size)))
         assertEquals(listOf(1L, 2L, 3L), ids(SubscriptionCriteria(sort = SubscriptionSort.Size, reversed = true)))
+    }
+
+    @Test
+    fun criteriaSurviveSavedInstanceState() {
+        val criteria = SubscriptionCriteria(tags = TagFilter().cycle("Map").cycle("Skin").cycle("Skin"))
+        val bytes = ByteArrayOutputStream().also { ObjectOutputStream(it).writeObject(criteria) }.toByteArray()
+        assertEquals(criteria, ObjectInputStream(bytes.inputStream()).readObject())
     }
 
     @Test

@@ -30,6 +30,9 @@ kotlin {
 
     applyDefaultHierarchyTemplate()
 
+    // For the expect interface that stands in for java.io.Serializable in common code.
+    compilerOptions.freeCompilerArgs.add("-Xexpect-actual-classes")
+
     sourceSets {
         commonMain.dependencies {
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")

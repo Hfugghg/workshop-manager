@@ -18,6 +18,14 @@ class FileKindTest {
     }
 
     @Test
+    fun savedFileNamesStayDistinctAndKeepTheirExtension() {
+        val long = "n".repeat(80)
+        assertEquals("${long}_01.vpk", safeFileName("${long}_01.vpk"))
+        val cut = safeFileName("图".repeat(100) + ".png")
+        assertEquals("图".repeat(78) + ".png", cut)
+    }
+
+    @Test
     fun looksAtTheContentWhenTheExtensionIsUnknown() {
         assertEquals(FileKind.Image, detect("a.dat", 0x89, 0x50, 0x4E, 0x47, 0x0D))
         assertEquals(FileKind.Archive, detect("b.bin", 0x50, 0x4B, 0x03, 0x04))
