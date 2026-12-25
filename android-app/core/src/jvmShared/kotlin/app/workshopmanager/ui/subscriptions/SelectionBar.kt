@@ -9,8 +9,6 @@ import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,7 +16,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import app.workshopmanager.ui.nav.BarItem
+import app.workshopmanager.ui.nav.CompactBar
 
 /** Actions for the selected subscriptions, in the place of the tab bar. */
 @Composable
@@ -39,54 +38,37 @@ internal fun SelectionBar(
     val active = selected.count { it.active }
     val local = selected.count { it.task != null && !it.active }
 
-    NavigationBar(modifier, containerColor = Color.Transparent) {
-        NavigationBarItem(
-            selected = false,
-            enabled = downloadable > 0,
-            onClick = onDownload,
-            icon = { Icon(Icons.Rounded.Download, null) },
-            label = { Text("下载 $downloadable") },
-        )
-        NavigationBarItem(
-            selected = false,
-            enabled = active > 0,
-            onClick = onPause,
-            icon = { Icon(Icons.Rounded.Pause, null) },
-            label = { Text("暂停 $active") },
-        )
-        NavigationBarItem(
-            selected = false,
-            enabled = selected.isNotEmpty(),
-            onClick = onUnsubscribe,
-            icon = { Icon(Icons.Rounded.RemoveCircleOutline, null) },
-            label = { Text("取消订阅") },
-        )
-        NavigationBarItem(
-            selected = false,
-            onClick = { more = true },
-            icon = {
-                Box {
-                    Icon(Icons.Rounded.MoreHoriz, null)
-                    DropdownMenu(more, { more = false }) {
-                        @Composable
-                        fun entry(label: String, enabled: Boolean, onClick: () -> Unit) {
-                            DropdownMenuItem(
-                                text = { Text(label) },
-                                enabled = enabled,
-                                onClick = {
-                                    more = false
-                                    onClick()
-                                },
-                            )
-                        }
-                        entry("校验修复 $repairable", repairable > 0, onRepair)
-                        entry("复制链接", selected.isNotEmpty(), onCopyLinks)
-                        entry("删除本地文件 $local", local > 0, onDeleteLocal)
-                        entry("反选", true, onInvert)
+    CompactBar(modifier) {
+        BarItem("下载 $downloadable", onDownload, enabled = downloadable > 0, showLabel = true) {
+            Icon(Icons.Rounded.Download, null)
+        }
+        BarItem("暂停 $active", onPause, enabled = active > 0, showLabel = true) {
+            Icon(Icons.Rounded.Pause, null)
+        }
+        BarItem("取消订阅", onUnsubscribe, enabled = selected.isNotEmpty(), showLabel = true) {
+            Icon(Icons.Rounded.RemoveCircleOutline, null)
+        }
+        BarItem("更多", { more = true }, showLabel = true) {
+            Box {
+                Icon(Icons.Rounded.MoreHoriz, null)
+                DropdownMenu(more, { more = false }) {
+                    @Composable
+                    fun entry(label: String, enabled: Boolean, onClick: () -> Unit) {
+                        DropdownMenuItem(
+                            text = { Text(label) },
+                            enabled = enabled,
+                            onClick = {
+                                more = false
+                                onClick()
+                            },
+                        )
                     }
+                    entry("校验修复 $repairable", repairable > 0, onRepair)
+                    entry("复制链接", selected.isNotEmpty(), onCopyLinks)
+                    entry("删除本地文件 $local", local > 0, onDeleteLocal)
+                    entry("反选", true, onInvert)
                 }
-            },
-            label = { Text("更多") },
-        )
+            }
+        }
     }
 }

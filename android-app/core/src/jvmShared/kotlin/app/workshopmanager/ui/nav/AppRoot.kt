@@ -3,6 +3,9 @@
 package app.workshopmanager.ui.nav
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.tween
@@ -73,6 +76,9 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
     val codeRequest by store.session.guard.request.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val haze = remember { HazeState() }
+    val barScroll = remember { BarScroll() }
+    // A new page starts with the bar in view.
+    LaunchedEffect(tab) { barScroll.shown = true }
     // A screen's selection actions take the place of the tab bar.
     var selecting by remember { mutableStateOf(false) }
     val saved = rememberSaveableStateHolder()
@@ -173,7 +179,7 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
                                                 }
                                             }
                                         }
-                                        Box(Modifier.weight(1f).fillMaxHeight()) {
+                                        Box(Modifier.weight(1f).fillMaxHeight().nestedScroll(barScroll)) {
                                             val bar = !wide && !selecting
                                             AnimatedContent(
                                                 tab,
@@ -197,11 +203,13 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
                                                     }
                                                 }
                                             }
-                                            if (bar) {
-                                                BottomBar(
-                                                    haze, tab, pending, { tab = it },
-                                                    Modifier.align(Alignment.BottomCenter),
-                                                )
+                                            androidx.compose.animation.AnimatedVisibility(
+                                                bar && barScroll.shown,
+                                                Modifier.align(Alignment.BottomCenter),
+                                                enter = slideInVertically { it },
+                                                exit = slideOutVertically { it },
+                                            ) {
+                                                BottomBar(haze, tab, pending, { tab = it })
                                             }
                                         }
                                     }
