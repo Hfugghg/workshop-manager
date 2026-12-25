@@ -29,6 +29,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.workshopmanager.data.AppStore
+import app.workshopmanager.ui.components.NetworkImage
+import app.workshopmanager.ui.components.capsuleImage
 import app.workshopmanager.ui.nav.Tab
 
 private val RowShape = RoundedCornerShape(10.dp)
@@ -57,12 +59,20 @@ internal fun DesktopSidebar(
                 .clickable { onSelect(Tab.Games) }.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (settings.appId != 0) {
+                NetworkImage(
+                    capsuleImage(settings.appId),
+                    Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)),
+                    fallback = settings.appName.take(1),
+                )
+                Spacer(Modifier.width(10.dp))
+            }
             Column(Modifier.weight(1f)) {
                 Text("当前游戏", style = MaterialTheme.typography.labelSmall, color = muted)
                 Text(
                     if (settings.appId == 0) "选择游戏" else settings.appName,
                     style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
