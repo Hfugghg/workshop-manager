@@ -41,7 +41,7 @@ Workshop Manager 是一个面向 Steam Workshop 的第三方客户端，提供�
 - 视频和音频用内置播放器，支持边下边播（系统解码器放不了的格式可交给系统播放器）；GIF 会动；暂不支持网页预览；工坊内容里的可执行文件和脚本只能在文件夹中查看，应用不会打开它们。
 - Esc 返回上一页。
 - Linux：目录已按 XDG 规范区分，但还没有系统密钥环实现，登录只在本次运行内有效，未做过运行验证。
-- 打包：在开发机上 `createDistributable` 以 AccessDenied 失败，原因尚未确认；目前用 `gradle :desktop:run` 运行。
+- 打包：Windows 上免安装版和 MSI 都能生成，输出在 `desktop-app\build\compose\binaries\main\`。构建不解压 WiX 的 `mspatchc.dll`（360 会拒绝写入它，且只有制作 `.msp` 补丁包才用得到）。
 
 尚未实现：合集、作者页、前置依赖、更新记录、评论区、自定义下载目录、搜索历史、本地库搜索/排序/分组、多语言等，详见 [docs/TODO.md](docs/TODO.md)。
 

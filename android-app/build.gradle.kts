@@ -6,3 +6,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21" apply false
     id("org.jetbrains.compose") version "1.13.0" apply false
 }
+
+// Some security software (360) refuses to let the build write this copy of a Windows system DLL, which failed
+// desktop packaging. WiX only needs it to build patch (.msp) files, which we don't make.
+tasks.withType<Copy>().matching { it.name == "unzipWix" }.configureEach {
+    exclude("mspatchc.dll")
+}
