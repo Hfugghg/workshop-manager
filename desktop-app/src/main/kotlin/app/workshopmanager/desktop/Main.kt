@@ -38,6 +38,51 @@ private enum class Destination(val title: String, val marker: String) {
     Me("我的", "●"),
 }
 
+private val darkColors = darkColorScheme(
+    primary = Color(ThemeColors.darkPrimary),
+    onPrimary = Color(ThemeColors.darkOnPrimary),
+    primaryContainer = Color(ThemeColors.darkPrimaryContainer),
+    onPrimaryContainer = Color(ThemeColors.darkOnPrimaryContainer),
+    secondary = Color(ThemeColors.darkSecondary),
+    onSecondary = Color(ThemeColors.darkOnSecondary),
+    secondaryContainer = Color(ThemeColors.darkSecondaryContainer),
+    onSecondaryContainer = Color(ThemeColors.darkOnSecondaryContainer),
+    tertiary = Color(ThemeColors.darkTertiary),
+    background = Color(ThemeColors.darkBackground),
+    onBackground = Color(ThemeColors.darkOnBackground),
+    surface = Color(ThemeColors.darkSurface),
+    onSurface = Color(ThemeColors.darkOnSurface),
+    surfaceVariant = Color(ThemeColors.darkSurfaceVariant),
+    onSurfaceVariant = Color(ThemeColors.darkOnSurfaceVariant),
+    surfaceContainerLowest = Color(ThemeColors.darkSurfaceContainerLowest),
+    surfaceContainerLow = Color(ThemeColors.darkSurfaceContainerLow),
+    surfaceContainer = Color(ThemeColors.darkSurfaceContainer),
+    surfaceContainerHigh = Color(ThemeColors.darkSurfaceContainerHigh),
+    surfaceContainerHighest = Color(ThemeColors.darkSurfaceContainerHighest),
+    outline = Color(ThemeColors.darkOutline),
+    outlineVariant = Color(ThemeColors.darkOutlineVariant),
+)
+
+private val lightColors = lightColorScheme(
+    primary = Color(ThemeColors.lightPrimary),
+    primaryContainer = Color(ThemeColors.lightPrimaryContainer),
+    secondary = Color(ThemeColors.lightSecondary),
+    secondaryContainer = Color(ThemeColors.lightSecondaryContainer),
+    tertiary = Color(ThemeColors.lightTertiary),
+    background = Color(ThemeColors.lightBackground),
+    surface = Color(ThemeColors.lightSurface),
+)
+
+private val appTypography = Typography().let {
+    it.copy(
+        displaySmall = it.displaySmall.copy(fontWeight = FontWeight.Black, letterSpacing = (-1).sp),
+        headlineLarge = it.headlineLarge.copy(fontWeight = FontWeight.Black, letterSpacing = (-0.8).sp),
+        headlineMedium = it.headlineMedium.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp),
+        titleLarge = it.titleLarge.copy(fontWeight = FontWeight.Bold),
+        titleMedium = it.titleMedium.copy(fontWeight = FontWeight.Bold),
+    )
+}
+
 fun main() = application {
     Window(
         onCloseRequest = ::exitApplication,
@@ -61,51 +106,6 @@ fun main() = application {
                                 alwaysShowLabel = false,
                             )
                         }
-                    }
-
-                    private val darkColors = darkColorScheme(
-                        primary = Color(ThemeColors.darkPrimary),
-                        onPrimary = Color(ThemeColors.darkOnPrimary),
-                        primaryContainer = Color(ThemeColors.darkPrimaryContainer),
-                        onPrimaryContainer = Color(ThemeColors.darkOnPrimaryContainer),
-                        secondary = Color(ThemeColors.darkSecondary),
-                        onSecondary = Color(ThemeColors.darkOnSecondary),
-                        secondaryContainer = Color(ThemeColors.darkSecondaryContainer),
-                        onSecondaryContainer = Color(ThemeColors.darkOnSecondaryContainer),
-                        tertiary = Color(ThemeColors.darkTertiary),
-                        background = Color(ThemeColors.darkBackground),
-                        onBackground = Color(ThemeColors.darkOnBackground),
-                        surface = Color(ThemeColors.darkSurface),
-                        onSurface = Color(ThemeColors.darkOnSurface),
-                        surfaceVariant = Color(ThemeColors.darkSurfaceVariant),
-                        onSurfaceVariant = Color(ThemeColors.darkOnSurfaceVariant),
-                        surfaceContainerLowest = Color(ThemeColors.darkSurfaceContainerLowest),
-                        surfaceContainerLow = Color(ThemeColors.darkSurfaceContainerLow),
-                        surfaceContainer = Color(ThemeColors.darkSurfaceContainer),
-                        surfaceContainerHigh = Color(ThemeColors.darkSurfaceContainerHigh),
-                        surfaceContainerHighest = Color(ThemeColors.darkSurfaceContainerHighest),
-                        outline = Color(ThemeColors.darkOutline),
-                        outlineVariant = Color(ThemeColors.darkOutlineVariant),
-                    )
-
-                    private val lightColors = lightColorScheme(
-                        primary = Color(ThemeColors.lightPrimary),
-                        primaryContainer = Color(ThemeColors.lightPrimaryContainer),
-                        secondary = Color(ThemeColors.lightSecondary),
-                        secondaryContainer = Color(ThemeColors.lightSecondaryContainer),
-                        tertiary = Color(ThemeColors.lightTertiary),
-                        background = Color(ThemeColors.lightBackground),
-                        surface = Color(ThemeColors.lightSurface),
-                    )
-
-                    private val appTypography = Typography().let {
-                        it.copy(
-                            displaySmall = it.displaySmall.copy(fontWeight = FontWeight.Black, letterSpacing = (-1).sp),
-                            headlineLarge = it.headlineLarge.copy(fontWeight = FontWeight.Black, letterSpacing = (-0.8).sp),
-                            headlineMedium = it.headlineMedium.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp),
-                            titleLarge = it.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            titleMedium = it.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        )
                     }
                     Column(
                         Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 28.dp),
