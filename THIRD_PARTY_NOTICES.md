@@ -1,8 +1,8 @@
 # 第三方开源组件与许可证汇总（THIRD_PARTY_NOTICES）
 
-- 更新日期：2026-12-25
+- 更新日期：2026-12-26
 - 本项目自身采用 [MIT License](LICENSE)。
-- 本文件汇总仓库中用到的第三方开源组件及其许可证，按用途分为：Android 应用运行时依赖、仅测试依赖、构建/验证工具与脚本。具体版本以 `android-app/app/build.gradle.kts`、`experiments/javasteam-probe/pom.xml` 和实际构建解析结果为准；各组件 jar/aar 内自带的 `LICENSE` / `NOTICE` 文件同时保留。
+- 本文件汇总仓库中用到的第三方开源组件及其许可证，按用途分为：Android 应用运行时依赖、仅测试依赖、构建/验证工具与脚本。具体版本以 `android-app/core/build.gradle.kts`、`android-app/app/build.gradle.kts`、`desktop-app/build.gradle.kts`、`experiments/javasteam-probe/pom.xml` 和实际构建解析结果为准；各组件 jar/aar 内自带的 `LICENSE` / `NOTICE` 文件同时保留。
 - 本项目是非官方客户端，与 Valve Corporation、Steam 平台及任何游戏开发商、发行商无隶属、合作、授权或认可关系。
 
 ## 1. Android 应用运行时依赖（随 APK 分发）
@@ -36,6 +36,20 @@
 | [desugar_jdk_libs](https://github.com/google/desugar_jdk_libs) | 2.1.5 | GPL-2.0 WITH Classpath-exception-2.0 | Java 8+ API 脱糖（支持 minSdk 26） |
 
 > 说明：AndroidX / Compose 等 Apache-2.0 组件数量较多，上表按组件族汇总；完整传递依赖列表可通过 `gradle app:dependencies --configuration debugRuntimeClasspath` 查看。`desugar_jdk_libs` 采用 GPL-2.0 + Classpath Exception，作为独立库链接进 APK 使用；如重新分发请保留其许可证与版权声明。
+
+## 桌面端额外依赖（随桌面端分发）
+
+桌面端同样使用上表中的 JavaSteam、Compose Multiplatform、OkHttp、Ktor、Coil、Haze 等组件，另有：
+
+| 组件 | 版本 | 许可证 | 用途 / 说明 |
+| --- | --- | --- | --- |
+| [Compose Multiplatform Desktop](https://github.com/JetBrains/compose-multiplatform)（含 [Skiko](https://github.com/JetBrains/skiko) / Skia） | 1.13.0 | Apache-2.0（Skia 为 BSD-3-Clause） | 桌面界面与渲染 |
+| [ComposeMediaPlayer](https://github.com/kdroidFilter/ComposeMediaPlayer) | 0.11.4 | MIT | 视频和音频播放（调用系统解码器） |
+| [FileKit](https://github.com/vinceglb/FileKit) `filekit-core` | 0.14.2 | MIT | 由 ComposeMediaPlayer 传递引入 |
+| [JNA](https://github.com/java-native-access/jna)（`jna` / `jna-platform`） | 5.x | Apache-2.0 或 LGPL-2.1+（本项目按 Apache-2.0 使用） | 调用 Windows DPAPI、标题栏等系统接口 |
+| [Telephoto](https://github.com/saket/telephoto) `zoomable` | 0.19.0 | Apache-2.0 | 图片缩放预览 |
+| [kotlinx-datetime](https://github.com/Kotlin/kotlinx-datetime) | 0.8.0 | Apache-2.0 | 由 ComposeMediaPlayer 传递引入 |
+| [org.json](https://github.com/stleary/JSON-java) | 20250517 | Public Domain（POM 标注） | JSON 读写 |
 
 ## 2. 仅测试依赖（不随 APK 分发）
 

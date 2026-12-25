@@ -3,7 +3,7 @@
 - 版本：0.2.4-draft（2026-12-25：标记 steamcmd 等候选方案已放弃、同步订阅/实现现状；2026-12-24：同步 Android 代码现状、警告清理；2026-12-23：Android Compose 客户端、文件预览与使用须知）
 - 首要任务：**先验证下载链路（含 Android 独立下载），再开发完整 UI。**
 - 图例：`[x]` 已完成并验证；`[~]` 部分完成/源码已核对但未运行；`[ ]` 未开始。
-- 当前进度：Steam 会话、下载、内容读取和界面已迁入 `android-app/core`，Android 与桌面共用（见 [ARCHITECTURE.md](ARCHITECTURE.md)）。Windows 桌面端可运行、可连接 Steam 并显示登录二维码；登录后的功能与安装包尚待验证；Linux 未验证。
+- 当前进度：Steam 会话、下载、内容读取和界面已迁入 `android-app/core`，Android 与桌面共用（见 [ARCHITECTURE.md](ARCHITECTURE.md)）。Windows 桌面端可登录并浏览、管理订阅，内置播放器支持边下边播；界面正在按桌面习惯分步重做（见 [TODO.md](TODO.md)），安装包打包尚未成功；Linux 未验证。
 
 ## 下一步（Android）
 
@@ -61,7 +61,7 @@
 
 ## 阶段 3：多平台与可选项（P1/P2）
 
-- [~] Windows 桌面端：可构建运行、可连接 Steam；登录后功能与安装包尚待验证。
+- [~] Windows 桌面端：可构建运行、登录、浏览与管理订阅；界面重做进行中，部分功能与安装包尚待验证。
 - [~] Linux（x86_64）：DEB/RPM 打包目标与目录适配已有，缺系统密钥环实现，未验证；Linux ARM64 可选支持。
 - ~~SteamCMDAdapter（桌面备选后端）~~ —— 已放弃：桌面端同样使用 JavaSteam，不封装 steamcmd。
 - [ ] （P2，可选）RemoteAdapter：连接另一台设备上的下载服务；默认关闭，不得成为任何平台必需项。

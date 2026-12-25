@@ -1,11 +1,12 @@
 # 架构设计（ARCHITECTURE）
 
-- 版本：0.2.4-draft（2026-12-25 标注「目标设计 vs 当前实现」并同步订阅现状）
-- 适用：Workshop Manager（Kotlin + Compose Multiplatform；当前 Android 实现为单工程 Jetpack Compose，代码结构见 [ANDROID_PROBE.md](ANDROID_PROBE.md)）
+- 版本：0.2.5-draft（2026-12-26：同步 Kotlin Multiplatform 模块划分与桌面专用页面）
+- 适用：Workshop Manager（Kotlin + Compose Multiplatform；代码结构见 [ANDROID_PROBE.md](ANDROID_PROBE.md)）
 - 关联：[README](../README.md)、[STEAM_INTEGRATION](STEAM_INTEGRATION.md)、[DATA_MODEL](DATA_MODEL.md)、[ROADMAP](ROADMAP.md)
 
 > **当前实现（2026-12-26）**：`android-app/core` 是 Kotlin Multiplatform 模块。`commonMain` 放领域模型、控制器与契约；`jvmShared`（Android、Windows、Linux 共用）放 Steam 会话、查询、下载、内容读取和全部 Compose 界面。平台能力只有两个接口：`platform/AppPlatform`（目录、配置、密钥、网络状态、下载保活）和 `ui/PlatformUi`（分享、剪贴板、返回、全屏、媒体与网页预览等）。Android 实现在 `android-app/app`，桌面实现在 `desktop-app`；支持新系统只需实现这两个接口中与系统相关的部分。Steam CM 连接在需要代理时改用 `steam/ProxyConnection.kt`（JavaSteam 自带连接不支持代理）。
 >
+> **桌面专用页面**：宽窗口（≥840dp）下，桌面端可以用自己的页面替换手机页面（`ui/nav/DesktopPages` 接口，实现在 `core/src/desktopMain` 的 `ui/desktop/`），数据和操作仍与手机页面共用（如 `SubscriptionActions`）。目前替换了侧栏和订阅页。
 > - §2 的 `repository` 命名、SQLDelight 存储仍是**目标设计**，尚未落地。实现结构见 [ANDROID_PROBE.md](ANDROID_PROBE.md)。
 > - §6 / §7 中与当前实现不同的细节（本地目录、任务状态名）已在对应位置注明现状。
 
