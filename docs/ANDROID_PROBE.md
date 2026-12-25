@@ -26,7 +26,7 @@ adb install -r -t app\build\outputs\apk\debug\app-debug.apk
 - 修复内容：`SharedPreferences.edit { }`（KTX）、`StorageManager.getAllocatableBytes` 计算可分配空间、`dataExtractionRules` + `fullBackupContent="false"` 明确禁用备份/迁移、移除 targetSdk 37 下多余的 `enableOnBackInvokedCallback`、VIEW intent 显式 `autoVerify="false"`、`EmptyState` 的 `modifier` 移到首个可选参数、`VideoPlayer` 不再以 `null` 作 inflate root、WakeLock 误报精准抑制、`libandroidx.graphics.path.so` 加入 `keepDebugSymbols`。
 - `WorkshopPatch` 去掉了 `sun.misc.Unsafe` 反射兜底，只检查 `DepotDownloader.SupportedWorkshopFileTypes` 是否包含 `EWorkshopFileType.First`；已反编译 `~/.m2` 中 `javasteam-depotdownloader-1.8.0-wm2.jar` 确认静态初始化包含 `First`，下载行为不变。
 - `testDebugUnitTest`：32 个测试，0 失败，1 个在 Windows 上按设计跳过（重命名仍打开文件的用例）；`lintDebug` 与 `assembleDebug` 均通过。
-- `.vscode/settings.json`：Java 扩展关闭 Gradle 导入（本工作区需要 Java 扩展处理的只有 Maven 探针，无需导入 Java Gradle 项目）、排除 `third_party/` 和 `tools/` 的导入/搜索/监视、`experiments/` 排除 SonarLint 独立分析；解决 VS Code 每次启动同步 `third_party/JavaSteam` 因缺少 GPG keyring 失败、以及 `OwnedGamesProbe.java` 的 SonarLint 控制台输出告警。
+- `.vscode/settings.json`：Java 扩展关闭 Gradle 导入（android-app / desktop-app 都是 Kotlin 工程，用 Gradle CLI 构建）、排除 `third_party/`、`tools/`、`.local/` 的导入/搜索/监视、`experiments/` 与 `.local/` 排除 SonarLint 独立分析与 Java 诊断；避免 VS Code 启动时误导入 `third_party/JavaSteam`（缺少 GPG keyring 会同步失败）、`OwnedGamesProbe.java` 的 SonarLint 控制台输出告警，以及本地 `.local/kmp` 旧 worktree 触发的 Gradle/Maven 误报。
 - 2026-12-24 已将 `app-debug.apk`（0.1.0 / versionCode 2）安装到 Android 真机，`adb` 显示安装成功。
 
 ## 界面与功能

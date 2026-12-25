@@ -39,7 +39,7 @@
 | [x] 清理后初始化 git | 已完成；公开仓库：<https://github.com/Hfugghg/workshop-manager>；JavaSteam fork 单独仓库：<https://github.com/Hfugghg/JavaSteam> | 小 |
 | [x] 警告清理与代码规范整理 | 2026-12-24：Android Lint 31 → 0 warnings；Kotlin 主代码/测试编译 0 warnings；KTX `SharedPreferences.edit`、`StorageManager.getAllocatableBytes`、`dataExtractionRules`、Compose `modifier` 参数顺序、非空 inflate parent 等；`WorkshopPatch` 去掉 Unsafe 反射，仅检查 fork 是否支持 `EWorkshopFileType.First`（本地 wm2 jar 已确认支持） | 小 |
 | [x] 构建与真机安装验证 | 2026-12-24：`assembleDebug` 成功，`testDebugUnitTest` 32 个测试 0 失败（1 个 Windows 跳过），debug 包（0.1.0 / versionCode 2）已安装到 Android 真机 | 小 |
-| [x] VS Code 工作区配置 | `.vscode/settings.json`：Java 扩展不导入 Gradle 项目；`third_party/`、`tools/` 排除导入与搜索；`experiments/` 排除 SonarLint 独立分析。JavaSteam fork 签名配置改为仅在提供 `signing.keyId` 时启用，Gradle 9.7.1 `tasks --all` 不再报 `secring.gpg` 缺失（已在 fork 仓库提交） | 小 |
+| [x] VS Code 工作区配置 | `.vscode/settings.json`：Java 扩展不导入 Gradle 项目；`third_party/`、`tools/`、`.local/` 排除导入/搜索/监视；`experiments/` 与 `.local/` 排除 SonarLint 独立分析与 Java 诊断。JavaSteam fork 签名配置改为仅在提供 `signing.keyId` 时启用，Gradle 9.7.1 `tasks --all` 不再报 `secring.gpg` 缺失（已在 fork 仓库提交） | 小 |
 | [~] 前台下载服务 + 通知进度 | 已实现；真机确认服务与下载正常，切后台/划掉应用后是否继续待测 | 中 |
 | [~] 断点续传验证、暂停/继续 | 暂停/继续（含队列全部暂停、继续、清空）已实现，续传依赖下载器逐块校验；待真机验证 | 中 |
 | [~] 仅 Wi-Fi 下载 | 已实现（设置页），待真机验证 | 小 |
