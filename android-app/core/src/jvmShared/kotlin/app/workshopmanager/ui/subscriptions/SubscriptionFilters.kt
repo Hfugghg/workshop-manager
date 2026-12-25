@@ -1,98 +1,88 @@
 package app.workshopmanager.ui.subscriptions
 
-import app.workshopmanager.ui.components.sideScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.workshopmanager.ui.components.sideScroll
 import app.workshopmanager.ui.discover.FilterSheet
-import app.workshopmanager.ui.discover.TagChip
 import app.workshopmanager.workshop.TagGroup
 
-/** Type tags up front, then every tag section and the size, date and vote filters. */
+/** The tag sections filter and the bulk downloads, then whatever is currently narrowing the list. */
 @Composable
-internal fun SubscriptionFilters(
+internal fun SubscriptionToolbar(
     criteria: SubscriptionCriteria,
     onChange: (SubscriptionCriteria) -> Unit,
     groups: List<TagGroup>,
     sectionsLoading: Boolean,
     all: List<Subscription>,
-    votesKnown: Boolean,
+    shown: List<Subscription>,
+    onDownload: (List<Subscription>) -> Unit,
 ) {
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
-    val counts = remember(all) {
-        all.flatMap { s -> s.item.tags.map { it.lowercase() }.distinct() }.groupingBy { it }.eachCount()
-    }
-    val labels = remember(groups) { tagLabels(groups) }
     val tags = criteria.tags
-    // Only one classification is up front, preferably one where an item has a single value.
-    val main = groups.firstOrNull { it.singleChoice } ?: groups.firstOrNull()
-    val quick = main?.options.orEmpty()
-        .filter { (counts[it.name.lowercase()] ?: 0) > 0 || it.name in tags.include || it.name in tags.exclude }
-        .sortedByDescending { counts[it.name.lowercase()] ?: 0 }
+    // These act on what is listed, so a filter narrows them too.
+    val missing = shown.filter { it.missing }
+    val outdated = shown.filter { it.outdated && it.item.available }
 
-    ChipRow {
-        quick.forEach { option ->
-            TagChip(option, tags, counts[option.name.lowercase()] ?: 0) {
-                onChange(criteria.copy(tags = tags.cycle(option.name)))
-            }
-        }
-        val others = (tags.include + tags.exclude).filter { tag -> quick.none { it.name == tag } }
+    Row(
+        Modifier.fillMaxWidth().padding(start = Edge, end = ButtonEdge, top = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         FilterChip(
             selected = !tags.isEmpty,
             onClick = { sheetOpen = true },
-            label = { Text(if (tags.isEmpty) "全部标签" else "标签 ${tags.size}") },
+            label = { Text(if (tags.isEmpty) "标签筛选" else "标签筛选 ${tags.size}") },
             leadingIcon = { Icon(Icons.Rounded.Tune, null) },
+            shape = CircleShape,
         )
-        others.forEach { tag ->
-            val label = labels[tag.lowercase()] ?: tag
-            InputChip(
-                selected = false,
-                onClick = { onChange(criteria.copy(tags = tags.remove(tag))) },
-                label = { Text(if (tag in tags.exclude) "排除 $label" else label) },
-                trailingIcon = { Icon(Icons.Rounded.Close, "移除") },
-            )
+        Spacer(Modifier.weight(1f))
+        if (outdated.isNotEmpty()) {
+            TextButton({ onDownload(outdated) }) { Text("更新 ${outdated.size}") }
         }
-        ChoiceChip("大小", SizeRange.entries, criteria.size, { it.label }) { onChange(criteria.copy(size = it)) }
-        ChoiceChip("订阅时间", Age.entries, criteria.subscribed, { it.label }) {
-            onChange(criteria.copy(subscribed = it))
-        }
-        ChoiceChip("更新时间", Age.entries, criteria.updated, { it.label }) {
-            onChange(criteria.copy(updated = it))
-        }
-        if (votesKnown) {
-            ChoiceChip("我的投票", VoteFilter.entries, criteria.vote, { it.label }) {
-                onChange(criteria.copy(vote = it))
+        if (missing.isNotEmpty()) {
+            TextButton({ onDownload(missing) }) {
+                Icon(Icons.Rounded.Download, null)
+                Text(" 下载缺失 ${missing.size}")
             }
         }
-        if (criteria.narrowed) {
-            InputChip(
-                selected = false,
-                onClick = { onChange(SubscriptionCriteria(sort = criteria.sort, reversed = criteria.reversed)) },
-                label = { Text("清除筛选") },
-            )
-        }
     }
+    if (criteria.narrowed) AppliedFilters(criteria, onChange, groups, "${shown.size}/${all.size} 项")
+
     if (sheetOpen) {
+        val counts = remember(all) {
+            all.flatMap { s -> s.item.tags.map { it.lowercase() }.distinct() }.groupingBy { it }.eachCount()
+        }
         FilterSheet(
             tags, groups, sectionsLoading,
             onApply = { onChange(criteria.copy(tags = it)) },
@@ -103,35 +93,107 @@ internal fun SubscriptionFilters(
 }
 
 @Composable
-private fun ChipRow(content: @Composable () -> Unit) {
+private fun AppliedFilters(
+    criteria: SubscriptionCriteria,
+    onChange: (SubscriptionCriteria) -> Unit,
+    groups: List<TagGroup>,
+    result: String,
+) {
+    val labels = remember(groups) { tagLabels(groups) }
+    val tags = criteria.tags
     Row(
-        Modifier.fillMaxWidth().sideScroll(),
+        Modifier.fillMaxWidth().sideScroll().padding(horizontal = Edge),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) { content() }
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(result, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        (tags.include + tags.exclude).forEach { tag ->
+            val label = labels[tag.lowercase()] ?: tag
+            Removable(if (tag in tags.exclude) "排除 $label" else label) {
+                onChange(criteria.copy(tags = tags.remove(tag)))
+            }
+        }
+        if (criteria.size != SizeRange.Any) {
+            Removable(criteria.size.label) { onChange(criteria.copy(size = SizeRange.Any)) }
+        }
+        if (criteria.subscribed != Age.Any) {
+            Removable("订阅于${criteria.subscribed.label}") { onChange(criteria.copy(subscribed = Age.Any)) }
+        }
+        if (criteria.updated != Age.Any) {
+            Removable("更新于${criteria.updated.label}") { onChange(criteria.copy(updated = Age.Any)) }
+        }
+        if (criteria.vote != VoteFilter.Any) {
+            Removable(criteria.vote.label) { onChange(criteria.copy(vote = VoteFilter.Any)) }
+        }
+        TextButton({ onChange(SubscriptionCriteria(sort = criteria.sort, reversed = criteria.reversed)) }) {
+            Text("清除")
+        }
+    }
 }
 
-/** A chip opening a single-choice menu; the first option means "do not filter". */
 @Composable
-private fun <T> ChoiceChip(title: String, options: List<T>, selected: T, label: (T) -> String, onPick: (T) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    val active = selected != options.first()
-    Box {
-        FilterChip(
-            selected = active,
-            onClick = { open = true },
-            label = { Text(if (active) label(selected) else title) },
-            trailingIcon = { Icon(Icons.Rounded.ArrowDropDown, null) },
-        )
-        DropdownMenu(open, { open = false }) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(label(option) + if (option == selected) " ✓" else "") },
-                    onClick = {
-                        open = false
-                        onPick(option)
-                    },
-                )
+private fun Removable(label: String, onRemove: () -> Unit) {
+    InputChip(
+        selected = false,
+        onClick = onRemove,
+        label = { Text(label) },
+        trailingIcon = { Icon(Icons.Rounded.Close, "移除") },
+        shape = CircleShape,
+    )
+}
+
+/** Ordering and the conditions that are not tags; choices take effect at once. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ConditionsSheet(
+    criteria: SubscriptionCriteria,
+    onChange: (SubscriptionCriteria) -> Unit,
+    votesKnown: Boolean,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(onDismiss) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp),
+        ) {
+            Text("排序与条件", style = MaterialTheme.typography.headlineSmall)
+            Choices("排序", SubscriptionSort.entries, criteria.sort, { it.label }) {
+                onChange(criteria.copy(sort = it))
             }
+            FilterChip(
+                selected = criteria.reversed,
+                onClick = { onChange(criteria.copy(reversed = !criteria.reversed)) },
+                label = { Text("倒序") },
+                shape = CircleShape,
+            )
+            Choices("大小", SizeRange.entries, criteria.size, { it.label }) { onChange(criteria.copy(size = it)) }
+            Choices("订阅时间", Age.entries, criteria.subscribed, { it.label }) {
+                onChange(criteria.copy(subscribed = it))
+            }
+            Choices("更新时间", Age.entries, criteria.updated, { it.label }) {
+                onChange(criteria.copy(updated = it))
+            }
+            if (votesKnown) {
+                Choices("我的投票", VoteFilter.entries, criteria.vote, { it.label }) {
+                    onChange(criteria.copy(vote = it))
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun <T> Choices(title: String, options: List<T>, selected: T, label: (T) -> String, onPick: (T) -> Unit) {
+    Text(title, Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleSmall)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { option ->
+            FilterChip(
+                selected = option == selected,
+                onClick = { onPick(option) },
+                label = { Text(label(option)) },
+                shape = CircleShape,
+            )
         }
     }
 }

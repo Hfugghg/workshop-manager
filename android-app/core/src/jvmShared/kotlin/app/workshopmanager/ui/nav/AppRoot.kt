@@ -73,6 +73,8 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
     val codeRequest by store.session.guard.request.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val haze = remember { HazeState() }
+    // A screen's selection actions take the place of the tab bar.
+    var selecting by remember { mutableStateOf(false) }
     val saved = rememberSaveableStateHolder()
     val downloaded = tasks.filter { it.status == DownloadStatus.Done }.map { it.itemId }.toSet()
     val pending = tasks.count { it.active }
@@ -127,6 +129,7 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
                     store, open,
                     onPickGame = { tab = Tab.Games },
                     onLogin = { push(Overlay.Login) },
+                    onSelecting = { selecting = it },
                 )
             }
             Tab.Downloads -> DownloadsScreen(store, open, browse)
@@ -171,6 +174,7 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
                                             }
                                         }
                                         Box(Modifier.weight(1f).fillMaxHeight()) {
+                                            val bar = !wide && !selecting
                                             AnimatedContent(
                                                 tab,
                                                 Modifier.fillMaxSize().hazeSource(haze)
@@ -186,10 +190,14 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
                                                     } else {
                                                         current.maxWidth
                                                     }
-                                                    Box(Modifier.centered(width)) { TabContent(current) }
+                                                    CompositionLocalProvider(
+                                                        LocalBarPadding provides if (bar) barHeight() else 0.dp,
+                                                    ) {
+                                                        Box(Modifier.centered(width)) { TabContent(current) }
+                                                    }
                                                 }
                                             }
-                                            if (!wide) {
+                                            if (bar) {
                                                 BottomBar(
                                                     haze, tab, pending, { tab = it },
                                                     Modifier.align(Alignment.BottomCenter),

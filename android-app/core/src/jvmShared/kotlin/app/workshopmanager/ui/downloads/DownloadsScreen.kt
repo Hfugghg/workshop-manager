@@ -41,6 +41,7 @@ import app.workshopmanager.data.AppStore
 import app.workshopmanager.download.DownloadStatus
 import app.workshopmanager.ui.components.EmptyState
 import app.workshopmanager.ui.components.formatBytes
+import app.workshopmanager.ui.nav.LocalBarPadding
 import app.workshopmanager.workshop.WorkshopItem
 import kotlinx.coroutines.launch
 
@@ -96,7 +97,7 @@ fun DownloadsScreen(store: AppStore, onOpen: (WorkshopItem) -> Unit, onBrowse: (
 
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 128.dp),
+        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 12.dp, bottom = LocalBarPadding.current + 24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {

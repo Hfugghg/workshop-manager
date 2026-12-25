@@ -51,6 +51,7 @@ import app.workshopmanager.data.AppStore
 import app.workshopmanager.ui.components.EmptyState
 import app.workshopmanager.ui.components.ItemCard
 import app.workshopmanager.ui.components.LocalWideLayout
+import app.workshopmanager.ui.nav.LocalBarPadding
 import app.workshopmanager.ui.components.shimmer
 import app.workshopmanager.workshop.WorkshopItem
 import app.workshopmanager.workshop.WorkshopSource
@@ -102,7 +103,7 @@ fun DiscoverScreen(
         LazyVerticalStaggeredGrid(
             columns = StaggeredGridCells.Adaptive(if (wide) 260.dp else 150.dp),
             state = grid,
-            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = top + 12.dp, bottom = 128.dp),
+            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = top + 12.dp, bottom = LocalBarPadding.current + 24.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalItemSpacing = 12.dp,
             modifier = Modifier.fillMaxSize(),

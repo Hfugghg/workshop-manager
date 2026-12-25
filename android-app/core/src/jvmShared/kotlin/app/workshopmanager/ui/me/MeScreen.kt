@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.workshopmanager.data.AppStore
+import app.workshopmanager.ui.nav.LocalBarPadding
 
 @Composable
 fun MeScreen(
@@ -40,7 +41,7 @@ fun MeScreen(
 
     Column(
         Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())
-            .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 128.dp),
+            .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = LocalBarPadding.current + 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text("我的", style = MaterialTheme.typography.headlineLarge)

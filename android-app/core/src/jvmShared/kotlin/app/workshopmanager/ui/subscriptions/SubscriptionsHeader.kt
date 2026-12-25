@@ -1,155 +1,170 @@
 package app.workshopmanager.ui.subscriptions
 
-import app.workshopmanager.ui.components.sideScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material.icons.rounded.SystemUpdateAlt
-import androidx.compose.material.icons.automirrored.rounded.Sort
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.workshopmanager.workshop.TagGroup
+import app.workshopmanager.ui.components.NetworkImage
+import app.workshopmanager.ui.components.capsuleImage
 
-/** Title, game switcher, search, filters, sorting and the one-tap bulk downloads. */
+/** The left edge of everything on this screen; icon buttons sit closer so their glyphs line up with it. */
+internal val Edge = 16.dp
+internal val ButtonEdge = 4.dp
+private val BarHeight = 64.dp
+
+/** The game being managed, with search, ordering and bulk management. */
 @Composable
-internal fun SubscriptionsHeader(
+internal fun SubscriptionsTopBar(
+    appId: Int,
     gameName: String,
-    all: List<Subscription>,
-    shown: List<Subscription>,
-    loading: Boolean,
-    criteria: SubscriptionCriteria,
-    onCriteria: (SubscriptionCriteria) -> Unit,
-    groups: List<TagGroup>,
-    sectionsLoading: Boolean,
-    votesKnown: Boolean,
-    managing: Boolean,
-    onManage: () -> Unit,
-    onRefresh: () -> Unit,
+    total: Int,
+    sortChanged: Boolean,
+    canManage: Boolean,
     onPickGame: () -> Unit,
-    onDownload: (List<Subscription>) -> Unit,
+    onSearch: () -> Unit,
+    onConditions: () -> Unit,
+    onManage: () -> Unit,
+    onRefresh: (() -> Unit)?,
 ) {
-    var sorting by remember { mutableStateOf(false) }
-    val query = criteria.query
-    val sort = criteria.sort
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("订阅", Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge)
-            FilledTonalButton(onManage, enabled = managing || shown.isNotEmpty()) {
-                Icon(if (managing) Icons.Rounded.Close else Icons.Rounded.Checklist, null)
-                Text(if (managing) "  完成" else "  批量管理")
+    Row(
+        Modifier.fillMaxWidth().height(BarHeight).padding(start = Edge, end = ButtonEdge),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable(onClick = onPickGame),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (appId != 0) {
+                NetworkImage(
+                    capsuleImage(appId),
+                    Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)),
+                    fallback = gameName.take(1),
+                )
+                Spacer(Modifier.width(12.dp))
             }
-            IconButton(onRefresh, enabled = !loading) { Icon(Icons.Rounded.Refresh, "刷新") }
-            Box {
-                IconButton({ sorting = true }) { Icon(Icons.AutoMirrored.Rounded.Sort, "排序") }
-                DropdownMenu(sorting, { sorting = false }) {
-                    SubscriptionSort.entries.forEach { option ->
-                        DropdownMenuItem(
-                            text = { Text(option.label + if (option == sort) " ✓" else "") },
-                            onClick = {
-                                sorting = false
-                                onCriteria(criteria.copy(sort = option))
-                            },
-                        )
-                    }
-                    HorizontalDivider()
-                    DropdownMenuItem(
-                        text = { Text("倒序" + if (criteria.reversed) " ✓" else "") },
-                        onClick = {
-                            sorting = false
-                            onCriteria(criteria.copy(reversed = !criteria.reversed))
-                        },
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (appId == 0) "选择游戏" else gameName,
+                        Modifier.weight(1f, fill = false),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                    Icon(Icons.Rounded.ArrowDropDown, "切换游戏")
                 }
+                Text(
+                    "$total 项订阅",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
-        AssistChip(
-            onClick = onPickGame,
-            label = { Text(gameName) },
-            trailingIcon = { Icon(Icons.Rounded.SwapHoriz, "切换游戏") },
-        )
-        OutlinedTextField(
+        IconButton(onSearch) { Icon(Icons.Rounded.Search, "搜索") }
+        if (onRefresh != null) IconButton(onRefresh) { Icon(Icons.Rounded.Refresh, "刷新") }
+        IconButton(onConditions) {
+            Icon(
+                Icons.AutoMirrored.Rounded.Sort, "排序与条件",
+                tint = if (sortChanged) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        IconButton(onManage, enabled = canManage) { Icon(Icons.Rounded.Checklist, "批量管理") }
+    }
+}
+
+@Composable
+internal fun SearchBar(query: String, onQuery: (String) -> Unit, onClose: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { if (query.isEmpty()) focus.requestFocus() }
+    Row(
+        Modifier.fillMaxWidth().height(BarHeight).padding(horizontal = ButtonEdge),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "退出搜索") }
+        TextField(
             query,
-            { onCriteria(criteria.copy(query = it)) },
-            Modifier.fillMaxWidth(),
+            onQuery,
+            Modifier.weight(1f).focusRequester(focus),
             placeholder = { Text("在订阅中搜索名称") },
-            leadingIcon = { Icon(Icons.Rounded.Search, null) },
             trailingIcon = {
                 if (query.isNotEmpty()) {
-                    IconButton({ onCriteria(criteria.copy(query = "")) }) { Icon(Icons.Rounded.Close, "清除") }
+                    IconButton({ onQuery("") }) { Icon(Icons.Rounded.Close, "清除") }
                 }
             },
             singleLine = true,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = Color.Transparent,
+                unfocusedContainerColor = Color.Transparent,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+            ),
         )
-        Row(
-            Modifier.fillMaxWidth().sideScroll(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            SubscriptionFilter.entries.forEach { option ->
-                val count = all.count(option.matches)
-                if (option == SubscriptionFilter.All || count > 0 || option == criteria.status) {
-                    FilterChip(
-                        option == criteria.status,
-                        { onCriteria(criteria.copy(status = option)) },
-                        label = { Text("${option.label} $count") },
-                    )
-                }
-            }
-        }
-        SubscriptionFilters(criteria, onCriteria, groups, sectionsLoading, all, votesKnown)
-        if (criteria.narrowed) {
-            Text("筛选出 ${shown.size} / ${all.size} 项", style = MaterialTheme.typography.bodySmall)
-        }
-        // These act on what is listed, so a filter narrows them too.
-        val missing = shown.filter { it.missing }
-        val outdated = shown.filter { it.outdated && it.item.available }
-        if (missing.isNotEmpty() || outdated.isNotEmpty()) {
-            Spacer(Modifier.height(4.dp))
-            Row {
-                if (missing.isNotEmpty()) {
-                    Button({ onDownload(missing) }, Modifier.weight(1f)) {
-                        Icon(Icons.Rounded.Download, null)
-                        Text("  下载缺失 ${missing.size}")
+    }
+}
+
+@Composable
+internal fun SelectionTopBar(count: Int, onClose: () -> Unit, onSelectAll: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().height(BarHeight).padding(horizontal = ButtonEdge),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClose) { Icon(Icons.Rounded.Close, "退出多选") }
+        Text("已选 $count 项", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        TextButton(onSelectAll) { Text("全选") }
+    }
+}
+
+/** Equal-width tabs; all of them stay, so that none moves when a count drops to zero. */
+@Composable
+internal fun StatusTabs(all: List<Subscription>, selected: SubscriptionFilter, onSelect: (SubscriptionFilter) -> Unit) {
+    PrimaryTabRow(selected.ordinal, containerColor = Color.Transparent) {
+        SubscriptionFilter.entries.forEach { filter ->
+            Tab(
+                selected = filter == selected,
+                onClick = { onSelect(filter) },
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Text(filter.label, maxLines = 1)
+                        Text("${all.count(filter.matches)}", style = MaterialTheme.typography.labelSmall)
                     }
-                }
-                if (outdated.isNotEmpty()) {
-                    if (missing.isNotEmpty()) Spacer(Modifier.width(8.dp))
-                    FilledTonalButton({ onDownload(outdated) }, Modifier.weight(1f)) {
-                        Icon(Icons.Rounded.SystemUpdateAlt, null)
-                        Text("  全部更新 ${outdated.size}")
-                    }
-                }
-            }
+                },
+            )
         }
     }
 }

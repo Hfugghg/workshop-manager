@@ -47,6 +47,7 @@ import app.workshopmanager.data.AppStore
 import app.workshopmanager.steam.OwnedGame
 import app.workshopmanager.ui.components.EmptyState
 import app.workshopmanager.ui.components.LocalWideLayout
+import app.workshopmanager.ui.nav.LocalBarPadding
 import app.workshopmanager.workshop.StoreGame
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -96,7 +97,7 @@ fun GamesScreen(store: AppStore, onPick: (OwnedGame) -> Unit) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(if (LocalWideLayout.current) 190.dp else 100.dp),
         modifier = Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 128.dp),
+        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 12.dp, bottom = LocalBarPadding.current + 24.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {

@@ -74,6 +74,7 @@ kotlin {
                 implementation("dev.chrisbanes.haze:haze:1.6.10")
                 implementation("dev.chrisbanes.haze:haze-materials:1.6.10")
 
+
                 // File previews.
                 implementation("dev.snipme:highlights:1.2.0")
                 implementation("org.apache.commons:commons-compress:1.28.0")
