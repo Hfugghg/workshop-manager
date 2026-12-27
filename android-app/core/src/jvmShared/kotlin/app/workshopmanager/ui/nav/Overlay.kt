@@ -1,5 +1,7 @@
 package app.workshopmanager.ui.nav
 
+import app.workshopmanager.data.AuthorController
+import app.workshopmanager.ui.detail.DetailMemory
 import app.workshopmanager.workshop.WorkshopItem
 
 /** A screen stacked on top of the tabs. */
@@ -8,10 +10,15 @@ sealed interface Overlay {
 
     data class Detail(val item: WorkshopItem) : Overlay {
         override val key get() = "detail-${item.id}"
+        val memory = DetailMemory(item)
     }
 
     data class Browse(val item: WorkshopItem) : Overlay {
         override val key get() = "browse-${item.id}"
+    }
+
+    data class Author(val controller: AuthorController) : Overlay {
+        override val key get() = "author-${controller.authorId}-${controller.homeAppId}"
     }
 
     data object Settings : Overlay {

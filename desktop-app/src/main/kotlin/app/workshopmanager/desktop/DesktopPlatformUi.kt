@@ -117,10 +117,10 @@ class DesktopPlatformUi(private val paths: DesktopPaths, private val window: Win
     )
 
     @Composable
-    override fun ZoomableImage(file: File, onError: () -> Unit) {
+    override fun ZoomableImage(model: Any, description: String, onError: () -> Unit) {
         AsyncImage(
-            model = file,
-            contentDescription = file.name,
+            model = model,
+            contentDescription = description,
             modifier = Modifier.fillMaxSize().zoomable(rememberZoomableState()),
             onError = { onError() },
         )

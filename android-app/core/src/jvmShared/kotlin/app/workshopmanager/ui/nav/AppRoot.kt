@@ -44,8 +44,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.workshopmanager.ui.BackHandler
+import app.workshopmanager.ui.detail.ImageSet
+import app.workshopmanager.ui.detail.ImageViewer
 import app.workshopmanager.data.AppStore
 import app.workshopmanager.download.DownloadStatus
+import app.workshopmanager.ui.author.AuthorScreen
 import app.workshopmanager.ui.browse.BrowseScreen
 import app.workshopmanager.ui.components.LocalAnimatedScope
 import app.workshopmanager.ui.components.LocalSharedScope
@@ -82,6 +85,8 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
     // A screen's selection actions take the place of the tab bar.
     var selecting by remember { mutableStateOf(false) }
     val saved = rememberSaveableStateHolder()
+    // Drawn over the page rather than pushed on the stack, so the page keeps its state.
+    var images by remember { mutableStateOf<ImageSet?>(null) }
     val downloaded = tasks.filter { it.status == DownloadStatus.Done }.map { it.itemId }.toSet()
     val pending = tasks.count { it.active }
 
@@ -89,7 +94,16 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
         if (stack.lastOrNull()?.key != overlay.key) stack.add(overlay)
     }
     fun pop() {
-        stack.removeLastOrNull()
+        (stack.removeLastOrNull() as? Overlay.Author)?.controller?.close()
+    }
+    // Going to an author who is already further down the stack returns there instead of stacking a copy.
+    fun openAuthor(authorId: Long, appId: Int) {
+        val index = stack.indexOfLast { it is Overlay.Author && it.controller.authorId == authorId }
+        if (index < 0) push(Overlay.Author(store.authorPage(authorId, appId))) else while (stack.lastIndex > index) pop()
+    }
+    val quickDownload = { item: WorkshopItem ->
+        store.downloads.enqueue(item, item.appId.takeIf { it > 0 } ?: store.settings.value.appId)
+        store.message("已加入下载队列")
     }
     // A session that was taken over still has its token, so there is nothing to ask for.
     val login = {
@@ -113,6 +127,7 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
     }
     LaunchedEffect(link) {
         val id = link ?: return@LaunchedEffect
+        images = null
         push(Overlay.Detail(WorkshopItem(id, 0, "工坊物品 $id", "")))
         store.pendingLink.value = null
     }
@@ -122,10 +137,7 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
         when (current) {
             Tab.Discover -> DiscoverScreen(
                 store, downloaded, open,
-                onQuickDownload = {
-                    store.downloads.enqueue(it, it.appId.takeIf { id -> id > 0 } ?: store.settings.value.appId)
-                    store.message("已加入下载队列")
-                },
+                onQuickDownload = quickDownload,
                 onPickGame = { tab = Tab.Games },
             )
             Tab.Games -> GamesScreen(store) {
@@ -225,10 +237,22 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
                                     // Constrains its own content, so that the background fills the window.
                                     Overlay.Login -> LoginScreen(store, ::pop)
                                     else -> Box(
-                                        Modifier.centered(if (wide && overlay is Overlay.Detail) 1200.dp else 760.dp),
+                                        Modifier.centered(
+                                            when {
+                                                wide && overlay is Overlay.Author -> 1600.dp
+                                                wide && overlay is Overlay.Detail -> 1200.dp
+                                                else -> 760.dp
+                                            },
+                                        ),
                                     ) {
                                         when (overlay) {
-                                            is Overlay.Detail -> DetailScreen(store, overlay.item, ::pop, browse)
+                                            is Overlay.Detail ->
+                                                DetailScreen(store, overlay.memory, ::pop, browse, ::openAuthor) {
+                                                    images = it
+                                                }
+                                            is Overlay.Author -> AuthorScreen(
+                                                store, overlay.controller, downloaded, ::pop, open, quickDownload,
+                                            )
                                             Overlay.Settings -> SettingsScreen(store, ::pop)
                                             Overlay.SteamSettings -> SteamSettingsScreen(::pop)
                                             Overlay.Logs -> LogsScreen(store, ::pop)
@@ -242,6 +266,7 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
                 }
             }
         }
+        images?.let { ImageViewer(it) { images = null } }
         Box(Modifier.fillMaxSize()) {
             SnackbarHost(
                 snackbar,

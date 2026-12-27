@@ -29,12 +29,13 @@ class AppStore(platform: AppPlatform) {
     val content = ContentRepository(platform.cacheDir, session, api, downloads) {
         preferences.settings.value.downloadThreads
     }
+    val tagCatalog = TagCatalog(platform.cacheDir, session)
     val discover = FeedController(
         scope,
         online = { session.state.value.online },
         api = api,
         settings = preferences.settings,
-        tags = TagCatalog(platform.cacheDir, session),
+        tags = tagCatalog,
         log = session.log::add,
     )
     val subscriptions = SubscriptionsController(
@@ -75,6 +76,19 @@ class AppStore(platform: AppPlatform) {
                 subscriptions.reset()
             }
         }
+    }
+
+    fun authorPage(authorId: Long, appId: Int): AuthorController {
+        val current = settings.value
+        return AuthorController(
+            CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+            authorId,
+            appId,
+            api,
+            current.hideMature,
+            blocked = { current.blockedTags[it].orEmpty() },
+            log = session.log::add,
+        )
     }
 
     fun message(text: String) {

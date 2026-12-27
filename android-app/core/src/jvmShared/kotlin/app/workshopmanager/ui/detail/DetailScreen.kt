@@ -1,6 +1,8 @@
 package app.workshopmanager.ui.detail
 
+import app.workshopmanager.ui.author.AuthorRow
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,17 +58,25 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
 
 @Composable
-fun DetailScreen(store: AppStore, initial: WorkshopItem, onBack: () -> Unit, onBrowse: (WorkshopItem) -> Unit) {
+fun DetailScreen(
+    store: AppStore,
+    memory: DetailMemory,
+    onBack: () -> Unit,
+    onBrowse: (WorkshopItem) -> Unit,
+    onAuthor: (authorId: Long, appId: Int) -> Unit,
+    onImages: (ImageSet) -> Unit,
+) {
     val platform = LocalPlatformUi.current
     val scope = rememberCoroutineScope()
     val session by store.session.state.collectAsStateWithLifecycle()
     val tasks by store.downloads.tasks.collectAsStateWithLifecycle()
     val settings by store.settings.collectAsStateWithLifecycle()
-    var item by remember(initial.id) { mutableStateOf(initial) }
-    var subscribed by remember(initial.id) { mutableStateOf<Boolean?>(null) }
-    var busy by remember(initial.id) { mutableStateOf(false) }
-    var checkFailed by remember(initial.id) { mutableStateOf(false) }
-    var checkAttempt by remember(initial.id) { mutableIntStateOf(0) }
+    var item by memory::item
+    var subscribed by memory::subscribed
+    val id = item.id
+    var busy by remember(id) { mutableStateOf(false) }
+    var checkFailed by remember(id) { mutableStateOf(false) }
+    var checkAttempt by remember(id) { mutableIntStateOf(0) }
     val scroll = rememberScrollState()
     val appId = if (item.appId > 0) item.appId else settings.appId
     val imageContext = LocalPlatformContext.current
@@ -101,24 +111,34 @@ fun DetailScreen(store: AppStore, initial: WorkshopItem, onBack: () -> Unit, onB
         }
     }
 
-    LaunchedEffect(initial.id, session.online) {
-        if (!session.online) return@LaunchedEffect
+    LaunchedEffect(id, session.online) {
+        if (!session.online || memory.detailsRead) return@LaunchedEffect
         guard("读取详情失败") {
-            val fresh = store.api.details(listOf(initial.id)).firstOrNull()
+            val fresh = store.api.details(listOf(id)).firstOrNull()
             if (fresh == null) {
                 store.message("找不到这个工坊物品")
             } else {
-                item = fresh.copy(previewUrl = fresh.previewUrl.ifEmpty { initial.previewUrl })
+                item = fresh.copy(previewUrl = fresh.previewUrl.ifEmpty { item.previewUrl })
+                memory.detailsRead = true
             }
         }
     }
 
+    // Only the file list, so that browsing opens at once.
+    LaunchedEffect(item.id, item.timeUpdated, item.appId, session.online) {
+        if (session.online && item.appId > 0) store.content.prepare(item.id, item.timeUpdated)
+    }
+
+    fun openImage(index: Int) {
+        val urls = listOf(item.previewUrl) + item.screenshots
+        onImages(ImageSet(urls.filter { it.isNotEmpty() }, if (item.previewUrl.isEmpty()) index - 1 else index))
+    }
+
     // Independent of the details request; shared links only learn their appId from it.
-    LaunchedEffect(initial.id, item.appId, session.online, checkAttempt) {
-        if (!session.online || item.appId <= 0) return@LaunchedEffect
+    LaunchedEffect(id, item.appId, session.online, checkAttempt) {
+        if (!session.online || item.appId <= 0 || subscribed != null) return@LaunchedEffect
         checkFailed = false
-        subscribed = null
-        guard("读取订阅状态失败") { subscribed = store.api.isSubscribed(item.appId, initial.id) }
+        guard("读取订阅状态失败") { subscribed = store.api.isSubscribed(item.appId, id) }
         checkFailed = subscribed == null
     }
 
@@ -135,6 +155,12 @@ fun DetailScreen(store: AppStore, initial: WorkshopItem, onBack: () -> Unit, onB
                         store.message(if (up) "已点赞" else "已点踩")
                     }
                 },
+                onScreenshot = { openImage(it + 1) },
+                author = {
+                    if (item.creator != 0L && appId > 0) {
+                        AuthorRow(store, memory, item.creator, appId) { onAuthor(item.creator, appId) }
+                    }
+                },
             )
         }
         if (LocalWideLayout.current) {
@@ -147,7 +173,8 @@ fun DetailScreen(store: AppStore, initial: WorkshopItem, onBack: () -> Unit, onB
                     NetworkImage(
                         preview,
                         Modifier.aspectRatio(1f).sharedPreview("preview-${item.id}", 22.dp)
-                            .clip(RoundedCornerShape(22.dp)),
+                            .clip(RoundedCornerShape(22.dp))
+                            .clickable(enabled = item.previewUrl.isNotEmpty()) { openImage(0) },
                         placeholder = thumbnail,
                     )
                 }
@@ -158,7 +185,8 @@ fun DetailScreen(store: AppStore, initial: WorkshopItem, onBack: () -> Unit, onB
                 Box(Modifier.fillMaxWidth().aspectRatio(1f).graphicsLayer { translationY = scroll.value * 0.45f }) {
                     NetworkImage(
                         preview,
-                        Modifier.fillMaxSize().sharedPreview("preview-${item.id}", 0.dp),
+                        Modifier.fillMaxSize().sharedPreview("preview-${item.id}", 0.dp)
+                            .clickable(enabled = item.previewUrl.isNotEmpty()) { openImage(0) },
                         placeholder = thumbnail,
                     )
                     Box(

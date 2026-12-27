@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.Star
@@ -39,6 +40,7 @@ fun ItemCard(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
     aspect: Float = 1f,
+    subscribed: Boolean = false,
 ) {
     Box(
         modifier
@@ -52,6 +54,15 @@ fun ItemCard(
             Modifier.matchParentSize()
                 .background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.88f)))
         )
+        if (subscribed) {
+            Icon(
+                Icons.Rounded.Bookmark,
+                "已订阅",
+                Modifier.align(Alignment.TopStart).padding(10.dp).size(22.dp)
+                    .background(Color.Black.copy(alpha = 0.45f), CircleShape),
+                tint = Color(0xFFFFC857),
+            )
+        }
         if (downloaded) {
             Icon(
                 Icons.Rounded.CheckCircle,

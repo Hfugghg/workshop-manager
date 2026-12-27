@@ -52,7 +52,14 @@ import app.workshopmanager.workshop.WorkshopItem
 /** Everything below the hero image: stats, tags, screenshots, description and voting. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun DetailContent(item: WorkshopItem, accent: Color, onBrowse: () -> Unit, onVote: (up: Boolean) -> Unit) {
+internal fun DetailContent(
+    item: WorkshopItem,
+    accent: Color,
+    onBrowse: () -> Unit,
+    onVote: (up: Boolean) -> Unit,
+    onScreenshot: (index: Int) -> Unit,
+    author: @Composable () -> Unit,
+) {
     Column(
         Modifier.fillMaxWidth()
             .background(MaterialTheme.colorScheme.background)
@@ -64,7 +71,9 @@ internal fun DetailContent(item: WorkshopItem, accent: Color, onBrowse: () -> Un
             .padding(horizontal = 20.dp)
     ) {
         Text(item.title, style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
+        author()
+        Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Stat("订阅", formatCount(item.subscriptions), accent, Modifier.weight(1f))
             Stat("收藏", formatCount(item.favorited), accent, Modifier.weight(1f))
@@ -97,10 +106,11 @@ internal fun DetailContent(item: WorkshopItem, accent: Color, onBrowse: () -> Un
         if (item.screenshots.isNotEmpty()) {
             Spacer(Modifier.height(18.dp))
             Row(Modifier.sideScroll(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                item.screenshots.forEach {
+                item.screenshots.forEachIndexed { index, url ->
                     NetworkImage(
-                        thumbnailUrl(it, THUMB_CARD),
-                        Modifier.width(240.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp)),
+                        thumbnailUrl(url, THUMB_CARD),
+                        Modifier.width(240.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp))
+                            .clickable { onScreenshot(index) },
                     )
                 }
             }

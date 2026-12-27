@@ -20,4 +20,7 @@ data class WorkshopItem(
     val available: Boolean = true,
     /** Only filled for the account's subscriptions. */
     val timeSubscribed: Long = 0,
+    /** The author's SteamID; 0 when unknown. */
+    val creator: Long = 0,
+    val timeCreated: Long = 0,
 )

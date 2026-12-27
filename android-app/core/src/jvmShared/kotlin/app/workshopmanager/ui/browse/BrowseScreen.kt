@@ -71,7 +71,7 @@ fun BrowseScreen(store: AppStore, item: WorkshopItem, onBack: () -> Unit) {
         if (source != null || (!local && !session.online)) return@LaunchedEffect
         error = null
         try {
-            source = store.content.open(item.id)
+            source = store.content.open(item.id, item.timeUpdated)
         } catch (e: TimeoutCancellationException) {
             error = "请求超时"
         } catch (e: CancellationException) {

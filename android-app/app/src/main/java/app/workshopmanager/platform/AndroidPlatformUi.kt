@@ -96,7 +96,8 @@ class AndroidPlatformUi(private val activity: Activity) : PlatformUi {
     )
 
     @Composable
-    override fun ZoomableImage(file: File, onError: () -> Unit) = AndroidZoomableImage(file, onError)
+    override fun ZoomableImage(model: Any, description: String, onError: () -> Unit) =
+        AndroidZoomableImage(model, description, onError)
 
     @Composable
     override fun BackHandler(enabled: Boolean, onBack: () -> Unit) =

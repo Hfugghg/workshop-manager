@@ -80,3 +80,11 @@ java -cp "target\classes;target\lib\*" probe.JavaSteamProbe --app <appId> --item
   - 已核对本地 `~/.m2` 的 `javasteam-depotdownloader-1.8.0-wm2.jar`：`DepotDownloader.SupportedWorkshopFileTypes` 静态初始化包含 `EWorkshopFileType.First`；Android 端 `WorkshopPatch` 因此只做检查、不再用 Unsafe 反射打补丁。
 - 验证程序已拆分为小类：`ProbeOptions`、`HttpClients`、`QrDisplay`、`TokenStore`、`LoginFlow`、`DownloadRunner`、`WorkshopPatch`、`FileHasher`、`JavaSteamProbe`（主流程）。
 - 注意：fork 的 Gradle 构建产物目录 `build/` 与 `.omc/` 不入库（见根 `.gitignore`）；`third_party/JavaSteam` 自带 `.git`。
+
+## 6. 读取其他账号的工坊作品（2026-12-28，作者页）
+
+- `PublishedFile.GetUserFiles`，`steamid` 填对方、`type=myfiles`，能读到公开作品；标签、内容描述符的排除参数有效。
+- `appid=0` 表示全部游戏；`return_apps=true` 返回对方发布过的游戏（appid 和名称，不带作品数）。需要至少取 1 条物品，`totalonly` 请求里这个列表为空。
+- 各游戏作品数用 `totalonly` 逐个游戏查询。
+- `creationorder`、`subscriptions` 两种 `sortmethod` 返回顺序看起来相同，所以应用取完列表后在本地排序。
+- 作者名称和头像：`Player.GetPlayerLinkDetails`。

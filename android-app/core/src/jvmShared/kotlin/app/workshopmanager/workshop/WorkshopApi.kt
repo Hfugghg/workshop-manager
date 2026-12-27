@@ -1,7 +1,11 @@
 package app.workshopmanager.workshop
 
 import app.workshopmanager.steam.SteamSession
+import app.workshopmanager.steam.avatarUrl
 import `in`.dragonbra.javasteam.enums.EResult
+import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesPlayerSteamclient.CPlayer_GetPlayerLinkDetails_Request
+import `in`.dragonbra.javasteam.rpc.service.Player
+import `in`.dragonbra.javasteam.steam.handlers.steamunifiedmessages.SteamUnifiedMessages
 import `in`.dragonbra.javasteam.protobufs.steamclient.EnumsProductinfo.EContentDescriptorID
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesPublishedfileSteamclient.CPublishedFile_AreFilesInSubscriptionList_Request
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesPublishedfileSteamclient.CPublishedFile_GetDetails_Request
@@ -16,8 +20,80 @@ import kotlinx.coroutines.future.await
 import kotlinx.coroutines.withTimeout
 
 /** Workshop queries and account actions over the logged-on CM connection. */
-class WorkshopApi(private val session: SteamSession) : WorkshopBrowseRepository {
+class WorkshopApi(private val session: SteamSession) : WorkshopBrowseRepository, WorkshopAuthorRepository {
     private val preferences = ContentPreferences(session)
+
+    override suspend fun author(id: Long): Author {
+        val player = session.client?.getHandler(SteamUnifiedMessages::class.java)?.createService(Player::class.java)
+        check(player != null && session.state.value.online) { "尚未连接到 Steam" }
+        val request = CPlayer_GetPlayerLinkDetails_Request.newBuilder().addSteamids(id).build()
+        val response = withTimeout(TIMEOUT_MS) { player.getPlayerLinkDetails(request).toFuture().await() }
+        check(response.result == EResult.OK) { "读取作者资料失败：${response.result}" }
+        val data = response.body.accountsList.firstOrNull()?.publicData ?: error("找不到这个作者")
+        return Author(id, data.personaName, avatarUrl(data.shaDigestAvatar.toByteArray(), ""))
+    }
+
+    override suspend fun authorGames(authorId: Long): List<AuthorGame> {
+        // App id 0 covers every game; the list of games only comes along with at least one item.
+        val request = published(authorId, 0).setNumperpage(1).setReturnApps(true).build()
+        val response = call { service -> service.getUserFiles(request).toFuture() }
+        check(response.result == EResult.OK) { "读取作者作品失败：${response.result}" }
+        return response.body.appsList.map { AuthorGame(it.appid, it.name) }
+    }
+
+    override suspend fun authorCount(authorId: Long, appId: Int, hideMature: Boolean, blocked: Set<String>): Int {
+        val request = published(authorId, appId).setTotalonly(true)
+            .addAllExcludedContentDescriptors(restrictions(hideMature))
+            .addAllExcludedtags(blocked)
+            .build()
+        val response = call { service -> service.getUserFiles(request).toFuture() }
+        check(response.result == EResult.OK) { "读取作者作品失败：${response.result}" }
+        return response.body.total
+    }
+
+    override suspend fun authorFiles(
+        authorId: Long,
+        appId: Int,
+        page: Int,
+        hideMature: Boolean,
+        blocked: Set<String>,
+    ): WorkshopPage {
+        val request = published(authorId, appId).apply {
+            this.page = page
+            numperpage = AUTHOR_PAGE_SIZE
+            addAllExcludedContentDescriptors(restrictions(hideMature))
+            addAllExcludedtags(blocked)
+            returnTags = true
+            returnVoteData = true
+            returnShortDescription = true
+        }.build()
+        val response = call { service -> service.getUserFiles(request).toFuture() }
+        check(response.result == EResult.OK) { "读取作者作品失败：${response.result}" }
+        val body = response.body
+        val more = body.publishedfiledetailsCount > 0 && page * AUTHOR_PAGE_SIZE < body.total
+        return WorkshopPage(
+            browsable(body.publishedfiledetailsList, hideMature),
+            body.total,
+            if (more) (page + 1).toString() else null,
+        )
+    }
+
+    private fun published(authorId: Long, appId: Int) = CPublishedFile_GetUserFiles_Request.newBuilder()
+        .setSteamid(authorId)
+        .setAppid(appId)
+        .setType("myfiles")
+
+    override suspend fun subscribedAmong(appId: Int, ids: List<Long>): Set<Long> =
+        ids.chunked(VOTE_BATCH).flatMap { batch ->
+            val request = CPublishedFile_AreFilesInSubscriptionList_Request.newBuilder()
+                .setAppid(appId)
+                .addAllPublishedfileids(batch)
+                .setListtype(SUBSCRIPTION_LIST)
+                .build()
+            val response = call { service -> service.areFilesInSubscriptionList(request).toFuture() }
+            check(response.result == EResult.OK) { "读取订阅状态失败：${response.result}" }
+            response.body.filesList.filter { it.inlist }.map { it.publishedfileid }
+        }.toSet()
 
     override suspend fun query(
         appId: Int,
@@ -255,10 +331,13 @@ class WorkshopApi(private val session: SteamSession) : WorkshopBrowseRepository 
         tags = tagsList.map { it.tag },
         screenshots = previewsList.filter { it.url.isNotEmpty() && it.previewType == 0 }
             .sortedBy { it.sortorder }.map { it.url },
+        creator = creator,
+        timeCreated = timeCreated.toLong(),
     )
 
     private companion object {
         const val PAGE_SIZE = 30
+        const val AUTHOR_PAGE_SIZE = 100
         const val VOTE_BATCH = 100
         const val OK = 1
         const val TEXT_SEARCH = 12

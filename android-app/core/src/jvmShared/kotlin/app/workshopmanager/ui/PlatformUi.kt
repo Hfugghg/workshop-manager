@@ -57,7 +57,7 @@ interface PlatformUi {
 
     /** A zoomable picture; [onError] is called if it cannot be decoded. */
     @Composable
-    fun ZoomableImage(file: File, onError: () -> Unit)
+    fun ZoomableImage(model: Any, description: String, onError: () -> Unit)
 
     @Composable
     fun BackHandler(enabled: Boolean, onBack: () -> Unit)

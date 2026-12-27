@@ -11,5 +11,5 @@ import java.io.File
 @Composable
 internal fun ImagePreview(file: File) {
     var failed by remember(file) { mutableStateOf(false) }
-    if (failed) UnsupportedPreview(file.name) else LocalPlatformUi.current.ZoomableImage(file) { failed = true }
+    if (failed) UnsupportedPreview(file.name) else LocalPlatformUi.current.ZoomableImage(file, file.name) { failed = true }
 }
