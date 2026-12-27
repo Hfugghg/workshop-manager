@@ -14,8 +14,6 @@ dependencies {
     implementation("net.java.dev.jna:jna-platform:5.17.0")
     implementation("me.saket.telephoto:zoomable:0.19.0")
     implementation("org.json:json:20250517")
-    // Plays with the system's decoders: Media Foundation on Windows, GStreamer on Linux.
-    implementation("io.github.kdroidfilter:composemediaplayer:0.11.4")
     testImplementation(kotlin("test"))
 }
 
@@ -38,6 +36,7 @@ compose.desktop {
             // From suggestRuntimeModules, plus what the libraries load by name: the Windows certificate store
             // and DNS through JNDI.
             modules("java.instrument", "java.management", "jdk.unsupported", "java.naming", "jdk.crypto.mscapi", "jdk.httpserver")
+            appResourcesRootDir.set(layout.buildDirectory.dir("appResources"))
             targetFormats(
                 org.jetbrains.compose.desktop.application.dsl.TargetFormat.Deb,
                 org.jetbrains.compose.desktop.application.dsl.TargetFormat.Rpm,
@@ -45,6 +44,36 @@ compose.desktop {
             windows {
                 iconFile.set(file("packaging/app.ico"))
             }
+        }
+    }
+}
+
+// The player on Windows is libmpv: set LIBMPV to libmpv-2.dll, or unpack an LGPL mpv-dev build into tools/libmpv.
+// Linux uses the distribution's package (libmpv2).
+if (System.getProperty("os.name").startsWith("Windows")) {
+    val libmpv = System.getenv("LIBMPV")?.let(::file) ?: rootDir.parentFile.resolve("tools/libmpv/libmpv-2.dll")
+    val bundleMpv = tasks.register<Sync>("bundleMpv") {
+        doFirst { require(libmpv.isFile) { "找不到 $libmpv，见 README 的桌面端构建说明" } }
+        from(libmpv)
+        into(layout.buildDirectory.dir("appResources/windows-x64"))
+    }
+    tasks.matching { it.name.startsWith("prepareAppResources") }.configureEach { dependsOn(bundleMpv) }
+    tasks.withType<Test>().configureEach {
+        dependsOn(bundleMpv)
+        systemProperty("compose.application.resources.dir", layout.buildDirectory.dir("appResources/windows-x64").get().asFile)
+    }
+}
+
+// ProGuard rewrites every jar, which breaks the signature of BouncyCastle's: the classes then fail to load
+// with a digest error. Put the original back over ProGuard's copy.
+val runtimeJars: FileCollection = configurations.runtimeClasspath.get()
+tasks.matching { it.name == "proguardReleaseJars" }.configureEach {
+    val output = layout.buildDirectory.dir("compose/tmp/main-release/proguard")
+    doLast {
+        runtimeJars.filter { it.name.startsWith("bcprov-") }.forEach { original ->
+            val processed = output.get().asFile.listFiles().orEmpty()
+                .single { it.name.startsWith(original.nameWithoutExtension + "-") }
+            original.copyTo(processed, overwrite = true)
         }
     }
 }

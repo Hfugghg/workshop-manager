@@ -1,5 +1,6 @@
 package app.workshopmanager.desktop
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -28,25 +29,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 import app.workshopmanager.ui.preview.Media
-import io.github.kdroidfilter.composemediaplayer.InitialPlayerState
-import io.github.kdroidfilter.composemediaplayer.VideoPlayerError
-import io.github.kdroidfilter.composemediaplayer.VideoPlayerSurface
-import io.github.kdroidfilter.composemediaplayer.rememberVideoPlayerState
 
 private val speeds = listOf(1f, 1.25f, 1.5f, 2f, 0.5f)
 
+private fun time(seconds: Double): String {
+    val total = seconds.toInt()
+    val minutes = "%02d:%02d".format(total / 60 % 60, total % 60)
+    return if (total >= 3600) "${total / 3600}:$minutes" else minutes
+}
+
 /**
- * Plays with the system's decoders; a file still downloading is read through [StreamServer].
+ * Plays with mpv; a file still downloading is read through [StreamServer].
  *
- * @param onError replaces the player when the system cannot play the file.
+ * @param onError replaces the player when the file cannot be played.
  */
 @Composable
 internal fun DesktopPlayer(
@@ -57,76 +62,73 @@ internal fun DesktopPlayer(
     onFullscreen: ((enter: Boolean, landscape: Boolean) -> Unit)?,
     onError: @Composable (String) -> Unit,
 ) {
-    val state = rememberVideoPlayerState()
     val server = remember(media) {
         (media as? Media.Streaming)?.let { StreamServer(it.file, name.substringAfterLast('.', "mp4").lowercase()) }
     }
+    // Throwable: a missing native library is an Error, and must not take the application down.
+    val created = remember(media) {
+        runCatching { MpvPlayer(server?.url ?: (media as Media.OnDisk).file.absolutePath, video) }
+    }
     DisposableEffect(media) {
-        state.loop = true
-        val source = server?.url ?: (media as Media.OnDisk).file.absolutePath
-        state.openUri(source, if (video) InitialPlayerState.PLAY else InitialPlayerState.PAUSE)
         onDispose {
-            state.stop()
+            created.getOrNull()?.close()
             server?.close()
         }
     }
     var volume by remember { mutableFloatStateOf(1f) }
+    var speed by remember(media) { mutableFloatStateOf(1f) }
+    var dragged by remember(media) { mutableStateOf<Float?>(null) }
 
-    state.error?.let { error ->
-        val message = when (error) {
-            is VideoPlayerError.CodecError -> error.message
-            is VideoPlayerError.NetworkError -> error.message
-            is VideoPlayerError.SourceError -> error.message
-            is VideoPlayerError.UnknownError -> error.message
-        }
-        onError(message)
+    val player = created.getOrNull()
+    if (player == null) {
+        onError(created.exceptionOrNull()?.message ?: "无法启动播放器")
+        return
+    }
+    player.error?.let {
+        onError(it)
         return
     }
 
-    fun toggle() = if (state.isPlaying) state.pause() else state.play()
-
     Column(Modifier.fillMaxSize().background(Color.Black)) {
         // No indication: the default one dims the picture whenever the pointer is over it.
-        val click = Modifier.clickable(interactionSource = null, indication = null) { toggle() }
-        Box(Modifier.weight(1f).fillMaxWidth().then(click), Alignment.Center) {
+        val click = Modifier.clickable(interactionSource = null, indication = null) { player.togglePause() }
+        Box(Modifier.weight(1f).fillMaxWidth().then(click).onSizeChanged(player::resize), Alignment.Center) {
             if (video) {
-                VideoPlayerSurface(state, Modifier.fillMaxSize(), ContentScale.Fit)
+                player.frame?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
             } else {
                 Icon(Icons.Rounded.MusicNote, null, tint = Color.White)
             }
-            if (state.isLoading) CircularProgressIndicator()
+            if (player.loading) CircularProgressIndicator()
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton({ toggle() }) {
-                if (state.isPlaying) {
+            IconButton({ player.togglePause() }) {
+                if (!player.paused) {
                     Icon(Icons.Rounded.Pause, "暂停", tint = Color.White)
                 } else {
                     Icon(Icons.Rounded.PlayArrow, "播放", tint = Color.White)
                 }
             }
+            val duration = player.duration
             Slider(
-                value = state.sliderPos,
-                onValueChange = {
-                    state.userDragging = true
-                    state.sliderPos = it
-                },
+                value = dragged ?: if (duration > 0) (player.position / duration).toFloat() else 0f,
+                onValueChange = { dragged = it },
                 onValueChangeFinished = {
-                    state.userDragging = false
-                    state.seekTo(state.sliderPos)
+                    dragged?.let { player.seekTo(it * duration) }
+                    dragged = null
                 },
-                valueRange = 0f..1000f,
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(12.dp))
-            Text("${state.positionText} / ${state.durationText}", color = Color.White)
+            Text("${time(player.position)} / ${time(duration)}", color = Color.White)
             TextButton({
-                state.playbackSpeed = speeds[(speeds.indexOf(state.playbackSpeed) + 1) % speeds.size]
+                speed = speeds[(speeds.indexOf(speed) + 1) % speeds.size]
+                player.setSpeed(speed)
             }) {
-                Text("${state.playbackSpeed}x", color = Color.White)
+                Text("${speed}x", color = Color.White)
             }
             IconButton({
                 volume = if (volume > 0f) 0f else 1f
-                state.volume = volume
+                player.setVolume(volume)
             }) {
                 val icon = if (volume > 0f) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff
                 Icon(icon, "静音", tint = Color.White)
@@ -135,12 +137,12 @@ internal fun DesktopPlayer(
                 value = volume,
                 onValueChange = {
                     volume = it
-                    state.volume = it
+                    player.setVolume(it)
                 },
                 modifier = Modifier.width(96.dp),
             )
             if (onFullscreen != null) {
-                IconButton({ onFullscreen(!fullscreen, state.aspectRatio > 1f) }) {
+                IconButton({ onFullscreen(!fullscreen, player.aspectRatio > 1f) }) {
                     val icon = if (fullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen
                     Icon(icon, "全屏", tint = Color.White)
                 }

@@ -44,11 +44,9 @@
 | 组件 | 版本 | 许可证 | 用途 / 说明 |
 | --- | --- | --- | --- |
 | [Compose Multiplatform Desktop](https://github.com/JetBrains/compose-multiplatform)（含 [Skiko](https://github.com/JetBrains/skiko) / Skia） | 1.13.0 | Apache-2.0（Skia 为 BSD-3-Clause） | 桌面界面与渲染 |
-| [ComposeMediaPlayer](https://github.com/kdroidFilter/ComposeMediaPlayer) | 0.11.4 | MIT | 视频和音频播放（调用系统解码器） |
-| [FileKit](https://github.com/vinceglb/FileKit) `filekit-core` | 0.14.2 | MIT | 由 ComposeMediaPlayer 传递引入 |
-| [JNA](https://github.com/java-native-access/jna)（`jna` / `jna-platform`） | 5.x | Apache-2.0 或 LGPL-2.1+（本项目按 Apache-2.0 使用） | 调用 Windows DPAPI、标题栏等系统接口 |
+| [mpv / libmpv](https://github.com/mpv-player/mpv)（Windows 安装包内的 `libmpv-2.dll`，含静态链接的 [FFmpeg](https://ffmpeg.org) 等库） | 2026-12-26 `b7b815eabe` | LGPL-2.1+（使用 [zhongfly/mpv-winbuild](https://github.com/zhongfly/mpv-winbuild) 的 LGPL 构建） | 视频和音频播放；作为独立 DLL 动态加载，可用兼容版本替换，源码见上述仓库。Linux 使用系统的 libmpv，不随包分发 |
+| [JNA](https://github.com/java-native-access/jna)（`jna` / `jna-platform`） | 5.x | Apache-2.0 或 LGPL-2.1+（本项目按 Apache-2.0 使用） | 调用 libmpv、Windows DPAPI、标题栏等原生接口 |
 | [Telephoto](https://github.com/saket/telephoto) `zoomable` | 0.19.0 | Apache-2.0 | 图片缩放预览 |
-| [kotlinx-datetime](https://github.com/Kotlin/kotlinx-datetime) | 0.8.0 | Apache-2.0 | 由 ComposeMediaPlayer 传递引入 |
 | [org.json](https://github.com/stleary/JSON-java) | 20250517 | Public Domain（POM 标注） | JSON 读写 |
 
 ## 2. 仅测试依赖（不随 APK 分发）

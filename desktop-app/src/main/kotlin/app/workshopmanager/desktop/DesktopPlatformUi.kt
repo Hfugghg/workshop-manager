@@ -47,6 +47,9 @@ class DesktopPlatformUi(private val paths: DesktopPaths, private val window: Win
 
     private val backHandlers = mutableStateListOf<Back>()
 
+    /** The application's window, once it exists. */
+    var frame: java.awt.Window? = null
+
     /** Runs the most recently composed enabled back handler, as Android's back button would. */
     fun back(): Boolean {
         val handler = backHandlers.lastOrNull { it.enabled } ?: return false
@@ -138,9 +141,16 @@ class DesktopPlatformUi(private val paths: DesktopPaths, private val window: Win
     override fun Fullscreen(landscape: Boolean, onExit: () -> Unit) {
         BackHandler(true, onExit)
         DisposableEffect(Unit) {
-            val previous = window.placement
-            window.placement = WindowPlacement.Fullscreen
-            onDispose { window.placement = previous }
+            val frame = frame
+            val restore = if (frame != null && DesktopOs.current == DesktopOs.Windows) {
+                coverScreen(frame)
+            } else {
+                val previous = window.placement
+                window.placement = WindowPlacement.Fullscreen
+                val undo = { window.placement = previous }
+                undo
+            }
+            onDispose { restore() }
         }
     }
 

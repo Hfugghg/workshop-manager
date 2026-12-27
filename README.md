@@ -38,7 +38,7 @@ Workshop Manager 是一个面向 Steam Workshop 的第三方客户端，提供�
 
 - 登录凭据用 Windows DPAPI 加密；应用数据在 `%LOCALAPPDATA%\WorkshopManager\`，下载内容在“下载”文件夹的 `WorkshopManager\`。
 - 代理：设置里留空时跟随系统代理。
-- 视频和音频用内置播放器，支持边下边播（系统解码器放不了的格式可交给系统播放器）；GIF 会动；暂不支持网页预览；工坊内容里的可执行文件和脚本只能在文件夹中查看，应用不会打开它们。
+- 视频和音频用内置播放器，支持边下边播（放不了的文件可交给系统播放器）；GIF 会动；暂不支持网页预览；工坊内容里的可执行文件和脚本只能在文件夹中查看，应用不会打开它们。
 - Esc 返回上一页。
 - Linux：目录已按 XDG 规范区分，但还没有系统密钥环实现，登录只在本次运行内有效，未做过运行验证。
 - 打包：Windows 上生成免安装版和 Inno Setup 安装程序（中英文界面，可选桌面图标，默认装给当前用户）。安装包没有代码签名，安全软件可能拦截提示。
@@ -59,6 +59,8 @@ gradle :desktop:packageInstaller   # Windows 安装程序；只要免安装版�
 ```
 
 打好的 APK、安装包和免安装版文件夹（`Workshop Manager\`）统一收在仓库根目录的 `build\`。
+
+桌面端播放视频和音频用 libmpv。Windows 构建前从 [zhongfly/mpv-winbuild](https://github.com/zhongfly/mpv-winbuild/releases) 下载 `mpv-dev-lgpl-x86_64-*.7z`，把其中的 `libmpv-2.dll` 解压到 `tools\libmpv\`（或用环境变量 `LIBMPV` 指向它）；Linux 运行时需要系统安装 libmpv（如 `libmpv2`）。
 
 生成安装程序需要 [Inno Setup](https://jrsoftware.org/isinfo.php) 6 或更高版本：解压安装到 `tools\innosetup\`，或用环境变量 `ISCC` 指向 `ISCC.exe`。发布版只用 ProGuard 裁剪图标库（规则见 `desktop-app/packaging/proguard-rules.pro`）。
 

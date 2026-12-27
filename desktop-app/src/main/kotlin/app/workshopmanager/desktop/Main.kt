@@ -58,6 +58,7 @@ fun main(args: Array<String>) {
             onKeyEvent = { it.type == KeyEventType.KeyUp && it.key == Key.Escape && ui.back() },
         ) {
             this.window.minimumSize = Dimension(420, 600)
+            ui.frame = this.window
             ThemedTitleBar(this.window)
             val settings by store.settings.collectAsStateWithLifecycle()
             CompositionLocalProvider(LocalPlatformUi provides ui) {
