@@ -41,6 +41,7 @@ internal fun PlayerControls(
     onFullscreen: (() -> Unit)?,
     onInteraction: () -> Unit,
     modifier: Modifier = Modifier,
+    loaded: List<ClosedFloatingPointRange<Float>> = emptyList(),
 ) {
     var scrubbing by remember { mutableStateOf<Float?>(null) }
     var speedMenu by remember { mutableStateOf(false) }
@@ -73,6 +74,7 @@ internal fun PlayerControls(
                 onInteraction()
             },
             Modifier.weight(1f).padding(horizontal = 8.dp),
+            loaded,
         )
         Text(
             "${formatTime((played * state.duration).toLong())}/${formatTime(state.duration)}",

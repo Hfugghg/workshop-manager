@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Non-sensitive preferences. */
-class SettingsStore(private val prefs: Preferences) {
+class SettingsStore(private val prefs: Preferences, defaultThreads: Int = 8) {
     private val _settings = MutableStateFlow(
         Settings(
             proxy = prefs.getString("proxy").orEmpty(),
@@ -16,6 +16,8 @@ class SettingsStore(private val prefs: Preferences) {
             appName = prefs.getString("appName").orEmpty(),
             noticeAccepted = prefs.getBoolean("noticeAccepted", false),
             wifiOnly = prefs.getBoolean("wifiOnly", false),
+            dataSaver = prefs.getBoolean("dataSaver", false),
+            downloadThreads = prefs.getString("downloadThreads")?.toIntOrNull()?.coerceIn(1, 32) ?: defaultThreads,
             // Stored as "appId:tag".
             blockedTags = prefs.getStringSet("blockedTags")
                 .groupBy({ it.substringBefore(':').toInt() }, { it.substringAfter(':') })
@@ -36,6 +38,8 @@ class SettingsStore(private val prefs: Preferences) {
                 "appName" to new.appName,
                 "noticeAccepted" to new.noticeAccepted,
                 "wifiOnly" to new.wifiOnly,
+                "dataSaver" to new.dataSaver,
+                "downloadThreads" to new.downloadThreads.toString(),
                 "blockedTags" to
                     new.blockedTags.flatMap { (appId, tags) -> tags.map { "$appId:$it" } }.toSet(),
             )

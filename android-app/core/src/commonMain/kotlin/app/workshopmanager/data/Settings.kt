@@ -8,6 +8,10 @@ data class Settings(
     val appName: String,
     val noticeAccepted: Boolean,
     val wifiOnly: Boolean,
+    /** Shows still pictures where an animated one would cost more traffic. */
+    val dataSaver: Boolean = false,
+    /** Chunks fetched from Steam's content servers at once. */
+    val downloadThreads: Int = 8,
     /** Tags the user never wants to see while browsing, per game. */
     val blockedTags: Map<Int, Set<String>> = emptyMap(),
 )

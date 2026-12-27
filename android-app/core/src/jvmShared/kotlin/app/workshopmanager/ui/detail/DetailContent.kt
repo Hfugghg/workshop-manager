@@ -42,6 +42,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.workshopmanager.ui.components.NetworkImage
+import app.workshopmanager.ui.components.THUMB_CARD
+import app.workshopmanager.ui.components.thumbnailUrl
 import app.workshopmanager.ui.components.formatBytes
 import app.workshopmanager.ui.components.formatCount
 import app.workshopmanager.ui.components.formatDate
@@ -96,7 +98,10 @@ internal fun DetailContent(item: WorkshopItem, accent: Color, onBrowse: () -> Un
             Spacer(Modifier.height(18.dp))
             Row(Modifier.sideScroll(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 item.screenshots.forEach {
-                    NetworkImage(it, Modifier.width(240.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp)))
+                    NetworkImage(
+                        thumbnailUrl(it, THUMB_CARD),
+                        Modifier.width(240.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp)),
+                    )
                 }
             }
         }

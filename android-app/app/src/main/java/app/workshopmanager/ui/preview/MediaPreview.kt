@@ -1,11 +1,13 @@
 package app.workshopmanager.ui.preview
 
 import android.net.Uri
+import android.os.SystemClock
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,6 +26,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import app.workshopmanager.ui.components.EmptyState
 import app.workshopmanager.ui.player.VideoPlayer
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 /** Sets up video or audio playback with Media3. */
@@ -67,12 +70,28 @@ internal fun AndroidMediaPreview(
         onDispose { player.release() }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause() }
+    if (media is Media.Streaming) {
+        LaunchedEffect(player) {
+            while (true) {
+                val buffering = player.playbackState == Player.STATE_BUFFERING
+                val duration = player.duration
+                media.file.playback(
+                    paused = !player.playWhenReady,
+                    played = if (duration > 0) player.currentPosition.toFloat() / duration else 0f,
+                )
+                media.stalls.sample(buffering, player.currentPosition, SystemClock.elapsedRealtime())
+                delay(200)
+            }
+        }
+    }
 
     val failure = error
     when {
         failure == null -> VideoPlayer(
             player, video, fullscreen,
             onFullscreen = onFullscreen?.let { change -> { change(!fullscreen, landscape) } },
+            stats = (media as? Media.Streaming)?.stats,
+            total = (media as? Media.Streaming)?.file?.size ?: 0,
         )
         // 2xxx are input errors (network, disk); anything else means the content cannot be played.
         failure.errorCode in 2000..2999 ->

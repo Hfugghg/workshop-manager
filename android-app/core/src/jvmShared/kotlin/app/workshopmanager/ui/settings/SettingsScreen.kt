@@ -29,6 +29,7 @@ import app.workshopmanager.ui.discover.tagGroups
 import app.workshopmanager.ui.me.LinkRow
 import app.workshopmanager.ui.me.SectionTitle
 import app.workshopmanager.ui.me.SettingsGroup
+import app.workshopmanager.ui.me.SliderRow
 import app.workshopmanager.ui.me.SwitchRow
 
 /** Preferences of this app only; nothing here changes the Steam account. */
@@ -67,17 +68,21 @@ fun SettingsScreen(store: AppStore, onBack: () -> Unit) {
                 }
             }
             val notifications = platform.openNotificationSettings
-            if (platform.hasMeteredNetworks || notifications != null) {
-                SectionTitle("下载")
-                SettingsGroup {
-                    if (platform.hasMeteredNetworks) {
-                        SwitchRow("仅 Wi-Fi 下载", "使用移动数据时下载任务暂停排队", settings.wifiOnly) { on ->
-                            store.updateSettings { it.copy(wifiOnly = on) }
-                        }
+            SectionTitle("下载")
+            SettingsGroup {
+                SliderRow(
+                    "下载线程数",
+                    "同时向 Steam 内容服务器请求的分块数，也用于预览和边下边看",
+                    1..32,
+                    settings.downloadThreads,
+                ) { n -> store.updateSettings { it.copy(downloadThreads = n) } }
+                if (platform.hasMeteredNetworks) {
+                    SwitchRow("仅 Wi-Fi 下载", "使用移动数据时下载任务暂停排队", settings.wifiOnly) { on ->
+                        store.updateSettings { it.copy(wifiOnly = on) }
                     }
-                    if (notifications != null) {
-                        LinkRow(Icons.Rounded.Notifications, "下载通知", "在系统设置中管理进度和结果通知", notifications)
-                    }
+                }
+                if (notifications != null) {
+                    LinkRow(Icons.Rounded.Notifications, "下载通知", "在系统设置中管理进度和结果通知", notifications)
                 }
             }
             SectionTitle("浏览")
@@ -92,6 +97,9 @@ fun SettingsScreen(store: AppStore, onBack: () -> Unit) {
             }
             SectionTitle("网络")
             SettingsGroup {
+                SwitchRow("省流模式", "头像和头像框只显示静态图", settings.dataSaver) { on ->
+                    store.updateSettings { it.copy(dataSaver = on) }
+                }
                 OutlinedTextField(
                     settings.proxy,
                     { value -> store.updateSettings { it.copy(proxy = value) } },

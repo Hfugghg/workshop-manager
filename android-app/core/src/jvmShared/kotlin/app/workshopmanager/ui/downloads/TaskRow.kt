@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import app.workshopmanager.download.DownloadStatus
 import app.workshopmanager.download.DownloadTask
 import app.workshopmanager.ui.components.NetworkImage
+import app.workshopmanager.ui.components.THUMB_ROW
+import app.workshopmanager.ui.components.thumbnailUrl
 import app.workshopmanager.ui.components.bounceClick
 import app.workshopmanager.ui.components.formatBytes
 
@@ -65,7 +67,7 @@ internal fun TaskRow(
             .background(MaterialTheme.colorScheme.surfaceContainer).padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        NetworkImage(task.previewUrl, Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)))
+        NetworkImage(thumbnailUrl(task.previewUrl, THUMB_ROW), Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(task.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

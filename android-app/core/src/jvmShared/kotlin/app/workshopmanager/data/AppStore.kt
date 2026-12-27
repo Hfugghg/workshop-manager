@@ -21,12 +21,14 @@ import kotlinx.coroutines.launch
 /** Process-wide object graph shared by all screens. */
 class AppStore(platform: AppPlatform) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val preferences = SettingsStore(platform.preferences("ui"))
+    private val preferences = SettingsStore(platform.preferences("ui"), platform.defaultDownloadThreads)
 
     val session = SteamSession(platform)
     val api = WorkshopApi(session)
     val downloads = DownloadManager(platform, session, preferences.settings)
-    val content = ContentRepository(platform.cacheDir, session, api, downloads)
+    val content = ContentRepository(platform.cacheDir, session, api, downloads) {
+        preferences.settings.value.downloadThreads
+    }
     val discover = FeedController(
         scope,
         online = { session.state.value.online },

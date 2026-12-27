@@ -20,6 +20,9 @@ interface AppPlatform {
     /** How the device is listed in Steam's authorised devices. */
     val deviceName: String
 
+    /** Chunks fetched at once until the user picks another number. */
+    val defaultDownloadThreads: Int get() = 8
+
     fun preferences(name: String): Preferences
 
     /** Called when there is queued work, for systems that would otherwise suspend the app. */

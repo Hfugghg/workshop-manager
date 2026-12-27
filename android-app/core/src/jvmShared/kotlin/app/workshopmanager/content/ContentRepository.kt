@@ -14,6 +14,7 @@ class ContentRepository(
     private val session: SteamSession,
     private val api: WorkshopApi,
     private val downloads: DownloadManager,
+    private val threads: () -> Int,
 ) {
     private val cacheRoot = File(cacheDir, "preview")
 
@@ -39,7 +40,7 @@ class ContentRepository(
                 val file = ContentFile(ref.fileName.substringAfterLast('/').ifEmpty { "$itemId" }, ref.fileSize)
                 WebSource(cacheDir, session.httpClient, ref.fileUrl, file)
             }
-            ref.manifestId != 0L -> DepotSource.open(session, ref.appId, ref.manifestId, cacheDir)
+            ref.manifestId != 0L -> DepotSource.open(session, ref.appId, ref.manifestId, cacheDir, threads)
             else -> error("这个物品没有可浏览的文件")
         }
     }

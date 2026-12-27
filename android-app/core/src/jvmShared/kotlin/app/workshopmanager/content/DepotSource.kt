@@ -34,20 +34,21 @@ class DepotSource private constructor(
     private val cacheDir: File,
     private val cdn: DepotCdn,
     private val byPath: Map<String, FileData>,
+    private val threads: () -> Int,
 ) : CachedSource(cacheDir) {
     override val files = byPath.map { (path, data) -> ContentFile(path, data.totalSize) }
 
     override fun stream(file: ContentFile): StreamingFile {
         val pieces = byPath.getValue(file.path).chunks.map { chunk ->
-            Piece(chunk.offset, chunk.uncompressedLength) { cdn.chunk(chunk) }
+            Piece(chunk.offset, chunk.uncompressedLength) { cdn.chunk(chunk, it) }
         }
-        return StreamingFile(pieces, file.size, safeChild(cacheDir, file.path))
+        return StreamingFile(pieces, file.size, safeChild(cacheDir, file.path), threads())
     }
 
     override suspend fun download(file: ContentFile, into: File, onProgress: (Float) -> Unit) {
         val data = byPath.getValue(file.path)
         val done = AtomicLong()
-        val permits = Semaphore(PARALLEL_CHUNKS)
+        val permits = Semaphore(threads())
         withContext(Dispatchers.IO) {
             RandomAccessFile(into, "rw").use { output ->
                 output.setLength(data.totalSize)
@@ -80,10 +81,11 @@ class DepotSource private constructor(
     ) {
         private val tokens = ConcurrentHashMap<String, String>()
 
-        /** Runs [block] against successive servers until one succeeds. */
-        suspend fun <T> onServer(block: suspend (Server, String?) -> T): T = coroutineScope {
+        /** Runs [block] against successive servers, starting [skip] down the list, until one succeeds. */
+        suspend fun <T> onServer(skip: Int = 0, block: suspend (Server, String?) -> T): T = coroutineScope {
             var failure: Exception? = null
-            for (server in servers.take(MAX_SERVERS)) {
+            val first = servers.take(MAX_SERVERS)
+            for (server in first.indices.map { first[(it + skip) % first.size] }) {
                 val host = server.host.orEmpty()
                 try {
                     return@coroutineScope try {
@@ -107,7 +109,7 @@ class DepotSource private constructor(
             client.downloadManifest(depotId, manifestId, requestCode, server, key, cdnAuthToken = token)
         }
 
-        suspend fun chunk(chunk: ChunkData): ByteArray = onServer { server, token ->
+        suspend fun chunk(chunk: ChunkData, skip: Int = 0): ByteArray = onServer(skip) { server, token ->
             val raw = ByteArray(chunk.compressedLength)
             client.downloadDepotChunk(depotId, chunk, server, raw, key, cdnAuthToken = token)
             val output = ByteArray(chunk.uncompressedLength)
@@ -117,7 +119,6 @@ class DepotSource private constructor(
     }
 
     companion object {
-        private const val PARALLEL_CHUNKS = 4
         private const val MAX_SERVERS = 5
 
         suspend fun open(
@@ -125,6 +126,7 @@ class DepotSource private constructor(
             appId: Int,
             manifestId: Long,
             cacheDir: File,
+            threads: () -> Int,
         ): DepotSource = withContext(Dispatchers.IO) {
             val client = session.client ?: error("尚未连接到 Steam")
             val apps = client.getHandler(SteamApps::class.java) ?: error("尚未连接到 Steam")
@@ -147,7 +149,7 @@ class DepotSource private constructor(
             val files = cdn.manifest(manifestId, code).files
                 .filter { EDepotFileFlag.Directory !in it.flags && EDepotFileFlag.Symlink !in it.flags }
                 .associateBy { it.fileName.replace('\\', '/') }
-            DepotSource(cacheDir, cdn, files)
+            DepotSource(cacheDir, cdn, files, threads)
         }
 
         /** Games keep Workshop content in their own depot, usually (but not always) numbered like the app. */

@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.workshopmanager.data.AppStore
+import app.workshopmanager.ui.components.Avatar
 import app.workshopmanager.ui.components.NetworkImage
 import app.workshopmanager.ui.components.capsuleImage
 import app.workshopmanager.ui.nav.Tab
@@ -90,26 +91,40 @@ internal fun DesktopSidebar(
         }
         Spacer(Modifier.weight(1f))
         NavRow(Icons.Rounded.Settings, "设置", false, null, onSettings)
-        Column(
+        Row(
             Modifier.fillMaxWidth().clip(RowShape)
                 .background(
                     if (selected == Tab.Me) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
                 )
-                .clickable { onSelect(Tab.Me) }.padding(horizontal = 12.dp, vertical = 8.dp),
+                .clickable { onSelect(Tab.Me) }.padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                session.persona ?: session.account ?: "未登录",
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            val name = session.persona ?: session.account
+            Avatar(
+                session,
+                settings.dataSaver,
+                name ?: "?",
+                36.dp,
+                MaterialTheme.typography.titleMedium,
+                muted,
+                MaterialTheme.colorScheme.surfaceContainerHigh,
             )
-            Text(
-                if (session.online) "● 在线" else session.message.ifEmpty { "○ 离线" },
-                style = MaterialTheme.typography.labelSmall,
-                color = if (session.online) MaterialTheme.colorScheme.secondary else muted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    name ?: "未登录",
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    if (session.online) "● 在线" else session.message.ifEmpty { "○ 离线" },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (session.online) MaterialTheme.colorScheme.secondary else muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

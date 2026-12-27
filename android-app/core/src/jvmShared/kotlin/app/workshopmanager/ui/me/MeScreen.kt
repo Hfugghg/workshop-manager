@@ -38,6 +38,7 @@ fun MeScreen(
     onNotice: () -> Unit,
 ) {
     val session by store.session.state.collectAsStateWithLifecycle()
+    val settings by store.settings.collectAsStateWithLifecycle()
 
     Column(
         Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())
@@ -45,7 +46,7 @@ fun MeScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text("我的", style = MaterialTheme.typography.headlineLarge)
-        ProfileCard(session, onLogin = onLogin, onLogout = store.session::logout)
+        ProfileCard(session, settings.dataSaver, onLogin = onLogin, onLogout = store.session::logout)
         SettingsGroup {
             LinkRow(Icons.Rounded.ManageAccounts, "Steam 账号设置", "偏好、语言、通知、隐私和安全", onSteamSettings)
         }

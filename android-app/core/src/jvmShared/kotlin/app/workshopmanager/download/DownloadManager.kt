@@ -30,7 +30,7 @@ internal fun isAccessError(error: Throwable): Boolean {
 class DownloadManager(
     private val platform: AppPlatform,
     private val session: SteamSession,
-    settings: StateFlow<Settings>,
+    private val settings: StateFlow<Settings>,
 ) {
     private val store = DownloadStore(File(platform.dataDir, "downloads.json"))
     val folders = platform.downloadFolders
@@ -170,6 +170,7 @@ class DownloadManager(
         val job = DownloadJob(
             task.appId, task.itemId, directory(task),
             onVerifying = { on -> edit(task.itemId) { it.copy(verifying = on, bytesPerSecond = 0) } },
+            threads = settings.value.downloadThreads,
         ) { fraction, bytes, speed ->
             edit(task.itemId) { it.copy(progress = fraction, bytes = bytes, bytesPerSecond = speed) }
         }

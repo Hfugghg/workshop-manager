@@ -21,7 +21,6 @@ import androidx.compose.material.icons.rounded.BrightnessMedium
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -43,6 +42,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
 import androidx.media3.ui.PlayerView
 import app.workshopmanager.R
+import app.workshopmanager.content.StreamStats
+import app.workshopmanager.ui.preview.BufferingIndicator
 import kotlinx.coroutines.delay
 
 private const val AUTO_HIDE_MS = 3_500L
@@ -55,6 +56,8 @@ internal fun VideoPlayer(
     fullscreen: Boolean,
     onFullscreen: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    stats: StreamStats? = null,
+    total: Long = 0,
 ) {
     val state = rememberPlayerState(player)
     val levels = rememberDeviceLevels()
@@ -93,7 +96,7 @@ internal fun VideoPlayer(
                 onHint = { hint = it },
             )
         )
-        if (state.buffering) CircularProgressIndicator(color = Color.White)
+        if (state.buffering) BufferingIndicator(stats, total)
         hint?.let { GestureHint(it, Modifier.align(Alignment.TopCenter).padding(top = 32.dp)) }
 
         if (fullscreen) {
@@ -120,6 +123,7 @@ internal fun VideoPlayer(
                 },
                 fullscreen, onFullscreen,
                 onInteraction = { interaction++ },
+                loaded = stats?.ranges.orEmpty(),
             )
         }
         if (!controls && state.duration > 0) {

@@ -47,7 +47,7 @@ fun ItemCard(
             .bounceClick(onLongClick, onClick = onClick)
             .clip(RoundedCornerShape(22.dp))
     ) {
-        NetworkImage(item.previewUrl, Modifier.fillMaxWidth().aspectRatio(aspect))
+        NetworkImage(thumbnailUrl(item.previewUrl, THUMB_CARD), Modifier.fillMaxWidth().aspectRatio(aspect))
         Box(
             Modifier.matchParentSize()
                 .background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.88f)))

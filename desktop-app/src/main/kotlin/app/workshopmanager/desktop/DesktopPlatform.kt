@@ -25,6 +25,7 @@ class DesktopPlatform(val paths: DesktopPaths = DesktopPaths(), os: DesktopOs = 
     override val network = MutableStateFlow(NetworkState(connected = true, wifi = true))
 
     override val deviceName = "Workshop Manager $os"
+    override val defaultDownloadThreads = 16
 
     override fun preferences(name: String): Preferences =
         preferences.getOrPut(name) { FilePreferences(File(paths.data, "$name.json")) }

@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.workshopmanager.ui.components.NetworkImage
+import app.workshopmanager.ui.components.THUMB_BANNER
+import app.workshopmanager.ui.components.thumbnailUrl
 import app.workshopmanager.ui.components.bounceClick
 import app.workshopmanager.ui.components.formatBytes
 import app.workshopmanager.ui.components.formatCount
@@ -83,7 +85,7 @@ internal fun HeroPager(label: String, items: List<WorkshopItem>, onOpen: (Worksh
 @Composable
 private fun HeroPage(label: String, index: Int, item: WorkshopItem, modifier: Modifier) {
     Box(modifier) {
-        NetworkImage(item.previewUrl, Modifier.fillMaxSize())
+        NetworkImage(thumbnailUrl(item.previewUrl, THUMB_BANNER), Modifier.fillMaxSize())
         Box(
             Modifier.matchParentSize()
                 .background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.9f)))

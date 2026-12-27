@@ -1,5 +1,6 @@
 package app.workshopmanager.ui
 
+import app.workshopmanager.ui.components.OriginalGifInterceptor
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.decode.Decoder
@@ -14,7 +15,9 @@ fun newImageLoader(
     client: () -> OkHttpClient,
 ): ImageLoader {
     // Resolve the client per request so images follow the current proxy setting.
-    val calls = Call.Factory { request -> client().newCall(request) }
+    val calls = Call.Factory { request ->
+        client().newBuilder().addInterceptor(OriginalGifInterceptor).build().newCall(request)
+    }
     return ImageLoader.Builder(context)
         .components {
             add(OkHttpNetworkFetcherFactory(callFactory = { calls }))

@@ -19,14 +19,15 @@ import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -38,7 +39,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
+import app.workshopmanager.ui.preview.BufferingIndicator
 import app.workshopmanager.ui.preview.Media
+import app.workshopmanager.ui.preview.StreamTrack
+import kotlinx.coroutines.delay
 
 private val speeds = listOf(1f, 1.25f, 1.5f, 2f, 0.5f)
 
@@ -89,6 +93,18 @@ internal fun DesktopPlayer(
         return
     }
 
+    if (media is Media.Streaming) {
+        LaunchedEffect(player) {
+            while (true) {
+                val position = (player.position * 1000).toLong()
+                val duration = player.duration
+                media.file.playback(player.paused, if (duration > 0) (player.position / duration).toFloat() else 0f)
+                media.stalls.sample(player.loading, position, System.nanoTime() / 1_000_000)
+                delay(200)
+            }
+        }
+    }
+
     Column(Modifier.fillMaxSize().background(Color.Black)) {
         // No indication: the default one dims the picture whenever the pointer is over it.
         val click = Modifier.clickable(interactionSource = null, indication = null) { player.togglePause() }
@@ -98,7 +114,10 @@ internal fun DesktopPlayer(
             } else {
                 Icon(Icons.Rounded.MusicNote, null, tint = Color.White)
             }
-            if (player.loading) CircularProgressIndicator()
+            if (player.loading) {
+                val streaming = media as? Media.Streaming
+                BufferingIndicator(streaming?.stats, streaming?.file?.size ?: 0)
+            }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton({ player.togglePause() }) {
@@ -109,15 +128,28 @@ internal fun DesktopPlayer(
                 }
             }
             val duration = player.duration
-            Slider(
-                value = dragged ?: if (duration > 0) (player.position / duration).toFloat() else 0f,
-                onValueChange = { dragged = it },
-                onValueChangeFinished = {
-                    dragged?.let { player.seekTo(it * duration) }
-                    dragged = null
-                },
-                modifier = Modifier.weight(1f),
-            )
+            val played = dragged ?: if (duration > 0) (player.position / duration).toFloat() else 0f
+            val streaming = media as? Media.Streaming
+            Box(Modifier.weight(1f), Alignment.Center) {
+                // Drawn underneath; half a thumb in from each end is where the thumb travels.
+                if (streaming != null) StreamTrack(streaming.stats, played, Modifier.padding(horizontal = 2.dp))
+                Slider(
+                    value = played,
+                    onValueChange = { dragged = it },
+                    onValueChangeFinished = {
+                        dragged?.let { player.seekTo(it * duration) }
+                        dragged = null
+                    },
+                    colors = if (streaming == null) {
+                        SliderDefaults.colors()
+                    } else {
+                        SliderDefaults.colors(
+                            activeTrackColor = Color.Transparent,
+                            inactiveTrackColor = Color.Transparent,
+                        )
+                    },
+                )
+            }
             Spacer(Modifier.width(12.dp))
             Text("${time(player.position)} / ${time(duration)}", color = Color.White)
             TextButton({

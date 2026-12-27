@@ -3,6 +3,7 @@ package app.workshopmanager.steam
 import app.workshopmanager.platform.AppPlatform
 import `in`.dragonbra.javasteam.enums.EResult
 import `in`.dragonbra.javasteam.networking.steam3.ProtocolTypes
+import `in`.dragonbra.javasteam.rpc.service.Player
 import `in`.dragonbra.javasteam.rpc.service.PublishedFile
 import `in`.dragonbra.javasteam.steam.handlers.steamapps.License
 import `in`.dragonbra.javasteam.steam.handlers.steamapps.SteamApps
@@ -307,6 +308,20 @@ class SteamSession(platform: AppPlatform) {
             )
         }
         log.add("登录成功")
+        loadProfileArt(gen)
+    }
+
+    private fun loadProfileArt(gen: Int) {
+        val steamId = _state.value.steamId
+        val player = client?.getHandler(SteamUnifiedMessages::class.java)?.createService(Player::class.java) ?: return
+        worker.execute {
+            try {
+                val art = player.fetchProfileArt(steamId) ?: return@execute
+                if (gen == generation) _state.update { it.copy(art = art) }
+            } catch (t: Throwable) {
+                if (gen == generation) log.add("读取头像失败：$t")
+            }
+        }
     }
 
     private fun onLoggedOff(gen: Int, cb: LoggedOffCallback) {
@@ -325,6 +340,7 @@ class SteamSession(platform: AppPlatform) {
                     account = last.account,
                     persona = last.persona,
                     steamId = last.steamId,
+                    art = last.art,
                 )
             }
             return

@@ -28,6 +28,7 @@ internal fun SeekBar(
     onScrub: (Float) -> Unit,
     onSeek: (Float) -> Unit,
     modifier: Modifier = Modifier,
+    loaded: List<ClosedFloatingPointRange<Float>> = emptyList(),
 ) {
     val accent = MaterialTheme.colorScheme.primary
     val scrub by rememberUpdatedState(onScrub)
@@ -51,6 +52,15 @@ internal fun SeekBar(
             drawLine(color, Offset(0f, y), Offset(size.width * to, y), 3.dp.toPx(), StrokeCap.Round)
         line(1f, Color.White.copy(alpha = 0.25f))
         line(buffered.coerceIn(0f, 1f), Color.White.copy(alpha = 0.45f))
+        // Square ends, so that neighbouring gaps stay visible.
+        loaded.forEach {
+            drawLine(
+                Color.White.copy(alpha = 0.7f),
+                Offset(size.width * it.start, y),
+                Offset(size.width * it.endInclusive.coerceAtMost(1f), y),
+                3.dp.toPx(),
+            )
+        }
         line(played.coerceIn(0f, 1f), accent)
         drawCircle(accent, 7.dp.toPx(), Offset(size.width * played.coerceIn(0f, 1f), y))
     }

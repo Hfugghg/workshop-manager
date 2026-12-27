@@ -71,6 +71,8 @@ import app.workshopmanager.ui.BackHandler
 import app.workshopmanager.ui.LocalPlatformUi
 import app.workshopmanager.ui.components.EmptyState
 import app.workshopmanager.ui.components.NetworkImage
+import app.workshopmanager.ui.components.THUMB_ROW
+import app.workshopmanager.ui.components.thumbnailUrl
 import app.workshopmanager.ui.components.formatBytes
 import app.workshopmanager.ui.discover.tagGroups
 import app.workshopmanager.ui.subscriptions.Age
@@ -550,7 +552,7 @@ private fun SubscriptionLine(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(ticked, { onTick() })
-        NetworkImage(item.previewUrl, Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)))
+        NetworkImage(thumbnailUrl(item.previewUrl, THUMB_ROW), Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)))
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

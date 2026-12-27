@@ -15,6 +15,7 @@ class DownloadJob(
     private val itemId: Long,
     private val outDir: File,
     private val onVerifying: (Boolean) -> Unit,
+    private val threads: Int,
     private val onProgress: (fraction: Float, bytes: Long, bytesPerSecond: Long) -> Unit,
 ) : IDownloadListener {
     @Volatile private var downloader: DepotDownloader? = null
@@ -62,7 +63,7 @@ class DownloadJob(
         started = System.currentTimeMillis()
         failure = null
         try {
-            DepotDownloader(client, licenses, false, false, 8, 8, 1).use { dd ->
+            DepotDownloader(client, licenses, false, false, threads, 8, 1).use { dd ->
                 downloader = dd
                 if (cancelled) throw CancellationException()
                 dd.addListener(this)

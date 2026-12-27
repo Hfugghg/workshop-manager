@@ -44,8 +44,13 @@ import app.workshopmanager.data.AppStore
 import app.workshopmanager.download.DownloadStatus
 import app.workshopmanager.ui.LocalPlatformUi
 import app.workshopmanager.ui.components.NetworkImage
+import app.workshopmanager.ui.components.THUMB_CARD
+import app.workshopmanager.ui.components.fullPreviewModel
 import app.workshopmanager.ui.components.sharedPreview
+import app.workshopmanager.ui.components.thumbnailUrl
 import app.workshopmanager.workshop.WorkshopItem
+import coil3.SingletonImageLoader
+import coil3.compose.LocalPlatformContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
@@ -64,7 +69,12 @@ fun DetailScreen(store: AppStore, initial: WorkshopItem, onBack: () -> Unit, onB
     var checkAttempt by remember(initial.id) { mutableIntStateOf(0) }
     val scroll = rememberScrollState()
     val appId = if (item.appId > 0) item.appId else settings.appId
-    val accent = rememberAccentColor(item.previewUrl)
+    val imageContext = LocalPlatformContext.current
+    val preview = remember(item.previewUrl) {
+        fullPreviewModel(SingletonImageLoader.get(imageContext).diskCache, item.previewUrl)
+    }
+    val thumbnail = thumbnailUrl(item.previewUrl, THUMB_CARD)
+    val accent = rememberAccentColor(preview)
     val background = MaterialTheme.colorScheme.background
 
     suspend fun guard(fallback: String, block: suspend () -> Unit) {
@@ -135,9 +145,10 @@ fun DetailScreen(store: AppStore, initial: WorkshopItem, onBack: () -> Unit, onB
                     Alignment.TopCenter,
                 ) {
                     NetworkImage(
-                        item.previewUrl,
+                        preview,
                         Modifier.aspectRatio(1f).sharedPreview("preview-${item.id}", 22.dp)
                             .clip(RoundedCornerShape(22.dp)),
+                        placeholder = thumbnail,
                     )
                 }
                 Column(Modifier.weight(0.55f).fillMaxHeight().verticalScroll(scroll)) { content() }
@@ -145,7 +156,11 @@ fun DetailScreen(store: AppStore, initial: WorkshopItem, onBack: () -> Unit, onB
         } else {
             Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
                 Box(Modifier.fillMaxWidth().aspectRatio(1f).graphicsLayer { translationY = scroll.value * 0.45f }) {
-                    NetworkImage(item.previewUrl, Modifier.fillMaxSize().sharedPreview("preview-${item.id}", 0.dp))
+                    NetworkImage(
+                        preview,
+                        Modifier.fillMaxSize().sharedPreview("preview-${item.id}", 0.dp),
+                        placeholder = thumbnail,
+                    )
                     Box(
                         Modifier.fillMaxSize()
                             .background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to background))

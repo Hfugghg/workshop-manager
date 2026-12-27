@@ -38,6 +38,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.workshopmanager.download.DownloadStatus
 import app.workshopmanager.ui.components.NetworkImage
+import app.workshopmanager.ui.components.THUMB_ROW
+import app.workshopmanager.ui.components.thumbnailUrl
 import app.workshopmanager.ui.components.formatBytes
 
 /** What the menu of a subscription with nothing to download can do. */
@@ -71,7 +73,7 @@ internal fun SubscriptionRow(
             .padding(start = Edge, end = ButtonEdge),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        NetworkImage(item.previewUrl, Modifier.size(68.dp).clip(RoundedCornerShape(12.dp)))
+        NetworkImage(thumbnailUrl(item.previewUrl, THUMB_ROW), Modifier.size(68.dp).clip(RoundedCornerShape(12.dp)))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

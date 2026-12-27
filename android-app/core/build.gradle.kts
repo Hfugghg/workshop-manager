@@ -100,6 +100,8 @@ kotlin {
         getByName("desktopTest") {
             dependencies {
                 implementation("junit:junit:4.13.2")
+                // Decoding and drawing pictures needs the native Skia of the host.
+                implementation(compose.desktop.currentOs)
             }
         }
     }

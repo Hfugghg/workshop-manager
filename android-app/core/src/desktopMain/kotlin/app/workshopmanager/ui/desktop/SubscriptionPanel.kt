@@ -27,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import app.workshopmanager.ui.components.NetworkImage
+import app.workshopmanager.ui.components.THUMB_CARD
+import app.workshopmanager.ui.components.thumbnailUrl
 import app.workshopmanager.ui.components.formatBytes
 import app.workshopmanager.ui.components.formatDate
 import app.workshopmanager.ui.subscriptions.Subscription
@@ -59,7 +61,10 @@ internal fun SubscriptionPanel(
             Text(status.first, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = status.second)
             IconButton(onClose) { Icon(Icons.Rounded.Close, "关闭") }
         }
-        NetworkImage(item.previewUrl, Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)))
+        NetworkImage(
+            thumbnailUrl(item.previewUrl, THUMB_CARD),
+            Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)),
+        )
         Text(item.title, style = MaterialTheme.typography.titleMedium)
 
         when {
