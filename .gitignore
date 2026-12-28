@@ -22,7 +22,13 @@ screen*.png
 # Release signing material
 *.jks
 *.keystore
+*.pfx
+*.p12
 keystore.properties
+
+# Temporary secret values for pasting into GitHub Actions (delete after use)
+ANDROID_KEY*.txt
+WINDOWS_PFX_*.txt
 
 # Android / Kotlin build outputs
 android-app/local.properties
