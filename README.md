@@ -5,7 +5,7 @@
 | 项目 | 说明 |
 | --- | --- |
 | 当前版本 | [v1.0.0](https://github.com/Hfugghg/workshop-manager/releases/tag/v1.0.0)（2026-12-28） |
-| 支持平台 | Android、Windows x64 |
+| 支持平台 | Android、Windows x64（Linux 仅预留平台实现入口，尚未实现） |
 | 范围 | Steam 创意工坊（任意 AppID，由用户从自己的游戏库里选择） |
 | 项目状态 | Android 端可日常使用；Windows 桌面端与 Android 共用业务代码和大部分界面，交互仍在逐项验证（细节见 [docs/ANDROID_PROBE.md](docs/ANDROID_PROBE.md)） |
 | 文档版本 | 1.0.0（2026-12-29） |
@@ -29,7 +29,7 @@ Workshop Manager 是一个面向 Steam Workshop 的第三方客户端，提供�
 - 管理用户订阅的资源列表（Steam 账号侧）与本地收藏夹（应用侧，分开存储）。
 - 批量下载、更新、校验 Workshop 内容。
 - 管理本地已下载资源。
-- 在 Android 与 Windows 上提供一致的使用体验。
+- 目标：在 Android、Windows 与 Linux 上提供一致的使用体验。
 
 ### Android 端现有功能
 
@@ -81,6 +81,7 @@ Workshop Manager 是一个面向 Steam Workshop 的第三方客户端，提供�
 - 代理：设置里留空时跟随系统代理。
 - 视频和音频用内置播放器，支持边下边播（放不了的文件可交给系统播放器）；GIF 会动；暂不支持网页预览；工坊内容里的可执行文件和脚本只能在文件夹中查看，应用不会打开它们。
 - Esc 返回上一页。
+- Linux：目录已按 XDG 规范区分，但还没有系统密钥环实现，登录只在本次运行内有效，未做过运行验证。
 - 打包：见下方「下载安装」与「构建」。
 
 界面支持简体中文、繁體中文、English、日本語、한국어、Русский、Español、Português (Brasil)、Français、Deutsch、Italiano、Polski、Türkçe，默认跟随系统，设置页可切换；工坊标签页按同一语言请求，Valve 声明的标签由 Steam 返回本地化名（见 [docs/I18N.md](docs/I18N.md)）。
@@ -102,7 +103,7 @@ gradle :desktop:packageInstaller   # Windows 安装程序；只要免安装版�
 
 打好的 APK、安装包和免安装版文件夹（`Workshop Manager\`）统一收在仓库根目录的 `build\`。
 
-桌面端播放视频和音频用 libmpv。Windows 构建前从 [zhongfly/mpv-winbuild](https://github.com/zhongfly/mpv-winbuild/releases) 下载 `mpv-dev-lgpl-x86_64-*.7z`，把其中的 `libmpv-2.dll` 解压到 `tools\libmpv\`（或用环境变量 `LIBMPV` 指向它）。
+桌面端播放视频和音频用 libmpv。Windows 构建前从 [zhongfly/mpv-winbuild](https://github.com/zhongfly/mpv-winbuild/releases) 下载 `mpv-dev-lgpl-x86_64-*.7z`，把其中的 `libmpv-2.dll` 解压到 `tools\libmpv\`（或用环境变量 `LIBMPV` 指向它）；Linux 运行时需要系统安装 libmpv（如 `libmpv2`）。
 
 生成安装程序需要 [Inno Setup](https://jrsoftware.org/isinfo.php) 6 或更高版本：解压安装到 `tools\innosetup\`，或用环境变量 `ISCC` 指向 `ISCC.exe`。发布版只用 ProGuard 裁剪图标库（规则见 `desktop-app/packaging/proguard-rules.pro`）。
 
@@ -182,7 +183,7 @@ workshop-manager/
 ├── android-app/                  # Gradle 根目录（:core 共享、:app Android、:desktop 桌面）
 │   ├── app/                      # Android 平台实现（Keystore、前台服务、播放器、WebView）
 │   └── core/                     # Kotlin Multiplatform 共享模块（Steam 会话、下载、内容读取、界面）
-├── desktop-app/                  # 桌面平台实现（Windows），也可作为独立 Gradle 工程导入
+├── desktop-app/                  # 桌面平台实现（Windows；Linux 预留），也可作为独立 Gradle 工程导入
 ├── experiments/
 │   ├── javasteam-probe/          # JavaSteam 最小验证程序（Maven 工程；含 qr_viewer.py）+ OwnedGamesProbe
 │   └── android-qr-mirror.py      # 桌面镜像手机二维码的小工具（可选，仅调试用）
