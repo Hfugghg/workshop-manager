@@ -1,0 +1,68 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ANDROID_SIGNED: ${{ needs.build.outputs.android_signed }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: android-release-*
+          path: dist/android
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: desktop-windows
+          path: dist/windows
+      - name: Collect release files
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          version="${tag#v}"
+          props_version=$(sed -n 's/^wm\.versionName=//p' android-app/gradle.properties | tr -d '\r')
+          if [ "$version" != "$props_version" ]; then
+            echo "::error::Tag ${tag} does not match wm.versionName=${props_version} in android-app/gradle.properties"
+            exit 1
+          fi
+          mkdir -p release
+          if [ "$ANDROID_SIGNED" = "true" ]; then
+            cp dist/android/WorkshopManager-release.apk "release/WorkshopManager-${version}.apk"
+          else
+            echo "::warning::Android release APK is unsigned because no signing secrets are configured; it is not attached to the release."
+          fi
+          cp dist/windows/WorkshopManager-*-setup.exe release/
+          cp dist/windows/WorkshopManager-*-windows-x64-portable.zip release/
+          ls -l release
+      - name: Create release
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          version="${tag#v}"
+          body=$(gh api "repos/${GITHUB_REPOSITORY}/releases/generate-notes" -f tag_name="$tag" --jq .body)
+          if [ "$ANDROID_SIGNED" != "true" ]; then
+            body="${body}"$'\n\n> [!WARNING]\n> Android APK 未附上：仓库还没有配置 Android 签名密钥（`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`）。'
+          fi
+          printf '%s\n' "$body" > release-notes.md
+          gh release create "$tag" release/* --title "Workshop Manager ${version}" --notes-file release-notes.md --verify-tag

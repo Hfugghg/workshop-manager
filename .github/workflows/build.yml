@@ -1,0 +1,209 @@
+name: Build
+
+on:
+  workflow_call:
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      ANDROID_KEYSTORE_PASSWORD:
+        required: false
+      ANDROID_KEY_ALIAS:
+        required: false
+      ANDROID_KEY_PASSWORD:
+        required: false
+    outputs:
+      android_signed:
+        description: "'true' when the release APK was signed with the Android signing secrets"
+        value: ${{ jobs.android.outputs.signed }}
+
+permissions:
+  contents: read
+
+jobs:
+  # The app depends on the JavaSteam fork (1.8.0-wm2), which only exists in the fork's own
+  # repository. Build it with its own wrapper and hand mavenLocal artifacts to the other jobs.
+  javasteam:
+    name: JavaSteam fork
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: Hfugghg/JavaSteam
+          ref: 9fa4c1239842ca190f77871801325e97e5606bd2 # workshop-manager, 1.8.0-wm2
+          path: javasteam
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Publish to mavenLocal
+        working-directory: javasteam
+        run: ./gradlew --no-daemon -x test :publishToMavenLocal :javasteam-depotdownloader:publishToMavenLocal
+      - name: Stage mavenLocal artifacts
+        run: |
+          mkdir -p m2
+          cp -r ~/.m2/repository/in/dragonbra m2/dragonbra
+      - uses: actions/upload-artifact@v7
+        with:
+          name: javasteam-m2
+          path: m2/dragonbra
+          if-no-files-found: error
+
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    needs: javasteam
+    outputs:
+      signed: ${{ steps.signing.outputs.signed }}
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-37.2 build-tools;37.0.0'
+      - uses: actions/download-artifact@v8
+        with:
+          name: javasteam-m2
+          path: javasteam-m2
+      - name: Install JavaSteam fork into ~/.m2
+        run: |
+          mkdir -p ~/.m2/repository/in
+          rm -rf ~/.m2/repository/in/dragonbra
+          cp -r javasteam-m2 ~/.m2/repository/in/dragonbra
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Configure release signing
+        id: signing
+        run: |
+          if [ -z "${ANDROID_KEYSTORE_BASE64}" ]; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::ANDROID_KEYSTORE_BASE64 is not set; the release APK will be unsigned."
+            exit 0
+          fi
+          if [ -z "${ANDROID_KEYSTORE_PASSWORD}" ] || [ -z "${ANDROID_KEY_ALIAS}" ] || [ -z "${ANDROID_KEY_PASSWORD}" ]; then
+            echo "::error::Android signing secrets are incomplete: set ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD."
+            exit 1
+          fi
+          mkdir -p keystore
+          printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 -d > keystore/upload.jks
+          {
+            echo "storeFile=keystore/upload.jks"
+            echo "storePassword=${ANDROID_KEYSTORE_PASSWORD}"
+            echo "keyAlias=${ANDROID_KEY_ALIAS}"
+            echo "keyPassword=${ANDROID_KEY_PASSWORD}"
+          } > keystore.properties
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+      - name: Tests, lint and APKs
+        working-directory: android-app
+        run: ./gradlew --no-daemon :core:allTests :app:lintDebug :app:assembleDebug :app:assembleRelease
+      - name: Verify release signature
+        if: steps.signing.outputs.signed == 'true'
+        run: |
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/.android/sdk}}"
+          "$sdk/build-tools/37.0.0/apksigner" verify --print-certs build/WorkshopManager-release.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-debug
+          path: build/WorkshopManager-debug.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: steps.signing.outputs.signed == 'true'
+        with:
+          name: android-release-signed
+          path: build/WorkshopManager-release.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: steps.signing.outputs.signed != 'true'
+        with:
+          name: android-release-unsigned
+          path: build/WorkshopManager-release.apk
+          if-no-files-found: error
+
+  desktop-windows:
+    name: Desktop Windows
+    runs-on: windows-latest
+    needs: javasteam
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/download-artifact@v8
+        with:
+          name: javasteam-m2
+          path: javasteam-m2
+      - name: Install JavaSteam fork into ~/.m2
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.m2/repository/in"
+          rm -rf "$HOME/.m2/repository/in/dragonbra"
+          cp -r javasteam-m2 "$HOME/.m2/repository/in/dragonbra"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Download libmpv (LGPL build)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          url=$(gh api repos/zhongfly/mpv-winbuild/releases/latest \
+            --jq '.assets[] | select(.name | test("^mpv-dev-lgpl-x86_64-[0-9].*\\.7z$")) | .browser_download_url' | head -n 1)
+          if [ -z "$url" ]; then
+            echo "::error::No mpv-dev LGPL x86_64 asset found in zhongfly/mpv-winbuild"
+            exit 1
+          fi
+          echo "Using $url"
+          mkdir -p tools/libmpv
+          curl -fsSL -o mpv-dev.7z "$url"
+          if command -v 7z >/dev/null 2>&1; then seven_zip=7z; else seven_zip="/c/Program Files/7-Zip/7z.exe"; fi
+          "$seven_zip" x -y -ompv-dev mpv-dev.7z > /dev/null
+          dll=$(find mpv-dev -name 'libmpv-2.dll' -print -quit)
+          if [ -z "$dll" ]; then
+            echo "::error::libmpv-2.dll is missing from the mpv-dev archive"
+            exit 1
+          fi
+          cp "$dll" tools/libmpv/libmpv-2.dll
+          ls -l tools/libmpv/libmpv-2.dll
+      - name: Locate Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe", "$env:ProgramFiles\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue |
+            Select-Object -First 1 -ExpandProperty FullName
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
+            $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe", "$env:ProgramFiles\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue |
+              Select-Object -First 1 -ExpandProperty FullName
+          }
+          if (-not $iscc) { throw "Inno Setup (ISCC.exe) not found" }
+          Write-Host "ISCC=$iscc"
+          "ISCC=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Tests and Windows packages
+        working-directory: android-app
+        run: ./gradlew --no-daemon :desktop:test :desktop:packageInstaller
+      - name: Package portable build
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path android-app/gradle.properties -Pattern '^wm\.versionName=(.+)$').Matches[0].Groups[1].Value.Trim()
+          $zip = "build/WorkshopManager-$version-windows-x64-portable.zip"
+          if (Test-Path $zip) { Remove-Item $zip }
+          Compress-Archive -Path "build/Workshop Manager" -DestinationPath $zip
+          $setup = "build/WorkshopManager-$version-setup.exe"
+          if (-not (Test-Path $setup)) { throw "Installer not found: $setup" }
+          Write-Host "Packaged $zip and $setup"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-windows
+          path: |
+            build/WorkshopManager-*-setup.exe
+            build/WorkshopManager-*-windows-x64-portable.zip
+          if-no-files-found: error

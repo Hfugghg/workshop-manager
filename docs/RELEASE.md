@@ -82,6 +82,8 @@ cd ..\desktop-app
 - [ ] 桌面安装包是否购买代码签名证书
 - [ ] `release` 是否开启 minify/资源裁剪（当前关闭，保持与 debug 行为一致）
 - [ ] 版本号节奏与产物命名（当前 `WorkshopManager-<version>-setup.exe`）
-- [ ] CI：当前无配置；自托管构建需 JDK 25、Android SDK 37.2、JavaSteam fork 进 mavenLocal；可选用 GitHub Actions + 自建 Maven 仓库
+- [x] GitHub Actions：`.github/workflows/ci.yml` 在 push 到 `main` 和 PR 时调用 `build.yml`（JavaSteam fork 发布到 mavenLocal → Android 测试/lint/APK + Windows 桌面测试/安装包）；推送 `v*` 标签时 `release.yml` 先跑同一套构建，再创建 GitHub Release
+- [ ] 在仓库 Secrets 配置 Android 签名（`ANDROID_KEYSTORE_BASE64` = `base64 keystore/upload.jks`，以及 `ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`）；未配置时 Release 只附 Windows 安装包/免安装版，并标注 APK 未签名未附上
+- [ ] CI 尚未构建 Linux 安装包（deb/rpm），需要时再补
 - [ ] 第三方许可版本核对（每次依赖升级后重跑）
 - [ ] 第三方许可证合规检查：核对 `THIRD_PARTY_NOTICES.md` 与实际依赖、版本及许可证一致；确认 libmpv 的具体构建版本及 LGPL-2.1 适用范围；随发布包提供许可证全文、版权声明及对应源码获取方式，并确认 Android 分发方式满足 LGPL-2.1 第 6 条的适用要求。记录审核结果及所采用的合规方案。
