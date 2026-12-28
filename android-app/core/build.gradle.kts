@@ -8,7 +8,7 @@ plugins {
 }
 
 group = "app.workshopmanager"
-version = "0.1.0"
+version = providers.gradleProperty("wm.versionName").get()
 
 kotlin {
     jvmToolchain(25)

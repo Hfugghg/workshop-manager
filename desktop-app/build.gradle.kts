@@ -10,7 +10,7 @@ plugins {
 }
 
 group = "app.workshopmanager"
-version = providers.gradleProperty("wm.versionName").getOrElse("0.1.0")
+version = providers.gradleProperty("wm.versionName").get()
 
 // The running app compares its own version against GitHub release tags, so the version travels in
 // a small resource. Gradle properties are not available inside the packaged distribution.

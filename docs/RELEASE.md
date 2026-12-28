@@ -6,9 +6,8 @@
 
 | 位置 | 当前值 | 说明 |
 | --- | --- | --- |
-| `android-app/app/build.gradle.kts` `versionCode` / `versionName` | 2 / `0.1.0` | 每次发布递增 `versionCode`；`versionName` 同步改 |
-| `android-app/core/build.gradle.kts`、`desktop-app/build.gradle.kts` `version` | `0.1.0` | 桌面安装包版本取自这里 |
-| README 文档版本 | 见文件开头 | 与上面两项保持一致 |
+| `android-app/gradle.properties` 的 `wm.versionCode` / `wm.versionName` | 3 / `1.0.0` | 每次发布递增 `wm.versionCode`，并更新 `wm.versionName` |
+| `desktop-app/gradle.properties` 的 `wm.versionCode` / `wm.versionName` | 3 / `1.0.0` | 独立构建时使用，和 `android-app/gradle.properties` 保持一致 |
 
 ## 2. Android 签名与产物
 
@@ -90,7 +89,7 @@ cd ..\desktop-app
 
 ## 7. 发布说明格式
 
-推送 `v*` 标签时，`release.yml` 优先使用仓库中的 `docs/releases/<标签>.md` 作为 GitHub Release 正文。首发 `v0.1.0` 使用审核过的说明，包含项目简介和下载安装指引。没有对应文件时，工作流用 `scripts/release-notes.mjs` 根据上一个 `v*` 标签到当前标签的非合并提交自动生成中文说明。应用内更新弹窗会原样拉取并渲染正文。
+推送 `v*` 标签时，`release.yml` 优先使用仓库中的 `docs/releases/<标签>.md` 作为 GitHub Release 正文。首发 `v1.0.0` 使用审核过的说明，包含项目简介和下载安装指引。没有对应文件时，工作流用 `scripts/release-notes.mjs` 根据上一个 `v*` 标签到当前标签的非合并提交自动生成中文说明。应用内更新弹窗会原样拉取并渲染正文。
 
 提交标题按 Conventional Commits 前缀归类，展示时去掉 `type(scope):`，只保留描述：
 
@@ -115,7 +114,7 @@ cd ..\desktop-app
 
   - 修复未知来源权限跳转
 
-  **完整变更**：[v0.1.0...v0.2.0](https://github.com/Hfugghg/workshop-manager/compare/v0.1.0...v0.2.0)
+  **完整变更**：[v1.0.0...v1.1.0](https://github.com/Hfugghg/workshop-manager/compare/v1.0.0...v1.1.0)
   ```
 
 本地预览（标签需已存在）：

@@ -15,8 +15,8 @@ val signingProperties = Properties().apply {
 }
 
 // One place to bump: gradle.properties (wm.versionCode / wm.versionName).
-val wmVersionCode = providers.gradleProperty("wm.versionCode").getOrElse("2").toInt()
-val wmVersionName = providers.gradleProperty("wm.versionName").getOrElse("0.1.0")
+val wmVersionCode = providers.gradleProperty("wm.versionCode").get().toInt()
+val wmVersionName = providers.gradleProperty("wm.versionName").get()
 
 android {
     namespace = "app.workshopmanager"
