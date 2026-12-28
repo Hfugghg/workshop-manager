@@ -2,10 +2,20 @@
 
 **Steam Workshop 第三方浏览、下载与资源管理工具**
 
-> 项目状态：Android 客户端已可日常试用（功能见下文，细节见 [docs/ANDROID_PROBE.md](docs/ANDROID_PROBE.md)）；Windows 桌面端与 Android 共用业务代码和大部分界面，正在按桌面习惯重做（侧栏与订阅页已实现，交互仍在逐项验证），部分功能尚未逐项验证；Linux 仅预留了平台实现入口
-> 文档版本：0.2.5-draft（2026-12-26）
-> 目标平台：Android、Windows、Linux
-> 范围：Steam 创意工坊（任意 AppID，由用户从自己的游戏库里选择）
+| 项目 | 说明 |
+| --- | --- |
+| 当前版本 | [v1.0.0](https://github.com/Hfugghg/workshop-manager/releases/tag/v1.0.0)（2026-12-28） |
+| 支持平台 | Android、Windows x64 |
+| 范围 | Steam 创意工坊（任意 AppID，由用户从自己的游戏库里选择） |
+| 项目状态 | Android 端可日常使用；Windows 桌面端与 Android 共用业务代码和大部分界面，交互仍在逐项验证（细节见 [docs/ANDROID_PROBE.md](docs/ANDROID_PROBE.md)） |
+| 文档版本 | 1.0.0（2026-12-29） |
+
+## 下载安装
+
+从 [Releases](https://github.com/Hfugghg/workshop-manager/releases) 下载最新版本：
+
+- **Android**：`WorkshopManager-1.0.0.apk`（签名版）。如曾安装使用不同签名的测试版，Android 会要求先卸载；卸载会清除应用私有数据。
+- **Windows x64**：`WorkshopManager-1.0.0-setup.exe`（安装版，中英文界面，可选桌面图标，默认装给当前用户）或 `WorkshopManager-1.0.0-windows-x64-portable.zip`（免安装版，解压后运行）。安装包未做代码签名，安全软件可能拦截提示。
 
 ## 1. 项目简介
 
@@ -19,19 +29,49 @@ Workshop Manager 是一个面向 Steam Workshop 的第三方客户端，提供�
 - 管理用户订阅的资源列表（Steam 账号侧）与本地收藏夹（应用侧，分开存储）。
 - 批量下载、更新、校验 Workshop 内容。
 - 管理本地已下载资源。
-- 在 Windows / Linux / Android 上提供一致的使用体验。
+- 在 Android 与 Windows 上提供一致的使用体验。
 
 ### Android 端现有功能
 
+**账号与游戏库**
+
 - 扫码或账号密码登录（支持 Steam Guard）。
 - 游戏库：读取账号已拥有的游戏/应用，也可按名称或 AppID 在全部 Steam 游戏中搜索工坊可见且有物品的游戏；首次使用不预选游戏，之后记住上次选择。
-- 按游戏浏览工坊：顶部自动轮播热门卡片，支持热门（可选时间范围）/最新/订阅数/评分/赞同数排序，我的收藏、好友收藏与创建、已关注用户创建，搜索、分组标签筛选、按游戏屏蔽标签；标签目录中整个工坊都没有物品携带的声明标签会自动隐藏（不是按当前搜索/筛选结果计算）；长按卡片可快速加入下载队列；成人内容跟随账号的 Steam 内容偏好。
-- 详情、订阅/取消订阅、点赞点踩、分享链接；可从其他应用分享工坊链接或直接点击工坊链接进入（`/sharedfiles/filedetails` 与 `/workshop/filedetails` 两种路径，纯 ID 也行）。
-- 浏览物品内的文件，不必整包下载即可预览图片、音视频（边下边播）、文本、网页、压缩包；支持全部保存到手机、分享或用其他应用打开。
-- 订阅管理（状态页签、分组标签筛选、搜索、大小/时间/我的投票条件与排序、单项菜单与多选批量操作、下载缺失/全部更新）；下载队列与本地库（前台服务与通知、暂停/继续、清单物品的 SHA-1 完整性校验、检查更新；旧式单文件物品没有清单，不做校验）；支持仅 Wi-Fi 下载、动态取色、HTTP 代理、Steam 账号设置网页入口与运行日志；自动检查 GitHub Release（设置中可关闭），发现新版本时显示 Markdown 发布说明并在应用内按下载线程数并行下载，下载完成后交给系统安装（Android 需允许安装未知应用，Windows 启动安装程序），暂不更新则跳过该版本；Android 11+ 保存到手机的 `下载/WorkshopManager/`，卸载重装后遇到不可覆盖文件会另存新文件夹。
+
+**浏览与检索**
+
+- 按游戏浏览工坊：顶部自动轮播热门卡片；排序支持热门（可选时间范围）、最新、订阅数、评分、赞同数；来源包含我的收藏、好友收藏与创建、已关注用户创建。
+- 支持搜索、分组标签筛选、按游戏屏蔽标签；标签目录中整个工坊都没有物品携带的声明标签会自动隐藏（按整个工坊计算，不是按当前搜索/筛选结果）。
+- 成人内容跟随账号的 Steam 内容偏好；长按卡片可快速加入下载队列。
+
+**详情与链接**
+
+- 查看资源详情、预览图、作者信息与作者主页（按游戏切换、排序）。
+- 订阅/取消订阅、点赞点踩、分享链接。
+- 可从其他应用分享工坊链接或直接点击工坊链接进入（`/sharedfiles/filedetails` 与 `/workshop/filedetails` 两种路径，纯 ID 也行）。
+
+**文件预览**
+
+- 不必整包下载即可预览物品内的图片、音视频（边下边播）、文本、网页、压缩包。
+- 支持全部保存到手机、分享或用其他应用打开。
+
+**订阅与下载管理**
+
+- 订阅管理：状态页签、分组标签筛选、搜索、大小/时间/我的投票条件与排序、单项菜单与多选批量操作、下载缺失/全部更新。
+- 下载队列与本地库：前台服务与通知、暂停/继续、清单物品的 SHA-1 完整性校验、检查更新；旧式单文件物品没有清单，不做校验。
+- 下载与设置：仅 Wi-Fi 下载、动态取色、HTTP 代理、Steam 账号设置网页入口与运行日志。
+- 保存位置：Android 11+ 保存到手机的 `下载/WorkshopManager/`；卸载重装后遇到不可覆盖文件会另存新文件夹。
+
+**自动更新**
+
+- 自动检查 GitHub Release（设置中可关闭）。
+- 发现新版本时显示 Markdown 发布说明，在应用内按下载线程数并行下载，下载完成后交给系统安装（Android 需允许安装未知应用，Windows 启动安装程序）；暂不更新则跳过该版本。
+
+**界面与其他**
+
 - 底部导航栏为毛玻璃效果，只有选中项显示文字；向下浏览时收起，往回滑时复原。
 - 首次启动显示使用须知与免责声明（[全文](android-app/core/src/jvmShared/resources/notice.md)）。
-- 代码质量（2026-12-28）：81 个 JVM 单元测试 0 失败、0 跳过（`core` 76 + `desktop-app` 5），`lintDebug` 0 issues，debug 包构建通过；尚有 3 个 Compose 弃用警告（`Slider` 与新式 `SliderState`、桌面播放器 2 处）。订阅页与底栏在 Android 模拟器上回归（2026-12-26）。
+- 代码质量（2026-12-28）：81 个 JVM 单元测试 0 失败、0 跳过（`core` 76 + `desktop-app` 5），`lintDebug` 0 issues，debug 包构建通过；尚有 3 个 Compose 弃用警告（`Slider` 与新式 `SliderState`、桌面播放器 2 处）。订阅页与底栏在 Android 模拟器上回归测试（2026-12-26）。
 
 ### 桌面端（Windows）
 
@@ -41,12 +81,11 @@ Workshop Manager 是一个面向 Steam Workshop 的第三方客户端，提供�
 - 代理：设置里留空时跟随系统代理。
 - 视频和音频用内置播放器，支持边下边播（放不了的文件可交给系统播放器）；GIF 会动；暂不支持网页预览；工坊内容里的可执行文件和脚本只能在文件夹中查看，应用不会打开它们。
 - Esc 返回上一页。
-- Linux：目录已按 XDG 规范区分，但还没有系统密钥环实现，登录只在本次运行内有效，未做过运行验证。
-- 打包：Windows 上生成免安装版和 Inno Setup 安装程序（中英文界面，可选桌面图标，默认装给当前用户）。安装包没有代码签名，安全软件可能拦截提示。
+- 打包：见下方「下载安装」与「构建」。
 
 界面支持简体中文、繁體中文、English、日本語、한국어、Русский、Español、Português (Brasil)、Français、Deutsch、Italiano、Polski、Türkçe，默认跟随系统，设置页可切换；工坊标签页按同一语言请求，Valve 声明的标签由 Steam 返回本地化名（见 [docs/I18N.md](docs/I18N.md)）。
 
-尚未实现：合集、前置依赖、更新记录、评论区、自定义下载目录、搜索历史、本地库搜索/排序/分组、自由标签的机翻兜底、首次启动须知的英文版等，详见 [docs/TODO.md](docs/TODO.md)。
+**尚未实现**：合集、前置依赖、更新记录、评论区、自定义下载目录、搜索历史、本地库搜索/排序/分组、自由标签的机翻兜底、首次启动须知的英文版等，详见 [docs/TODO.md](docs/TODO.md)。
 
 ### 构建
 
@@ -54,7 +93,7 @@ Workshop Manager 是一个面向 Steam Workshop 的第三方客户端，提供�
 $env:JAVA_HOME = '<JDK 25 安装目录>'
 cd android-app             # Gradle 根目录，包含 :core（共享）、:app（Android）、:desktop（桌面）
 gradle :app:assembleDebug
-gradle :core:allTests      # 单元测试（JVM，不需要设备）
+gradle :core:allTests :desktop:test   # 单元测试（JVM，不需要设备）
 gradle :app:lintDebug
 adb install -r ..\build\WorkshopManager-debug.apk
 gradle :desktop:run        # 运行桌面端
@@ -63,7 +102,7 @@ gradle :desktop:packageInstaller   # Windows 安装程序；只要免安装版�
 
 打好的 APK、安装包和免安装版文件夹（`Workshop Manager\`）统一收在仓库根目录的 `build\`。
 
-桌面端播放视频和音频用 libmpv。Windows 构建前从 [zhongfly/mpv-winbuild](https://github.com/zhongfly/mpv-winbuild/releases) 下载 `mpv-dev-lgpl-x86_64-*.7z`，把其中的 `libmpv-2.dll` 解压到 `tools\libmpv\`（或用环境变量 `LIBMPV` 指向它）；Linux 运行时需要系统安装 libmpv（如 `libmpv2`）。
+桌面端播放视频和音频用 libmpv。Windows 构建前从 [zhongfly/mpv-winbuild](https://github.com/zhongfly/mpv-winbuild/releases) 下载 `mpv-dev-lgpl-x86_64-*.7z`，把其中的 `libmpv-2.dll` 解压到 `tools\libmpv\`（或用环境变量 `LIBMPV` 指向它）。
 
 生成安装程序需要 [Inno Setup](https://jrsoftware.org/isinfo.php) 6 或更高版本：解压安装到 `tools\innosetup\`，或用环境变量 `ISCC` 指向 `ISCC.exe`。发布版只用 ProGuard 裁剪图标库（规则见 `desktop-app/packaging/proguard-rules.pro`）。
 
@@ -110,6 +149,7 @@ Gradle 需 9.9.4 或兼容版本；Android SDK 路径通过 `android-app/local.p
 | [docs/TODO.md](docs/TODO.md) | 待办清单：已完成、进行中与未开始事项 |
 | [docs/I18N.md](docs/I18N.md) | 本地化机制、支持语言、词表维护脚本、Steam 标签本地化与机翻评估 |
 | [docs/RELEASE.md](docs/RELEASE.md) | 发布检查清单：签名、产物、合规、测试门槛 |
+| [docs/releases/v1.0.0.md](docs/releases/v1.0.0.md) | 1.0.0 发布说明（与 GitHub Release 正文一致） |
 | [docs/PROJECT_DRAFT.md](docs/PROJECT_DRAFT.md) | 项目规划修订版：整合实测后的技术选型、缺陷清单、路线与风险（已按当前实现同步） |
 | [docs/steamcmd-arm64-android-plan.md](docs/steamcmd-arm64-android-plan.md) | 历史附录（已放弃）：`sonroyaalmerol/steamcmd-arm64` 仓库分析、Termux/proot 验证步骤、内嵌 rootfs 方案细节 |
 | [LICENSE](LICENSE) / [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | 项目 MIT 许可证；第三方开源组件、版本与许可证汇总 |
@@ -122,8 +162,9 @@ workshop-manager/
 ├── LICENSE                       # MIT License
 ├── THIRD_PARTY_NOTICES.md        # 第三方开源组件与许可证汇总
 ├── .gitignore
-├── .vscode\settings.json        # VS Code 工作区配置
-├── docs\
+├── .github/workflows/            # CI：构建、测试、发布
+├── .vscode/settings.json         # VS Code 工作区配置
+├── docs/
 │   ├── TODO.md
 │   ├── ARCHITECTURE.md
 │   ├── DATA_MODEL.md
@@ -133,29 +174,40 @@ workshop-manager/
 │   ├── JAVASTEAM_FEATURES.md
 │   ├── ANDROID_PROBE.md
 │   ├── PROJECT_DRAFT.md
+│   ├── I18N.md
+│   ├── RELEASE.md
+│   ├── releases/
+│   │   └── v1.0.0.md             # 1.0.0 发布说明
 │   └── steamcmd-arm64-android-plan.md
-├── android-app\                  # Gradle 根目录
-│   ├── app\                      # Android 平台实现（Keystore、前台服务、播放器、WebView）
-│   └── core\                     # Kotlin Multiplatform 共享模块（Steam 会话、下载、内容读取、界面）
-├── desktop-app\                  # 桌面平台实现（Windows；Linux 预留）
-├── third_party\                  # 本地依赖源码，已 gitignore
-│   └── JavaSteam\                # JavaSteam fork（单独仓库 https://github.com/Hfugghg/JavaSteam，分支 workshop-manager，版本 1.8.0-wm2）
-├── experiments\
-│   ├── javasteam-probe\          # JavaSteam 最小验证程序（Maven 工程；含 qr_viewer.py）+ OwnedGamesProbe
+├── android-app/                  # Gradle 根目录（:core 共享、:app Android、:desktop 桌面）
+│   ├── app/                      # Android 平台实现（Keystore、前台服务、播放器、WebView）
+│   └── core/                     # Kotlin Multiplatform 共享模块（Steam 会话、下载、内容读取、界面）
+├── desktop-app/                  # 桌面平台实现（Windows），也可作为独立 Gradle 工程导入
+├── experiments/
+│   ├── javasteam-probe/          # JavaSteam 最小验证程序（Maven 工程；含 qr_viewer.py）+ OwnedGamesProbe
 │   └── android-qr-mirror.py      # 桌面镜像手机二维码的小工具（可选，仅调试用）
-└── tools\                        # 验证用工具，不属于 App 源码（已 gitignore）
-    ├── jdk17\  jdk25\  gradle-8.14.3\  gradle-9.9.4\  android-sdk\  maven\    # 构建工具链（JDK 17 和 Gradle 8.14.3 用于构建 fork）
-    ├── downloads\                # 工具压缩包下载缓存
-    ├── steamcmd\                 # 早期候选方案验证用，已放弃
-    └── DepotDownloader\          # 早期候选方案，未运行，已放弃
+├── licenses/                     # LGPL-2.1 与 mpv 声明
+├── scripts/                      # i18n 检查/提取脚本与发布说明脚本
+├── third_party/                  # 本地依赖源码，已 gitignore
+│   └── JavaSteam/                # JavaSteam fork（单独仓库 https://github.com/Hfugghg/JavaSteam，分支 workshop-manager，版本 1.8.0-wm2）
+└── tools/                        # 验证用工具，不属于 App 源码（已 gitignore）
+    ├── jdk17/  jdk25/  gradle-8.14.3/  gradle-9.9.4/  android-sdk/  maven/    # 构建工具链（JDK 17 和 Gradle 8.14.3 用于构建 fork）
+    ├── downloads/                # 工具压缩包下载缓存
+    ├── steamcmd/                 # 早期候选方案验证用，已放弃
+    └── DepotDownloader/          # 早期候选方案，未运行，已放弃
 ```
 
-> ⚠️ **敏感文件**：`tools\`、探针的 `token\` 与 `out*/` 等本地目录已在 `.gitignore` 中，可能包含登录凭证与下载内容，切勿强制加入版本控制或分享。
+> ⚠️ **敏感文件**：`tools/`、探针的 `token/` 与 `out*/` 等本地目录已在 `.gitignore` 中，可能包含登录凭证与下载内容，切勿强制加入版本控制或分享。
 
 ## 6. 与初稿（0.1.0）的主要差异
+
+<details>
+<summary>展开查看历史规划差异</summary>
 
 1. **下载后端**：初稿把 Steamworks Adapter 列为规划项；实测与文档核对后确认 `ISteamUGC::DownloadItem()` 不能在独立客户端中使用，改为**已否决**。新增 **JavaSteam Adapter** 作为 Android / 桌面统一的下载实现；SteamCMD 适配器最终未采用（已放弃，仅留实测记录）。
 2. **ARM64 方案**：初稿列出 FEX-Emu；FEX 面向 x86_64，而官方 steamcmd 是 x86 32 位，需要 Box64 的 Box32 / box86 而非 FEX。采用 JavaSteam 后 Android 端不需要任何 x86 模拟层，`steamcmd-arm64` 路线已放弃。
 3. **匿名下载**：初稿待验证的问题已有结论——匿名可浏览，但不能下载需要所有权的 App 的工坊物品。
 4. **Remote Adapter**：保留为 P2 可选扩展；按硬性约束，Android 端必须独立完成下载，不能依赖远程服务。
 5. **数据模型**：补充远端元数据与本地安装分离、账号会话、订阅与收藏分离、下载任务状态机等细节。
+
+</details>
