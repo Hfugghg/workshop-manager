@@ -37,8 +37,9 @@ jobs:
           merge-multiple: true
       - uses: actions/download-artifact@v8
         with:
-          name: desktop-windows
+          pattern: desktop-windows-*
           path: dist/windows
+          merge-multiple: true
       - name: Collect release files
         run: |
           set -euo pipefail

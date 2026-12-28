@@ -16,6 +16,7 @@ import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
+import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
@@ -122,6 +123,10 @@ class UpdateDownloader(
                         else -> error(t("下载失败：HTTP {0}", response.code))
                     }
                 }
+            } catch (e: IOException) {
+                // Cancelling the call unblocks a socket read with an I/O error.
+                coroutineContext.ensureActive()
+                throw e
             } finally {
                 cancellation.cancel()
             }

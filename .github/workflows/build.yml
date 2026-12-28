@@ -138,7 +138,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
-          distribution: temurin
+          # Keep the packaging JVM aligned with the tested ProGuard/jpackage toolchain.
+          distribution: microsoft
           java-version: '25'
       - uses: actions/download-artifact@v8
         with:
@@ -190,20 +191,53 @@ jobs:
       - name: Tests and Windows packages
         working-directory: android-app
         run: ./gradlew --no-daemon :desktop:test :desktop:packageInstaller
+      - name: Verify packaged Windows app launches
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path -LiteralPath 'build/Workshop Manager/Workshop Manager.exe').Path
+          $profile = Join-Path $env:RUNNER_TEMP "workshop-manager-smoke-$([guid]::NewGuid())"
+          $localAppData = $env:LOCALAPPDATA
+          $env:LOCALAPPDATA = $profile
+          try {
+            Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe)
+            $deadline = [DateTime]::UtcNow.AddSeconds(45)
+            do {
+              # The native launcher can start a second process with the same executable path.
+              $window = Get-Process -Name 'Workshop Manager' -ErrorAction SilentlyContinue |
+                Where-Object { $_.Path -eq $exe -and $_.MainWindowTitle -eq 'Workshop Manager' -and $_.MainWindowHandle -ne 0 } |
+                Select-Object -First 1
+              if ($window) {
+                Write-Host "Packaged Windows app opened its main window (PID $($window.Id))."
+                break
+              }
+              Start-Sleep -Seconds 1
+            } while ([DateTime]::UtcNow -lt $deadline)
+            if (-not $window) { throw 'The packaged Windows app did not open its main window within 45 seconds.' }
+          } finally {
+            $env:LOCALAPPDATA = $localAppData
+            Get-Process -Name 'Workshop Manager' -ErrorAction SilentlyContinue |
+              Where-Object { $_.Path -eq $exe } |
+              Stop-Process -ErrorAction SilentlyContinue
+          }
       - name: Package portable build
         shell: pwsh
         run: |
           $version = (Select-String -Path android-app/gradle.properties -Pattern '^wm\.versionName=(.+)$').Matches[0].Groups[1].Value.Trim()
           $zip = "build/WorkshopManager-$version-windows-x64-portable.zip"
           if (Test-Path $zip) { Remove-Item $zip }
-          Compress-Archive -Path "build/Workshop Manager" -DestinationPath $zip
+          Compress-Archive -Path "build/Workshop Manager" -DestinationPath $zip -CompressionLevel Optimal
           $setup = "build/WorkshopManager-$version-setup.exe"
           if (-not (Test-Path $setup)) { throw "Installer not found: $setup" }
           Write-Host "Packaged $zip and $setup"
       - uses: actions/upload-artifact@v7
         with:
-          name: desktop-windows
-          path: |
-            build/WorkshopManager-*-setup.exe
-            build/WorkshopManager-*-windows-x64-portable.zip
+          name: desktop-windows-installer
+          path: build/WorkshopManager-*-setup.exe
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-windows-portable
+          path: build/WorkshopManager-*-windows-x64-portable.zip
+          compression-level: 0
           if-no-files-found: error
