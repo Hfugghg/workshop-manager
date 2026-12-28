@@ -28,7 +28,9 @@ OutputDir={#OutputDir}
 OutputBaseFilename=WorkshopManager-{#AppVersion}-setup
 
 [Languages]
-Name: "zh"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
+; ChineseSimplified is an "unofficial" Inno Setup translation; keep a copy next to this script
+; (from jrsoftware/issrc tag is-6_7_1) because the Inno Setup installer does not ship it.
+Name: "zh"; MessagesFile: "ChineseSimplified.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
