@@ -83,14 +83,14 @@ cd ..\desktop-app
 - [ ] `release` 是否开启 minify/资源裁剪（当前关闭，保持与 debug 行为一致）
 - [ ] 版本号节奏与产物命名（当前 `WorkshopManager-<version>-setup.exe`）
 - [x] GitHub Actions：`.github/workflows/ci.yml` 在 push 到 `main` 和 PR 时调用 `build.yml`（JavaSteam fork 发布到 mavenLocal → Android 测试/lint/APK + Windows 桌面测试/安装包）；推送 `v*` 标签时 `release.yml` 先跑同一套构建，再生成统一格式的中文发布说明并创建 GitHub Release
-- [ ] 在仓库 Secrets 配置 Android 签名（`ANDROID_KEYSTORE_BASE64` = `base64 keystore/upload.jks`，以及 `ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`）；未配置时 Release 只附 Windows 安装包/免安装版，并标注 APK 未签名未附上
+- [ ] 在仓库 Secrets 配置 Android 签名（`ANDROID_KEYSTORE_BASE64` = `base64 keystore/upload.jks`，以及 `ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`）。发布必须包含签名 APK，可在推送标签前手动运行 CI 并启用 `sign_android` 验证。
 - [ ] CI 尚未构建 Linux 安装包（deb/rpm），需要时再补
 - [ ] 第三方许可版本核对（每次依赖升级后重跑）
 - [ ] 第三方许可证合规检查：核对 `THIRD_PARTY_NOTICES.md` 与实际依赖、版本及许可证一致；确认 libmpv 的具体构建版本及 LGPL-2.1 适用范围；随发布包提供许可证全文、版权声明及对应源码获取方式，并确认 Android 分发方式满足 LGPL-2.1 第 6 条的适用要求。记录审核结果及所采用的合规方案。
 
 ## 7. 发布说明格式
 
-推送 `v*` 标签时，`release.yml` 用 `scripts/release-notes.mjs` 从上一个 `v*` 标签到当前标签的非合并提交自动生成中文发布说明，写入 GitHub Release 正文（应用内更新弹窗会原样拉取并渲染）。首次发布（没有更早的 `v*` 标签）统计到当前标签的全部提交。
+推送 `v*` 标签时，`release.yml` 优先使用仓库中的 `docs/releases/<标签>.md` 作为 GitHub Release 正文。首发 `v0.1.0` 使用审核过的说明，包含项目简介和下载安装指引。没有对应文件时，工作流用 `scripts/release-notes.mjs` 根据上一个 `v*` 标签到当前标签的非合并提交自动生成中文说明。应用内更新弹窗会原样拉取并渲染正文。
 
 提交标题按 Conventional Commits 前缀归类，展示时去掉 `type(scope):`，只保留描述：
 
@@ -124,4 +124,4 @@ cd ..\desktop-app
 node scripts/release-notes.mjs --tag v0.2.0 --repo Hfugghg/workshop-manager
 ```
 
-注意：现有历史提交都没有前缀，首次发布 `v0.1.0` 时它们会全部归入「其他」；从下一个版本起请按上表前缀写提交标题。
+没有前缀的提交会归入「其他」。请按上表前缀写提交标题。
