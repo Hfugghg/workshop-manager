@@ -16,4 +16,6 @@ data class Settings(
     val blockedTags: Map<Int, Set<String>> = emptyMap(),
     /** UI language tag, empty to follow the system (see AppLanguage). */
     val language: String = "",
+    /** Checks GitHub Releases in the background and prompts when a newer version exists. */
+    val autoUpdateCheck: Boolean = true,
 )

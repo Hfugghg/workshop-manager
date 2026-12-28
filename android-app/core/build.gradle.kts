@@ -81,6 +81,9 @@ kotlin {
                 // File previews.
                 implementation("dev.snipme:highlights:1.2.0")
                 implementation("org.apache.commons:commons-compress:1.28.0")
+
+                // Release notes in the update prompt.
+                implementation("org.jetbrains:markdown:0.7.18")
             }
         }
         androidMain {

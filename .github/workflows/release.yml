@@ -27,6 +27,9 @@ jobs:
       ANDROID_SIGNED: ${{ needs.build.outputs.android_signed }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Full history and tags are needed to find the previous v* tag for release notes.
+          fetch-depth: 0
       - uses: actions/download-artifact@v8
         with:
           pattern: android-release-*
@@ -60,9 +63,9 @@ jobs:
           set -euo pipefail
           tag="${GITHUB_REF_NAME}"
           version="${tag#v}"
-          body=$(gh api "repos/${GITHUB_REPOSITORY}/releases/generate-notes" -f tag_name="$tag" --jq .body)
+          node scripts/release-notes.mjs --tag "$tag" --repo "$GITHUB_REPOSITORY" --output release-notes.md
           if [ "$ANDROID_SIGNED" != "true" ]; then
-            body="${body}"$'\n\n> [!WARNING]\n> Android APK 未附上：仓库还没有配置 Android 签名密钥（`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`）。'
+            printf '\n> [!WARNING]\n> Android APK 未附上：仓库还没有配置 Android 签名密钥（`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`）。\n' >> release-notes.md
           fi
-          printf '%s\n' "$body" > release-notes.md
+          cat release-notes.md
           gh release create "$tag" release/* --title "Workshop Manager ${version}" --notes-file release-notes.md --verify-tag

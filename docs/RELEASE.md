@@ -55,7 +55,7 @@ cd android-app
 
 ```powershell
 cd android-app
-.\gradlew :core:allTests          # 当前 58 个，0 失败
+.\gradlew :core:allTests          # 当前 76 个，0 失败
 .\gradlew :app:assembleDebug      # 回归
 .\gradlew :app:lintDebug          # 当前 0 issues
 cd ..\desktop-app
@@ -82,8 +82,46 @@ cd ..\desktop-app
 - [ ] 桌面安装包是否购买代码签名证书
 - [ ] `release` 是否开启 minify/资源裁剪（当前关闭，保持与 debug 行为一致）
 - [ ] 版本号节奏与产物命名（当前 `WorkshopManager-<version>-setup.exe`）
-- [x] GitHub Actions：`.github/workflows/ci.yml` 在 push 到 `main` 和 PR 时调用 `build.yml`（JavaSteam fork 发布到 mavenLocal → Android 测试/lint/APK + Windows 桌面测试/安装包）；推送 `v*` 标签时 `release.yml` 先跑同一套构建，再创建 GitHub Release
+- [x] GitHub Actions：`.github/workflows/ci.yml` 在 push 到 `main` 和 PR 时调用 `build.yml`（JavaSteam fork 发布到 mavenLocal → Android 测试/lint/APK + Windows 桌面测试/安装包）；推送 `v*` 标签时 `release.yml` 先跑同一套构建，再生成统一格式的中文发布说明并创建 GitHub Release
 - [ ] 在仓库 Secrets 配置 Android 签名（`ANDROID_KEYSTORE_BASE64` = `base64 keystore/upload.jks`，以及 `ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`）；未配置时 Release 只附 Windows 安装包/免安装版，并标注 APK 未签名未附上
 - [ ] CI 尚未构建 Linux 安装包（deb/rpm），需要时再补
 - [ ] 第三方许可版本核对（每次依赖升级后重跑）
 - [ ] 第三方许可证合规检查：核对 `THIRD_PARTY_NOTICES.md` 与实际依赖、版本及许可证一致；确认 libmpv 的具体构建版本及 LGPL-2.1 适用范围；随发布包提供许可证全文、版权声明及对应源码获取方式，并确认 Android 分发方式满足 LGPL-2.1 第 6 条的适用要求。记录审核结果及所采用的合规方案。
+
+## 7. 发布说明格式
+
+推送 `v*` 标签时，`release.yml` 用 `scripts/release-notes.mjs` 从上一个 `v*` 标签到当前标签的非合并提交自动生成中文发布说明，写入 GitHub Release 正文（应用内更新弹窗会原样拉取并渲染）。首次发布（没有更早的 `v*` 标签）统计到当前标签的全部提交。
+
+提交标题按 Conventional Commits 前缀归类，展示时去掉 `type(scope):`，只保留描述：
+
+| 提交标题 | 分区 | 示例 |
+| --- | --- | --- |
+| `feat:` / `feat(scope):` | 新功能 | `feat(update): 应用内多线程下载更新` |
+| `fix:` / `fix(scope):` | 问题修复 | `fix(android): 修复未知来源权限跳转` |
+| `perf:` / `perf(scope):` | 性能优化 | `perf(download): 提高并行分块速度` |
+| 任意类型加 `!`，如 `feat!:` | 破坏性变更 | `feat!: 移除旧版设置存储` |
+| 其他前缀或无前缀 | 其他 | `docs: 补充发布说明` |
+
+- `feature`、`bugfix`、`hotfix` 分别等同于 `feat`、`fix`、`fix`；中文全角冒号也可以识别。
+- 空分区不会输出；文末固定附 `**完整变更**` 链接（已有上一标签时为 compare 链接，首次发布时为该标签的提交列表）。
+- 输出示例：
+
+  ```markdown
+  ## 新功能
+
+  - 应用内多线程下载更新
+
+  ## 问题修复
+
+  - 修复未知来源权限跳转
+
+  **完整变更**：[v0.1.0...v0.2.0](https://github.com/Hfugghg/workshop-manager/compare/v0.1.0...v0.2.0)
+  ```
+
+本地预览（标签需已存在）：
+
+```powershell
+node scripts/release-notes.mjs --tag v0.2.0 --repo Hfugghg/workshop-manager
+```
+
+注意：现有历史提交都没有前缀，首次发布 `v0.1.0` 时它们会全部归入「其他」；从下一个版本起请按上表前缀写提交标题。

@@ -26,9 +26,17 @@ class SettingsStore(private val prefs: Preferences, defaultThreads: Int = 8) {
                 if (tag.isEmpty()) null else appId to tag
             }.groupBy({ it.first }, { it.second }).mapValues { it.value.toSet() },
             language = prefs.getString("language").orEmpty(),
+            autoUpdateCheck = prefs.getBoolean("autoUpdateCheck", true),
         )
     )
     val settings = _settings.asStateFlow()
+
+    /** The last release the user declined; it is not offered again on every check. */
+    var ignoredUpdateVersion: String
+        get() = prefs.getString("ignoredUpdateVersion").orEmpty()
+        set(value) {
+            prefs.put(mapOf("ignoredUpdateVersion" to value))
+        }
 
     fun update(change: (Settings) -> Settings) {
         val new = change(_settings.value)
@@ -47,6 +55,7 @@ class SettingsStore(private val prefs: Preferences, defaultThreads: Int = 8) {
                 "blockedTags" to
                     new.blockedTags.flatMap { (appId, tags) -> tags.map { "$appId:$it" } }.toSet(),
                 "language" to new.language,
+                "autoUpdateCheck" to new.autoUpdateCheck,
             )
         )
     }

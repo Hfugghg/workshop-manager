@@ -41,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.workshopmanager.i18n.t
@@ -66,6 +67,7 @@ import app.workshopmanager.ui.me.SteamSettingsScreen
 import app.workshopmanager.ui.notice.NoticeScreen
 import app.workshopmanager.ui.settings.SettingsScreen
 import app.workshopmanager.ui.subscriptions.SubscriptionsScreen
+import app.workshopmanager.ui.update.UpdateDialog
 import app.workshopmanager.workshop.WorkshopItem
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
@@ -85,6 +87,9 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
         }
     }
     val codeRequest by store.session.guard.request.collectAsStateWithLifecycle()
+    val update by store.updates.update.collectAsStateWithLifecycle()
+    val updateDownload by store.updates.download.collectAsStateWithLifecycle()
+    val uriHandler = LocalUriHandler.current
     val snackbar = remember { SnackbarHostState() }
     val haze = remember { HazeState() }
     val barScroll = remember { BarScroll() }
@@ -283,6 +288,27 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
         }
     }
     codeRequest?.let { CodeDialog(it, store.session.guard::answer) }
+    update?.let { found ->
+        UpdateDialog(
+            update = found,
+            currentVersion = store.appVersion,
+            download = updateDownload,
+            onDismiss = store.updates::dismiss,
+            onDownload = {
+                if (found.assetUrl != null) {
+                    store.updates.startDownload()
+                } else {
+                    // No package for this platform: open the release page in the browser.
+                    runCatching { uriHandler.openUri(found.downloadUrl) }
+                        .onSuccess { store.updates.dismiss() }
+                        .onFailure { store.message(t("无法打开下载链接：{0}", it.message ?: it.javaClass.simpleName)) }
+                }
+            },
+            onCancelDownload = store.updates::cancelDownload,
+            onRetry = store.updates::retryDownload,
+            onInstall = store.updates::installReady,
+        )
+    }
 }
 
 /** Keeps a screen from stretching across the whole of a wide window. */

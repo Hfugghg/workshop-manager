@@ -505,5 +505,16 @@
   "与 Steam 断开（非用户主动）": "Disconnesso da Steam (non richiesto dall'utente)",
   "与 Steam 断开（用户主动）": "Disconnesso da Steam (richiesto dall'utente)",
   "重试获取许可证…": "Nuovo tentativo di ottenere le licenze…",
-  "JavaSteam 不支持缺少文件类型的工坊物品，这些物品可能被跳过": "Questa versione di JavaSteam non supporta gli oggetti del workshop senza tipo di file; potrebbero essere saltati"
+  "JavaSteam 不支持缺少文件类型的工坊物品，这些物品可能被跳过": "Questa versione di JavaSteam non supporta gli oggetti del workshop senza tipo di file; potrebbero essere saltati",
+  "软件更新": "Aggiornamenti dell'app",
+  "自动检查更新": "Cerca aggiornamenti automaticamente",
+  "后台检查 GitHub 上的新版本，发现时提示": "Controlla in background le nuove versioni su GitHub e avvisa quando disponibili",
+  "发现新版本 {0}": "Nuova versione {0} disponibile",
+  "当前版本 {0}": "Versione attuale {0}",
+  "前往下载": "Scarica",
+  "暂不更新": "Non ora",
+  "无法打开下载链接：{0}": "Impossibile aprire il link di download: {0}",
+  "取消下载": "Annulla download",
+  "安装": "Installa",
+  "更新已下载，请允许本应用安装未知应用后返回，再点击安装。": "L'aggiornamento è stato scaricato. Consenti a questa app di installare app sconosciute, poi torna e tocca Installa."
 }

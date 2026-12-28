@@ -4,14 +4,19 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Environment
+import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
+import androidx.core.content.FileProvider
 import androidx.core.content.edit
+import androidx.core.net.toUri
 import app.workshopmanager.download.DownloadFolders
 import app.workshopmanager.i18n.t
 import app.workshopmanager.download.DownloadService
 import app.workshopmanager.download.NetworkMonitor
 import app.workshopmanager.steam.TokenVault
+import app.workshopmanager.update.UpdateInstallResult
+import app.workshopmanager.update.UpdateTarget
 import java.io.File
 
 class AndroidPlatform(context: Context) : AppPlatform {
@@ -19,6 +24,10 @@ class AndroidPlatform(context: Context) : AppPlatform {
 
     override val dataDir: File = this.context.filesDir
     override val cacheDir: File = this.context.cacheDir
+    override val appVersion: String = runCatching {
+        this.context.packageManager.getPackageInfo(this.context.packageName, 0).versionName
+    }.getOrNull().orEmpty().ifBlank { "0.0.0" }
+    override val updateTarget = UpdateTarget.ANDROID
 
     /**
      * Download/WorkshopManager/ on Android 11+, which lets an app write its own files there without any
@@ -47,6 +56,26 @@ class AndroidPlatform(context: Context) : AppPlatform {
                 // Foreground start refusals are otherwise invisible; downloads still run in-app.
                 Toast.makeText(context, t("后台下载受限，请保持应用在前台"), Toast.LENGTH_LONG).show()
             }
+    }
+
+    override fun installUpdate(file: File): UpdateInstallResult {
+        if (!context.packageManager.canRequestPackageInstalls()) {
+            runCatching {
+                context.startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        "package:${context.packageName}".toUri(),
+                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+            return UpdateInstallResult.NeedsPermission
+        }
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+        val intent = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
+        return UpdateInstallResult.Started
     }
 }
 

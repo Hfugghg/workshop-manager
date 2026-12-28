@@ -2,6 +2,8 @@ package app.workshopmanager.platform
 
 import app.workshopmanager.download.DownloadFolders
 import app.workshopmanager.download.NetworkState
+import app.workshopmanager.update.UpdateInstallResult
+import app.workshopmanager.update.UpdateTarget
 import kotlinx.coroutines.flow.StateFlow
 import java.io.File
 
@@ -12,6 +14,12 @@ interface AppPlatform {
 
     /** Storage whose content may be thrown away at any time. */
     val cacheDir: File
+
+    /** The version of this build, compared against release tags such as `v0.2.0`. */
+    val appVersion: String
+
+    /** Which published release asset suits this system. */
+    val updateTarget: UpdateTarget
 
     val downloadFolders: DownloadFolders
     val secrets: SecretStore
@@ -27,6 +35,9 @@ interface AppPlatform {
 
     /** Called when there is queued work, for systems that would otherwise suspend the app. */
     fun keepDownloadsAlive()
+
+    /** Hands a downloaded update package to the system installer. */
+    fun installUpdate(file: File): UpdateInstallResult
 
     /** Bytes free where downloads go, or null when the system cannot tell. */
     fun freeSpace(): Long? = downloadFolders.freeSpace()

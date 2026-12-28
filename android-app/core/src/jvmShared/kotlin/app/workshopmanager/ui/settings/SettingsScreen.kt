@@ -135,6 +135,14 @@ fun SettingsScreen(store: AppStore, onBack: () -> Unit) {
                     singleLine = true,
                 )
             }
+            SectionTitle(t("软件更新"))
+            SettingsGroup {
+                SwitchRow(
+                    t("自动检查更新"),
+                    t("后台检查 GitHub 上的新版本，发现时提示"),
+                    settings.autoUpdateCheck,
+                ) { on -> store.updateSettings { it.copy(autoUpdateCheck = on) } }
+            }
         }
     }
 }

@@ -7,6 +7,9 @@ import app.workshopmanager.platform.AppPlatform
 import app.workshopmanager.steam.OwnedGame
 import app.workshopmanager.steam.SteamSession
 import app.workshopmanager.steam.messageText
+import app.workshopmanager.update.UpdateChecker
+import app.workshopmanager.update.UpdateController
+import app.workshopmanager.update.UpdateDownloader
 import app.workshopmanager.workshop.GameSearch
 import app.workshopmanager.workshop.TagCatalog
 import app.workshopmanager.workshop.WorkshopApi
@@ -51,6 +54,26 @@ class AppStore(platform: AppPlatform) {
         votes = api::votes,
     )
     val settings = preferences.settings
+    val appVersion: String = platform.appVersion
+    private val updateDownloader = UpdateDownloader(
+        client = { session.httpClient },
+        cacheDir = platform.cacheDir,
+        userAgent = "WorkshopManager/${platform.appVersion}",
+    )
+    val updates = UpdateController(
+        scope = scope,
+        settings = preferences.settings,
+        check = UpdateChecker(
+            client = { session.httpClient },
+            currentVersion = platform.appVersion,
+            target = platform.updateTarget,
+        )::check,
+        ignoredVersion = { preferences.ignoredUpdateVersion },
+        ignoreVersion = { preferences.ignoredUpdateVersion = it },
+        downloadFile = updateDownloader::download,
+        install = platform::installUpdate,
+        threads = { preferences.settings.value.downloadThreads },
+    )
     val gameSearch = GameSearch(session, api)
 
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
@@ -67,6 +90,7 @@ class AppStore(platform: AppPlatform) {
         val proxy = settings.value.proxy
         session.setProxy(proxy)
         if (session.hasSavedToken()) session.login(proxy)
+        updates.start()
         scope.launch {
             session.state.map { it.online }.distinctUntilChanged().collect { online ->
                 if (online && !discover.feed.value.loaded) discover.refresh()

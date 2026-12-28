@@ -505,5 +505,16 @@
   "与 Steam 断开（非用户主动）": "Steam bağlantısı kesildi (kullanıcı isteğiyle değil)",
   "与 Steam 断开（用户主动）": "Steam bağlantısı kesildi (kullanıcı isteğiyle)",
   "重试获取许可证…": "Lisanslar yeniden alınıyor…",
-  "JavaSteam 不支持缺少文件类型的工坊物品，这些物品可能被跳过": "Bu JavaSteam sürümü dosya türü olmayan atölye öğelerini desteklemez; bu öğeler atlanabilir"
+  "JavaSteam 不支持缺少文件类型的工坊物品，这些物品可能被跳过": "Bu JavaSteam sürümü dosya türü olmayan atölye öğelerini desteklemez; bu öğeler atlanabilir",
+  "软件更新": "Uygulama güncellemeleri",
+  "自动检查更新": "Güncellemeleri otomatik olarak denetle",
+  "后台检查 GitHub 上的新版本，发现时提示": "Arka planda GitHub'daki yeni sürümleri denetle ve bulunca bildir",
+  "发现新版本 {0}": "Yeni sürüm {0} mevcut",
+  "当前版本 {0}": "Geçerli sürüm {0}",
+  "前往下载": "İndir",
+  "暂不更新": "Şimdi değil",
+  "无法打开下载链接：{0}": "İndirme bağlantısı açılamadı: {0}",
+  "取消下载": "İndirmeyi iptal et",
+  "安装": "Yükle",
+  "更新已下载，请允许本应用安装未知应用后返回，再点击安装。": "Güncelleme indirildi. Bu uygulamanın bilinmeyen uygulamaları yüklemesine izin verin, ardından geri dönüp Yükle'ye dokunun."
 }

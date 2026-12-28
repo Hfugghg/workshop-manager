@@ -1,6 +1,6 @@
 # 第三方开源组件与许可证汇总（THIRD_PARTY_NOTICES）
 
-- 更新日期：2026-12-26
+- 更新日期：2026-12-28
 - 本项目自身采用 [MIT License](LICENSE)。
 - 本文件汇总仓库中用到的第三方开源组件及其许可证，按用途分为：Android 应用运行时依赖、仅测试依赖、构建/验证工具与脚本。具体版本以 `android-app/core/build.gradle.kts`、`android-app/app/build.gradle.kts`、`desktop-app/build.gradle.kts`、`experiments/javasteam-probe/pom.xml` 和实际构建解析结果为准；各组件 jar/aar 内自带的 `LICENSE` / `NOTICE` 文件同时保留。
 - 本项目是非官方客户端，与 Valve Corporation、Steam 平台及任何游戏开发商、发行商无隶属、合作、授权或认可关系。
@@ -29,6 +29,7 @@
 | [Telephoto](https://github.com/saket/telephoto) | 0.19.0 | Apache-2.0 | 图片缩放预览 |
 | [Media3](https://github.com/androidx/media) | 1.11.2 | Apache-2.0 | 音频/视频播放 |
 | [Highlights](https://github.com/SnipMeDev/Highlights) | 1.2.0 | Apache-2.0 | 代码语法高亮 |
+| [JetBrains Markdown](https://github.com/JetBrains/markdown) `org.jetbrains:markdown` | 0.7.18 | Apache-2.0 | 解析更新提示中的 Markdown 发布说明 |
 | [Accompanist DrawablePainter](https://github.com/google/accompanist) | 0.37.3 | Apache-2.0 | 由 Coil 等传递引入 |
 | [Guava](https://github.com/google/guava) / failureaccess / listenablefuture | 33.3.1-android / 1.0.2 / 9999.0-empty | Apache-2.0 | 由 Media3 等传递引入 |
 | [SLF4J](https://www.slf4j.org/) | 2.0.17 | MIT | 日志门面（Ktor 等） |

@@ -12,6 +12,23 @@ plugins {
 group = "app.workshopmanager"
 version = providers.gradleProperty("wm.versionName").getOrElse("0.1.0")
 
+// The running app compares its own version against GitHub release tags, so the version travels in
+// a small resource. Gradle properties are not available inside the packaged distribution.
+val generatedVersionDir = layout.buildDirectory.dir("generated/version-resources")
+val writeVersionResource = tasks.register("writeVersionResource") {
+    val dir = generatedVersionDir
+    val value = project.version.toString()
+    inputs.property("version", value)
+    outputs.dir(dir)
+    doLast {
+        val file = dir.get().asFile.resolve("wm-version.txt")
+        file.parentFile.mkdirs()
+        file.writeText(value)
+    }
+}
+sourceSets["main"].resources.srcDir(generatedVersionDir)
+tasks.named("processResources") { dependsOn(writeVersionResource) }
+
 dependencies {
     implementation(project(":core"))
     implementation(compose.desktop.currentOs)
