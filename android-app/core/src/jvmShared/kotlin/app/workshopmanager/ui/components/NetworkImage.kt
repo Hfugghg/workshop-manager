@@ -17,11 +17,17 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 
 /**
- * A cropped remote image with a text fallback underneath for missing artwork.
+ * A remote image with a text fallback underneath for missing artwork.
  * [placeholder] names an already loaded image to show meanwhile.
  */
 @Composable
-fun NetworkImage(url: String, modifier: Modifier = Modifier, fallback: String = "", placeholder: String? = null) {
+fun NetworkImage(
+    url: String,
+    modifier: Modifier = Modifier,
+    fallback: String = "",
+    placeholder: String? = null,
+    contentScale: ContentScale = ContentScale.Crop,
+) {
     val context = LocalPlatformContext.current
     Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh), Alignment.Center) {
         if (fallback.isNotEmpty()) {
@@ -41,7 +47,7 @@ fun NetworkImage(url: String, modifier: Modifier = Modifier, fallback: String = 
                     ImageRequest.Builder(context).data(url).placeholderMemoryCacheKey(placeholder).build()
                 }
             }
-            AsyncImage(model, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+            AsyncImage(model, null, Modifier.matchParentSize(), contentScale = contentScale)
         }
     }
 }

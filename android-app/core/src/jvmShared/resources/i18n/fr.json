@@ -1,4 +1,6 @@
 {
+  "已显示 {0} 个游戏与应用，正在读取其余内容…": "{0} jeux et applications affichés. Chargement des autres…",
+  "正在获取 Steam 许可证…": "Récupération des licences Steam…",
   "! 下载失败": "! Échec du téléchargement",
   ", ": ", ",
   "{0} {1}": "{0} {1}",
@@ -516,5 +518,12 @@
   "无法打开下载链接：{0}": "Impossible d'ouvrir le lien de téléchargement : {0}",
   "取消下载": "Annuler le téléchargement",
   "安装": "Installer",
-  "更新已下载，请允许本应用安装未知应用后返回，再点击安装。": "La mise à jour a été téléchargée. Autorisez cette application à installer des applications inconnues, puis revenez et appuyez sur Installer."
+  "更新已下载，请允许本应用安装未知应用后返回，再点击安装。": "La mise à jour a été téléchargée. Autorisez cette application à installer des applications inconnues, puis revenez et appuyez sur Installer.",
+  "有本地内容": "Avec du contenu local",
+  "{0} 项已下载": "Téléchargements : {0}",
+  "本地文件 {0}": "Fichiers locaux ({0})",
+  "搜索本地文件": "Rechercher dans les fichiers locaux",
+  "全部游戏": "Tous les jeux",
+  "没有符合条件的本地文件": "Aucun fichier local correspondant",
+  "没有符合条件的已下载游戏": "Aucun jeu avec des téléchargements correspondant"
 }

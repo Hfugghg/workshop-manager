@@ -1,4 +1,6 @@
 {
+  "已显示 {0} 个游戏与应用，正在读取其余内容…": "Exibindo {0} jogos e aplicativos. Carregando os demais…",
+  "正在获取 Steam 许可证…": "Obtendo licenças do Steam…",
   "! 下载失败": "! Falha no download",
   ", ": ", ",
   "{0} {1}": "{0} {1}",
@@ -516,5 +518,12 @@
   "无法打开下载链接：{0}": "Não foi possível abrir o link de download: {0}",
   "取消下载": "Cancelar download",
   "安装": "Instalar",
-  "更新已下载，请允许本应用安装未知应用后返回，再点击安装。": "A atualização foi baixada. Permita que este aplicativo instale aplicativos desconhecidos, volte e toque em Instalar."
+  "更新已下载，请允许本应用安装未知应用后返回，再点击安装。": "A atualização foi baixada. Permita que este aplicativo instale aplicativos desconhecidos, volte e toque em Instalar.",
+  "有本地内容": "Com conteúdo local",
+  "{0} 项已下载": "Downloads: {0}",
+  "本地文件 {0}": "Arquivos locais ({0})",
+  "搜索本地文件": "Buscar arquivos locais",
+  "全部游戏": "Todos os jogos",
+  "没有符合条件的本地文件": "Nenhum arquivo local correspondente",
+  "没有符合条件的已下载游戏": "Nenhum jogo com downloads correspondente"
 }

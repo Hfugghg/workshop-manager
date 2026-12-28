@@ -76,6 +76,7 @@ import dev.chrisbanes.haze.hazeSource
 @Composable
 fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
     var tab by rememberSaveable { mutableStateOf(Tab.Discover) }
+    var requestedDownloadGame by rememberSaveable { mutableStateOf<Int?>(null) }
     val stack = remember { mutableStateListOf<Overlay>() }
     val tasks by store.downloads.tasks.collectAsStateWithLifecycle()
     val link by store.pendingLink.collectAsStateWithLifecycle()
@@ -153,7 +154,10 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
                 onQuickDownload = quickDownload,
                 onPickGame = { tab = Tab.Games },
             )
-            Tab.Games -> GamesScreen(store) {
+            Tab.Games -> GamesScreen(store, onOpenDownloads = { appId ->
+                requestedDownloadGame = appId
+                tab = Tab.Downloads
+            }) {
                 store.selectGame(it)
                 tab = Tab.Discover
             }
@@ -171,7 +175,11 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
                     onSelecting = { selecting = it },
                 )
             }
-            Tab.Downloads -> DownloadsScreen(store, open, browse)
+            Tab.Downloads -> DownloadsScreen(
+                store, open, browse,
+                requestedGameId = requestedDownloadGame,
+                onRequestedGameHandled = { requestedDownloadGame = null },
+            )
             Tab.Me -> MeScreen(
                 store,
                 onSettings = { push(Overlay.Settings) },

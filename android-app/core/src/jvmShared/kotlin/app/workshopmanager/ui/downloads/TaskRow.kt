@@ -2,6 +2,7 @@ package app.workshopmanager.ui.downloads
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,15 +16,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.SystemUpdateAlt
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -59,16 +63,21 @@ internal fun TaskRow(
     modifier: Modifier = Modifier,
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
+    var showFileActions by remember { mutableStateOf(false) }
     val progress by animateFloatAsState(task.progress, label = "task")
     val active = task.active
     val paused = task.status == DownloadStatus.Paused
+    val downloaded = task.status == DownloadStatus.Done
 
     Row(
-        modifier.fillMaxWidth().bounceClick(onClick = onOpen).clip(RoundedCornerShape(22.dp))
+        modifier.fillMaxWidth().bounceClick(onClick = onOpen).clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.surfaceContainer).padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        NetworkImage(thumbnailUrl(task.previewUrl, THUMB_ROW), Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)))
+        NetworkImage(
+            thumbnailUrl(task.previewUrl, THUMB_ROW),
+            Modifier.size(if (downloaded) 52.dp else 64.dp).clip(RoundedCornerShape(10.dp)),
+        )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(task.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -88,14 +97,36 @@ internal fun TaskRow(
                 LinearProgressIndicator({ progress }, Modifier.fillMaxWidth())
             }
         }
-        if (active) {
+        if (downloaded) {
+            if (hasUpdate) {
+                OutlinedButton(onUpdate) { Text(t("更新"), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            }
+            Box {
+                IconButton({ showFileActions = true }) { Icon(Icons.Rounded.MoreVert, t("更多")) }
+                DropdownMenu(showFileActions, { showFileActions = false }) {
+                    DropdownMenuItem(
+                        text = { Text(t("浏览文件")) },
+                        leadingIcon = { Icon(Icons.Rounded.FolderOpen, null) },
+                        onClick = {
+                            showFileActions = false
+                            onBrowse()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(t("删除")) },
+                        leadingIcon = { Icon(Icons.Rounded.Delete, null) },
+                        onClick = {
+                            showFileActions = false
+                            confirmDelete = true
+                        },
+                    )
+                }
+            }
+        } else if (active) {
             IconButton(onPause) { Icon(Icons.Rounded.Pause, t("暂停")) }
             IconButton(onCancel) { Icon(Icons.Rounded.Close, t("取消")) }
         } else {
-            if (hasUpdate) IconButton(onUpdate) { Icon(Icons.Rounded.SystemUpdateAlt, t("更新")) }
-            if (task.status == DownloadStatus.Done) {
-                IconButton(onBrowse) { Icon(Icons.Rounded.FolderOpen, t("浏览文件")) }
-            } else if (paused) {
+            if (paused) {
                 IconButton(onRetry) { Icon(Icons.Rounded.PlayArrow, t("继续")) }
             } else {
                 IconButton(onRetry) { Icon(Icons.Rounded.Refresh, t("重试")) }

@@ -323,6 +323,14 @@ class SteamSession(platform: AppPlatform) {
         loggedOn = true
         country = cb.ipCountryCode
         logonAttempts = 0
+        val account = activeAccount
+        if (account != null && licenses == null) {
+            library.updateLicenseStatus(account, LibraryLoadStatus.Loading(t("正在获取 Steam 许可证…")))
+            val attempt = connectAttempt.get()
+            postDelayed(LICENSE_TIMEOUT_MS) {
+                if (gen == generation && attempt == connectAttempt.get() && licenses == null) library.finishLicenseWait(account)
+            }
+        }
         _state.update {
             it.withMessage("已连接").copy(
                 online = true,
@@ -398,10 +406,16 @@ class SteamSession(platform: AppPlatform) {
                 val waitMs = LICENSE_RETRY_DELAYS_MS[licenseAttempts]
                 licenseAttempts++
                 setMessage("许可证尚未就绪")
+                activeAccount?.let { account ->
+                    library.updateLicenseStatus(account, LibraryLoadStatus.Loading(t("许可证尚未就绪")))
+                }
                 log.add(t("许可证获取失败，{0} 秒后重试", waitMs / 1000))
                 scheduleLicenseRetry(gen, waitMs)
             } else {
                 setMessage("获取许可证失败，请重新登录后重试")
+                activeAccount?.let { account ->
+                    library.updateLicenseStatus(account, LibraryLoadStatus.Failed(t("获取许可证失败，请重新登录后重试")))
+                }
             }
             return
         }
@@ -468,6 +482,7 @@ class SteamSession(platform: AppPlatform) {
     private companion object {
         const val MAX_LOGON_ATTEMPTS = 5
         const val CONNECT_TIMEOUT_MS = 12_000L
+        const val LICENSE_TIMEOUT_MS = 30_000L
         val REJECTED_TOKEN = setOf(
             EResult.InvalidPassword, EResult.AccessDenied, EResult.Expired,
             EResult.InvalidLoginAuthCode, EResult.Revoked,
