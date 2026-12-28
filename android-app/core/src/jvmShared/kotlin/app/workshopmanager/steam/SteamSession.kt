@@ -1,10 +1,12 @@
 package app.workshopmanager.steam
 
+import app.workshopmanager.i18n.t
 import app.workshopmanager.platform.AppPlatform
 import `in`.dragonbra.javasteam.enums.EResult
 import `in`.dragonbra.javasteam.networking.steam3.ProtocolTypes
 import `in`.dragonbra.javasteam.rpc.service.Player
 import `in`.dragonbra.javasteam.rpc.service.PublishedFile
+import `in`.dragonbra.javasteam.steam.authentication.AuthenticationException
 import `in`.dragonbra.javasteam.steam.handlers.steamapps.License
 import `in`.dragonbra.javasteam.steam.handlers.steamapps.SteamApps
 import `in`.dragonbra.javasteam.steam.handlers.steamapps.callback.LicenseListCallback
@@ -57,7 +59,7 @@ class SteamSession(platform: AppPlatform) {
         private set
     @Volatile var publishedFile: PublishedFile? = null
         private set
-    @Volatile var httpClient: OkHttpClient = HttpClients.create("")
+    @Volatile var httpClient: OkHttpClient = createHttpClient("")
         private set
     /** Where Steam saw the last logon come from, as a two-letter code. */
     @Volatile var country: String? = null
@@ -69,6 +71,7 @@ class SteamSession(platform: AppPlatform) {
     @Volatile private var activeAccount: String? = null
     @Volatile private var activeToken: String? = null
     @Volatile private var logonAttempts = 0
+    @Volatile private var licenseAttempts = 0
     @Volatile private var pendingCredentials: Pair<String, String>? = null
     private var loginStarted = false
     private var worker = newWorker()
@@ -76,8 +79,12 @@ class SteamSession(platform: AppPlatform) {
     fun hasSavedToken(): Boolean = secrets.load() != null
 
     fun setProxy(spec: String) {
-        httpClient = HttpClients.create(spec)
+        httpClient = createHttpClient(spec)
     }
+
+    /** A syntactically broken proxy must not stop the app; say so once and connect directly. */
+    private fun createHttpClient(spec: String) =
+        HttpClients.create(spec) { log.add(t("代理格式无效，已直连")) }
 
     /** Logs in with the cached token if there is one, otherwise with a QR code. */
     fun login(proxySpec: String) = start(proxySpec, null)
@@ -107,7 +114,7 @@ class SteamSession(platform: AppPlatform) {
         stop()
         val gen = generation
         pendingCredentials = credentials
-        val http = HttpClients.create(proxySpec)
+        val http = createHttpClient(proxySpec)
         httpClient = http
         val sc = SteamClient(
             SteamConfiguration.create { b ->
@@ -123,7 +130,7 @@ class SteamSession(platform: AppPlatform) {
         callbacks.subscribe<DisconnectedCallback> { cb -> onDisconnected(gen, cb) }
         callbacks.subscribe<LoggedOnCallback> { cb -> onLoggedOn(gen, cb) }
         callbacks.subscribe<LoggedOffCallback> { cb -> onLoggedOff(gen, cb) }
-        callbacks.subscribe<LicenseListCallback> { cb -> onLicenseList(cb) }
+        callbacks.subscribe<LicenseListCallback> { cb -> onLicenseList(gen, cb) }
         callbacks.subscribe<AccountInfoCallback> { cb -> _state.update { it.copy(persona = cb.personaName) } }
 
         Thread({
@@ -137,7 +144,13 @@ class SteamSession(platform: AppPlatform) {
         }, "steam-callbacks").apply { isDaemon = true; start() }
 
         _state.value = SessionState(active = true, message = "正在连接 Steam…")
-        log.add("连接 Steam CM，代理：${proxySpec.ifBlank { "跟随系统" }}")
+        // The proxy may carry credentials; keep the host but never the user info.
+        val shownProxy = when {
+            proxySpec.isBlank() -> "跟随系统"
+            '@' in proxySpec -> "***@" + proxySpec.substringAfter('@')
+            else -> proxySpec
+        }
+        log.add("连接 Steam CM，代理：$shownProxy")
         connectWithWatchdog(gen)
     }
 
@@ -207,6 +220,7 @@ class SteamSession(platform: AppPlatform) {
         activeAccount = null
         activeToken = null
         logonAttempts = 0
+        licenseAttempts = 0
         pendingCredentials = null
         loginStarted = false
         worker.shutdownNow()
@@ -256,24 +270,33 @@ class SteamSession(platform: AppPlatform) {
                     client = sc,
                     deviceName = deviceName,
                     onQr = { url ->
-                        if (gen == generation) _state.update { it.copy(qrUrl = url, message = "用 Steam 手机 App 扫码") }
+                        if (gen == generation) _state.update { it.withMessage("用 Steam 手机 App 扫码").copy(qrUrl = url) }
                     },
                     onLog = log::add,
                     isActive = isActive,
                 ).authenticate()
             }
             if (gen != generation) return
-            secrets.save(result.accountName, result.refreshToken)
+            // Failing to remember the login is not a login failure; keep the session and say so in the log.
+            val persisted = runCatching { secrets.save(result.accountName, result.refreshToken) }
+            if (persisted.getOrDefault(false) != true) {
+                val cause = persisted.exceptionOrNull()?.let { rootMessage(it) }
+                log.add(t("登录状态未能保存，下次启动可能需要重新登录") + (cause?.let { " ($it)" } ?: ""))
+            }
             logOn(result.accountName, result.refreshToken)
-        } catch (t: Throwable) {
-            if (gen == generation) fail("登录失败：${rootMessage(t)}")
+        } catch (e: Throwable) {
+            if (gen == generation) {
+                // AuthenticationException carries the Steam result; show it instead of its exception text.
+                val detail = authFailure(e)?.result?.sourceText() ?: rootMessage(e)
+                fail("登录失败：{0}", detail)
+            }
         }
     }
 
     private fun logOn(account: String, token: String) {
         activeAccount = account
         activeToken = token
-        _state.update { it.copy(account = account, qrUrl = null, message = "正在登录…") }
+        _state.update { it.withMessage("正在登录…").copy(account = account, qrUrl = null) }
         steamUser?.logOn(
             LogOnDetails(username = account, accessToken = token, loginID = loginId, shouldRememberPassword = true)
         )
@@ -293,16 +316,16 @@ class SteamSession(platform: AppPlatform) {
             }
             // Only forget the token when Steam says it is no good.
             if (cb.result in REJECTED_TOKEN) secrets.clear()
-            fail("登录失败：${cb.result}")
+            // The status line stores source keys, so keep the untranslated form as its argument.
+            fail("登录失败：{0}", cb.result.sourceText())
             return
         }
         loggedOn = true
         country = cb.ipCountryCode
         logonAttempts = 0
         _state.update {
-            it.copy(
+            it.withMessage("已连接").copy(
                 online = true,
-                message = "已连接",
                 qrUrl = null,
                 steamId = cb.clientSteamID?.convertToUInt64() ?: 0L,
             )
@@ -345,49 +368,112 @@ class SteamSession(platform: AppPlatform) {
             }
             return
         }
-        _state.update { it.copy(online = false, message = "已从 Steam 登出") }
+        if (cb.result == EResult.OK) {
+            _state.update { it.withMessage("已从 Steam 登出").copy(online = false) }
+        } else {
+            // A non-OK logout (expired session, revoked token) needs its reason on screen, not only in the log.
+            _state.update { it.withMessage("已从 Steam 登出：{0}", cb.result.sourceText()).copy(online = false) }
+        }
     }
 
     private fun onDisconnected(gen: Int, cb: DisconnectedCallback) {
-        if (gen != generation || cb.isUserInitiated) return
-        log.add("与 Steam 断开")
+        if (gen != generation) return
+        // The callback carries no result code, only whether this client asked for the disconnect.
+        if (cb.isUserInitiated) {
+            log.add(t("与 Steam 断开（用户主动）"))
+            return
+        }
+        log.add(t("与 Steam 断开（非用户主动）"))
         loggedOn = false
-        _state.update { if (it.active) it.copy(online = false, message = "连接断开，正在重连…") else it }
+        _state.update { if (it.active) it.withMessage("连接断开，正在重连…").copy(online = false) else it }
         retryLater(gen, 2000)
     }
 
-    private fun onLicenseList(cb: LicenseListCallback) {
+    private fun onLicenseList(gen: Int, cb: LicenseListCallback) {
+        if (gen != generation) return
         if (cb.result != EResult.OK) {
             log.add("获取许可证失败：${cb.result}")
+            // Downloads need the license list; without a word here the queue waits forever.
+            if (cb.result in LICENSE_RETRYABLE && licenseAttempts < LICENSE_RETRY_DELAYS_MS.size) {
+                val waitMs = LICENSE_RETRY_DELAYS_MS[licenseAttempts]
+                licenseAttempts++
+                setMessage("许可证尚未就绪")
+                log.add(t("许可证获取失败，{0} 秒后重试", waitMs / 1000))
+                scheduleLicenseRetry(gen, waitMs)
+            } else {
+                setMessage("获取许可证失败，请重新登录后重试")
+            }
             return
         }
+        licenseAttempts = 0
         licenses = cb.licenseList
         log.add("许可证：${cb.licenseList.size} 个")
         loadOwnedGames(false)
     }
 
-    private fun fail(message: String) {
-        log.add(message)
-        main.launch {
-            stop()
-            _state.value = SessionState(message = message)
+    /**
+     * A license list only arrives during a logon, so the retry is a fresh reconnect and logon.
+     * The generation check keeps the pending retry tied to the session that scheduled it.
+     */
+    private fun scheduleLicenseRetry(gen: Int, waitMs: Long) {
+        postDelayed(waitMs) {
+            val sc = client ?: return@postDelayed
+            // A reconnect that is already underway reports its own license list.
+            if (gen != generation || licenses != null || loggedOn || sc.isConnected) return@postDelayed
+            log.add(t("重试获取许可证…"))
+            loggedOn = false
+            runCatching { sc.disconnect() }
+            retryLater(gen, 1200)
         }
     }
 
-    private fun setMessage(text: String) = _state.update { it.copy(message = text) }
-
-    private fun rootMessage(t: Throwable): String {
-        var c = t
-        while (c.cause != null && c.cause !== c) c = c.cause!!
-        return c.message ?: c.javaClass.simpleName
+    private fun fail(source: String, vararg args: String) {
+        val text = t(source, *args)
+        log.add(text)
+        main.launch {
+            stop()
+            _state.value = SessionState(message = source, messageArgs = args.toList())
+        }
     }
+
+    private fun setMessage(source: String, vararg args: String) =
+        _state.update { it.withMessage(source, *args) }
+
+    /** Future.get() wraps the auth failure, so look through the cause chain. */
+    private fun authFailure(t: Throwable): AuthenticationException? {
+        var c: Throwable? = t
+        while (c != null) {
+            if (c is AuthenticationException) return c
+            val next = c.cause
+            if (next === c) break
+            c = next
+        }
+        return null
+    }
+
+    private fun rootCause(t: Throwable): Throwable {
+        var c = t
+        while (true) {
+            val next = c.cause ?: return c
+            if (next === c) return c
+            c = next
+        }
+    }
+
+    private fun rootMessage(t: Throwable): String =
+        rootCause(t).let { it.message ?: it.javaClass.simpleName }
 
     private fun newWorker() = Executors.newCachedThreadPool { r -> Thread(r, "steam-worker").apply { isDaemon = true } }
 
     private companion object {
         const val MAX_LOGON_ATTEMPTS = 5
         const val CONNECT_TIMEOUT_MS = 12_000L
-        val REJECTED_TOKEN = setOf(EResult.InvalidPassword, EResult.AccessDenied, EResult.Expired, EResult.Revoked)
+        val REJECTED_TOKEN = setOf(
+            EResult.InvalidPassword, EResult.AccessDenied, EResult.Expired,
+            EResult.InvalidLoginAuthCode, EResult.Revoked,
+        )
+        val LICENSE_RETRYABLE = setOf(EResult.TryAnotherCM, EResult.ServiceUnavailable, EResult.RateLimitExceeded)
+        val LICENSE_RETRY_DELAYS_MS = longArrayOf(15_000L, 45_000L, 120_000L)
         val TAKEN_OVER = setOf(EResult.LogonSessionReplaced, EResult.LoggedInElsewhere)
     }
 }

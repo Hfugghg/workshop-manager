@@ -1,6 +1,11 @@
 ; Windows installer, built by `gradle :desktop:packageInstaller`, which passes the version and folders.
 #define AppName "Workshop Manager"
 
+; Allows compiling by hand from this folder; gradle always passes the real path.
+#ifndef RepoRoot
+  #define RepoRoot "..\.."
+#endif
+
 [Setup]
 AppId={{8F1C9A4E-3D52-4B7A-9C61-2E0D5A7B4F13}
 AppName={#AppName}
@@ -36,6 +41,10 @@ Type: filesandordirs; Name: "{app}\runtime"
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+; License texts live in the repository rather than the build folder; gradle passes RepoRoot.
+Source: "{#RepoRoot}\LICENSE"; DestDir: "{app}\licenses"; DestName: "LICENSE.txt"; Flags: ignoreversion
+Source: "{#RepoRoot}\THIRD_PARTY_NOTICES.md"; DestDir: "{app}\licenses"; Flags: ignoreversion
+Source: "{#RepoRoot}\licenses\*"; DestDir: "{app}\licenses"; Flags: recursesubdirs ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppName}.exe"

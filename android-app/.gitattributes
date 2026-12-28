@@ -1,0 +1,4 @@
+# The Gradle wrapper scripts must keep their own line endings on every checkout
+# (otherwise core.autocrlf on Windows turns gradlew into CRLF and ./gradlew breaks).
+gradlew text eol=lf
+gradlew.bat text eol=crlf

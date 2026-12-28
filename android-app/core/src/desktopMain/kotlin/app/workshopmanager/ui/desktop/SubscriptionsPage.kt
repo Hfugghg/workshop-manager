@@ -67,6 +67,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.workshopmanager.data.AppStore
 import app.workshopmanager.download.DownloadStatus
+import app.workshopmanager.i18n.t
+import app.workshopmanager.steam.messageText
 import app.workshopmanager.ui.BackHandler
 import app.workshopmanager.ui.LocalPlatformUi
 import app.workshopmanager.ui.components.EmptyState
@@ -169,16 +171,16 @@ internal fun SubscriptionsPage(
         // A right click on a ticked row acts on everything ticked.
         val targets = if (subscription.item.id in selection) selected else listOf(subscription)
         return buildList {
-            if (actions.downloadable(targets).isNotEmpty()) add(ContextMenuItem("下载或更新") { download(targets) })
-            if (targets.any { it.active }) add(ContextMenuItem("暂停下载") { actions.pause(targets) })
+            if (actions.downloadable(targets).isNotEmpty()) add(ContextMenuItem(t("下载或更新")) { download(targets) })
+            if (targets.any { it.active }) add(ContextMenuItem(t("暂停下载")) { actions.pause(targets) })
             if (targets.size == 1 && subscription.item.available) {
-                add(ContextMenuItem("查看详情") { onOpen(subscription.item) })
-                add(ContextMenuItem("浏览文件") { onBrowse(subscription.item) })
+                add(ContextMenuItem(t("查看详情")) { onOpen(subscription.item) })
+                add(ContextMenuItem(t("浏览文件")) { onBrowse(subscription.item) })
             }
-            add(ContextMenuItem("复制链接") { actions.copyLinks(targets) })
+            add(ContextMenuItem(t("复制链接")) { actions.copyLinks(targets) })
             val local = targets.filter { it.task != null && !it.active }
-            if (local.isNotEmpty()) add(ContextMenuItem("删除本地文件") { confirm = Confirm.DeleteLocal to local })
-            add(ContextMenuItem("取消订阅") { confirm = Confirm.Unsubscribe to targets })
+            if (local.isNotEmpty()) add(ContextMenuItem(t("删除本地文件")) { confirm = Confirm.DeleteLocal to local })
+            add(ContextMenuItem(t("取消订阅")) { confirm = Confirm.Unsubscribe to targets })
         }
     }
 
@@ -201,9 +203,9 @@ internal fun SubscriptionsPage(
     ) {
         Column(Modifier.weight(1f).fillMaxHeight().padding(start = 24.dp, end = 12.dp, top = 18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("我的订阅", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+                Text(t("我的订阅"), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
                 if (state.loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                IconButton({ store.subscriptions.load(appId, force = true) }) { Icon(Icons.Rounded.Refresh, "刷新") }
+                IconButton({ store.subscriptions.load(appId, force = true) }) { Icon(Icons.Rounded.Refresh, t("刷新")) }
             }
             Spacer(Modifier.size(8.dp))
             StatusTabs(all, criteria.status) { criteria = criteria.copy(status = it) }
@@ -218,13 +220,13 @@ internal fun SubscriptionsPage(
                 onDownloadAll = { download(shown) },
                 downloadable = actions.downloadable(shown).size,
             ) {
-                if (actions.downloadable(selected).isNotEmpty()) TextButton({ download(selected) }) { Text("下载") }
-                if (selected.any { it.active }) TextButton({ actions.pause(selected) }) { Text("暂停") }
-                TextButton({ actions.copyLinks(selected) }) { Text("复制链接") }
+                if (actions.downloadable(selected).isNotEmpty()) TextButton({ download(selected) }) { Text(t("下载")) }
+                if (selected.any { it.active }) TextButton({ actions.pause(selected) }) { Text(t("暂停")) }
+                TextButton({ actions.copyLinks(selected) }) { Text(t("复制链接")) }
                 val local = selected.filter { it.task != null && !it.active }
-                if (local.isNotEmpty()) TextButton({ confirm = Confirm.DeleteLocal to local }) { Text("删除本地") }
+                if (local.isNotEmpty()) TextButton({ confirm = Confirm.DeleteLocal to local }) { Text(t("删除本地")) }
                 TextButton({ confirm = Confirm.Unsubscribe to selected }) {
-                    Text("取消订阅", color = MaterialTheme.colorScheme.error)
+                    Text(t("取消订阅"), color = MaterialTheme.colorScheme.error)
                 }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -250,24 +252,24 @@ internal fun SubscriptionsPage(
                     item {
                         when {
                             appId == 0 -> EmptyState(
-                                Icons.Rounded.BookmarkBorder, "先选择一个游戏", action = "去游戏库",
+                                Icons.Rounded.BookmarkBorder, t("先选择一个游戏"), action = t("去游戏库"),
                                 onAction = onPickGame,
                             )
                             !session.online && session.active ->
-                                EmptyState(Icons.Rounded.BookmarkBorder, "正在连接 Steam…")
+                                EmptyState(Icons.Rounded.BookmarkBorder, t("正在连接 Steam…"))
                             !session.online -> EmptyState(
                                 Icons.Rounded.BookmarkBorder,
-                                if (session.replaced) session.message else "登录后管理订阅",
-                                action = if (session.replaced) "重新连接" else "登录",
+                                if (session.replaced) session.messageText else t("登录后管理订阅"),
+                                action = if (session.replaced) t("重新连接") else t("登录"),
                                 onAction = onLogin,
                             )
                             state.error != null -> EmptyState(
-                                Icons.Rounded.BookmarkBorder, "读取失败", detail = state.error.orEmpty(),
-                                action = "重试", onAction = { store.subscriptions.load(appId, force = true) },
+                                Icons.Rounded.BookmarkBorder, t("读取失败"), detail = state.error.orEmpty(),
+                                action = t("重试"), onAction = { store.subscriptions.load(appId, force = true) },
                             )
                             state.loading -> Unit
-                            all.isEmpty() -> EmptyState(Icons.Rounded.BookmarkBorder, "这个游戏还没有订阅内容")
-                            shown.isEmpty() -> EmptyState(Icons.Rounded.BookmarkBorder, "没有符合条件的订阅")
+                            all.isEmpty() -> EmptyState(Icons.Rounded.BookmarkBorder, t("这个游戏还没有订阅内容"))
+                            shown.isEmpty() -> EmptyState(Icons.Rounded.BookmarkBorder, t("没有符合条件的订阅"))
                         }
                     }
                 }
@@ -356,7 +358,7 @@ private fun Toolbar(
             criteria.query,
             { onChange(criteria.copy(query = it)) },
             Modifier.weight(1f),
-            placeholder = { Text("搜索订阅内容") },
+            placeholder = { Text(t("搜索订阅内容")) },
             leadingIcon = { Icon(Icons.Rounded.Search, null) },
             singleLine = true,
             shape = RoundedCornerShape(10.dp),
@@ -367,7 +369,9 @@ private fun Toolbar(
         )
         TagMenu(criteria, onChange, groups, all)
         MoreFilters(criteria, onChange, votesKnown)
-        MenuButton(criteria.sort.label + if (criteria.reversed) "（倒序）" else "") { close ->
+        MenuButton(
+            if (criteria.reversed) t("{0}（倒序）", criteria.sort.label) else criteria.sort.label
+        ) { close ->
             SubscriptionSort.entries.forEach { sort ->
                 Choice(sort.label, sort == criteria.sort) {
                     onChange(criteria.copy(sort = sort))
@@ -375,7 +379,7 @@ private fun Toolbar(
                 }
             }
             HorizontalDivider()
-            Choice("倒序", criteria.reversed) {
+            Choice(t("倒序"), criteria.reversed) {
                 onChange(criteria.copy(reversed = !criteria.reversed))
                 close()
             }
@@ -395,7 +399,7 @@ private fun TagMenu(
         all.flatMap { s -> s.item.tags.map { it.lowercase() }.distinct() }.groupingBy { it }.eachCount()
     }
     val tags = criteria.tags
-    MenuButton(if (tags.isEmpty) "标签" else "标签 ${tags.size}") {
+    MenuButton(if (tags.isEmpty) t("标签") else t("标签 {0}", tags.size)) {
         var any = false
         groups.forEach { group ->
             val options = group.options.filter {
@@ -412,16 +416,16 @@ private fun TagMenu(
             options.forEach { option ->
                 val mark = when (option.name) {
                     in tags.include -> "✓ "
-                    in tags.exclude -> "✕ 排除 "
+                    in tags.exclude -> t("✕ 排除") + " "
                     else -> ""
                 }
                 DropdownMenuItem(
-                    text = { Text("$mark${option.label}（${counts[option.name.lowercase()] ?: 0}）") },
+                    text = { Text(t("{0}{1}（{2}）", mark, option.label, counts[option.name.lowercase()] ?: 0)) },
                     onClick = { onChange(criteria.copy(tags = tags.cycle(option.name))) },
                 )
             }
         }
-        if (!any) DropdownMenuItem(text = { Text("没有可用的标签") }, onClick = {}, enabled = false)
+        if (!any) DropdownMenuItem(text = { Text(t("没有可用的标签")) }, onClick = {}, enabled = false)
     }
 }
 
@@ -431,22 +435,22 @@ private fun MoreFilters(criteria: SubscriptionCriteria, onChange: (SubscriptionC
         criteria.size != SizeRange.Any, criteria.subscribed != Age.Any, criteria.updated != Age.Any,
         criteria.vote != VoteFilter.Any,
     ).count { it }
-    MenuButton(if (active == 0) "筛选" else "筛选 $active") { close ->
-        FilterSection("大小", SizeRange.entries, criteria.size, { it.label }) { onChange(criteria.copy(size = it)) }
-        FilterSection("订阅时间", Age.entries, criteria.subscribed, { it.label }) {
+    MenuButton(if (active == 0) t("筛选") else t("筛选 {0}", active)) { close ->
+        FilterSection(t("大小"), SizeRange.entries, criteria.size, { it.label }) { onChange(criteria.copy(size = it)) }
+        FilterSection(t("订阅时间"), Age.entries, criteria.subscribed, { it.label }) {
             onChange(criteria.copy(subscribed = it))
         }
-        FilterSection("更新时间", Age.entries, criteria.updated, { it.label }) {
+        FilterSection(t("更新时间"), Age.entries, criteria.updated, { it.label }) {
             onChange(criteria.copy(updated = it))
         }
         if (votesKnown) {
-            FilterSection("我的投票", VoteFilter.entries, criteria.vote, { it.label }) {
+            FilterSection(t("我的投票"), VoteFilter.entries, criteria.vote, { it.label }) {
                 onChange(criteria.copy(vote = it))
             }
         }
         HorizontalDivider()
         DropdownMenuItem(
-            text = { Text("清除全部筛选") },
+            text = { Text(t("清除全部筛选")) },
             enabled = criteria.narrowed,
             onClick = {
                 onChange(SubscriptionCriteria(sort = criteria.sort, reversed = criteria.reversed))
@@ -509,12 +513,12 @@ private fun SelectionRow(
             enabled = shown.isNotEmpty(),
         )
         val summary = if (selected.isEmpty()) {
-            "${shown.size} 项 · ${formatBytes(shown.sumOf { it.item.fileSize })}"
+            t("{0} 项 · {1}", shown.size, formatBytes(shown.sumOf { it.item.fileSize }))
         } else {
-            "已选 ${selected.size} 项 · ${formatBytes(selected.sumOf { it.item.fileSize })}"
+            t("已选 {0} 项 · {1}", selected.size, formatBytes(selected.sumOf { it.item.fileSize }))
         }
         Text(
-            if (removing > 0) "正在取消订阅，剩余 $removing 项…" else summary,
+            if (removing > 0) t("正在取消订阅，剩余 {0} 项…", removing) else summary,
             Modifier.weight(1f),
             style = MaterialTheme.typography.labelLarge,
             maxLines = 1,
@@ -523,7 +527,7 @@ private fun SelectionRow(
         if (selected.isNotEmpty()) {
             actions()
         } else if (downloadable > 0) {
-            TextButton(onDownloadAll) { Text("下载缺失和更新（$downloadable）") }
+            TextButton(onDownloadAll) { Text(t("下载缺失和更新（{0}）", downloadable)) }
         }
     }
 }
@@ -583,18 +587,18 @@ private fun SubscriptionLine(
 internal fun Subscription.status(): Pair<String, Color> {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val error = MaterialTheme.colorScheme.error
-    if (!item.available) return "✕ 已失效" to error
+    if (!item.available) return t("✕ 已失效") to error
     val current = task
     return when (current?.status) {
-        null, DownloadStatus.Cancelled -> "○ 未下载" to muted
-        DownloadStatus.Queued -> "… 排队中" to muted
-        DownloadStatus.Running -> "↓ ${(current.progress * 100).toInt()}%" to MaterialTheme.colorScheme.primary
-        DownloadStatus.Paused -> "‖ 已暂停" to muted
-        DownloadStatus.Failed -> "! 下载失败" to error
+        null, DownloadStatus.Cancelled -> t("○ 未下载") to muted
+        DownloadStatus.Queued -> t("… 排队中") to muted
+        DownloadStatus.Running -> t("↓ {0}%", (current.progress * 100).toInt()) to MaterialTheme.colorScheme.primary
+        DownloadStatus.Paused -> t("‖ 已暂停") to muted
+        DownloadStatus.Failed -> t("! 下载失败") to error
         DownloadStatus.Done -> if (outdated) {
-            "↑ 有更新" to UpdateColor
+            t("↑ 有更新") to UpdateColor
         } else {
-            "✓ 已下载" to MaterialTheme.colorScheme.secondary
+            t("✓ 已下载") to MaterialTheme.colorScheme.secondary
         }
     }
 }

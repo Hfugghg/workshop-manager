@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.BackHandler
 import app.workshopmanager.ui.detail.ImageSet
 import app.workshopmanager.ui.detail.ImageViewer
@@ -76,6 +77,13 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
     val stack = remember { mutableStateListOf<Overlay>() }
     val tasks by store.downloads.tasks.collectAsStateWithLifecycle()
     val link by store.pendingLink.collectAsStateWithLifecycle()
+    val openDownloads by store.openDownloads.collectAsStateWithLifecycle()
+    LaunchedEffect(openDownloads) {
+        if (openDownloads) {
+            tab = Tab.Downloads
+            store.openDownloads.value = false
+        }
+    }
     val codeRequest by store.session.guard.request.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val haze = remember { HazeState() }
@@ -102,8 +110,8 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
         if (index < 0) push(Overlay.Author(store.authorPage(authorId, appId))) else while (stack.lastIndex > index) pop()
     }
     val quickDownload = { item: WorkshopItem ->
-        store.downloads.enqueue(item, item.appId.takeIf { it > 0 } ?: store.settings.value.appId)
-        store.message("已加入下载队列")
+        val added = store.downloads.enqueue(item, item.appId.takeIf { it > 0 } ?: store.settings.value.appId)
+        store.message(if (added) t("已加入下载队列") else t("已在下载队列中"))
     }
     // A session that was taken over still has its token, so there is nothing to ask for.
     val login = {
@@ -128,7 +136,7 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
     LaunchedEffect(link) {
         val id = link ?: return@LaunchedEffect
         images = null
-        push(Overlay.Detail(WorkshopItem(id, 0, "工坊物品 $id", "")))
+        push(Overlay.Detail(WorkshopItem(id, 0, t("工坊物品 {0}", id), "")))
         store.pendingLink.value = null
     }
 

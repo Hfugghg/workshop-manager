@@ -44,6 +44,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.workshopmanager.data.AppStore
+import app.workshopmanager.i18n.t
 import app.workshopmanager.steam.OwnedGame
 import app.workshopmanager.ui.components.EmptyState
 import app.workshopmanager.ui.components.LocalWideLayout
@@ -83,7 +84,7 @@ fun GamesScreen(store: AppStore, onPick: (OwnedGame) -> Unit) {
             try {
                 found = store.gameSearch.search(query, settings.hideMature)
             } catch (e: TimeoutCancellationException) {
-                searchError = "请求超时"
+                searchError = t("请求超时")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -104,11 +105,11 @@ fun GamesScreen(store: AppStore, onPick: (OwnedGame) -> Unit) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("游戏库", Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge)
-                    IconButton({ store.session.loadOwnedGames(true) }) { Icon(Icons.Rounded.Refresh, "刷新") }
+                    Text(t("游戏库"), Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge)
+                    IconButton({ store.session.loadOwnedGames(true) }) { Icon(Icons.Rounded.Refresh, t("刷新")) }
                 }
                 Text(
-                    status ?: "${games.size} 个游戏与应用 · ${games.count { it.hasWorkshop }} 个支持创意工坊",
+                    status ?: t("{0} 个游戏与应用 · {1} 个支持创意工坊", games.size, games.count { it.hasWorkshop }),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -123,7 +124,7 @@ fun GamesScreen(store: AppStore, onPick: (OwnedGame) -> Unit) {
                         searchError = null
                     },
                     Modifier.fillMaxWidth(),
-                    placeholder = { Text("按名称或 AppID 查找") },
+                    placeholder = { Text(t("按名称或 AppID 查找")) },
                     leadingIcon = { Icon(Icons.Rounded.Search, null) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -140,7 +141,7 @@ fun GamesScreen(store: AppStore, onPick: (OwnedGame) -> Unit) {
                 FilterChip(
                     selected = workshopOnly,
                     onClick = { workshopOnly = !workshopOnly },
-                    label = { Text("仅支持创意工坊") },
+                    label = { Text(t("仅支持创意工坊")) },
                     modifier = Modifier.padding(top = 4.dp),
                     shape = CircleShape,
                 )
@@ -153,8 +154,8 @@ fun GamesScreen(store: AppStore, onPick: (OwnedGame) -> Unit) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 EmptyState(
                     Icons.Rounded.VideogameAsset,
-                    if (games.isEmpty()) "游戏库还是空的" else "没有匹配的游戏",
-                    detail = if (games.isEmpty()) "登录后会自动读取你拥有的游戏" else "",
+                    if (games.isEmpty()) t("游戏库还是空的") else t("没有匹配的游戏"),
+                    detail = if (games.isEmpty()) t("登录后会自动读取你拥有的游戏") else "",
                 )
             }
         }
@@ -171,12 +172,12 @@ fun GamesScreen(store: AppStore, onPick: (OwnedGame) -> Unit) {
                         Modifier.fillMaxWidth(),
                         enabled = searching == null,
                     ) {
-                        Text(if (searching == null) "在全部 Steam 游戏中搜索" else "正在搜索…")
+                        Text(if (searching == null) t("在全部 Steam 游戏中搜索") else t("正在搜索…"))
                     }
                     val note = searchError ?: when {
                         others == null -> null
-                        others.isEmpty() -> "游戏库以外没有找到可浏览工坊的游戏"
-                        else -> "游戏库以外的游戏，下载可能会被 Steam 拒绝"
+                        others.isEmpty() -> t("游戏库以外没有找到可浏览工坊的游戏")
+                        else -> t("游戏库以外的游戏，下载可能会被 Steam 拒绝")
                     }
                     if (note != null) {
                         Text(

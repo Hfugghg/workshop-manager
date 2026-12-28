@@ -2,6 +2,7 @@ package app.workshopmanager.ui
 
 import app.workshopmanager.download.DownloadStatus
 import app.workshopmanager.download.DownloadTask
+import app.workshopmanager.i18n.I18n
 import app.workshopmanager.ui.components.formatBytes
 import app.workshopmanager.ui.components.formatCount
 import app.workshopmanager.ui.subscriptions.Age
@@ -92,6 +93,8 @@ class SubscriptionTest {
     fun formatsSizesAndCounts() {
         val previous = Locale.getDefault()
         Locale.setDefault(Locale.US)
+        // Counts follow the UI language, not the JVM locale.
+        I18n.set("zh-Hans")
         try {
             assertEquals("1023 B", formatBytes(1023))
             assertEquals("1.5 MB", formatBytes(3L shl 19))
@@ -100,6 +103,7 @@ class SubscriptionTest {
             assertEquals("1.3万", formatCount(13_000))
         } finally {
             Locale.setDefault(previous)
+            I18n.set("")
         }
     }
 }

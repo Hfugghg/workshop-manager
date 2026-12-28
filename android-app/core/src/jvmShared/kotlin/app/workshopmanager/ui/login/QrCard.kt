@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
+import app.workshopmanager.i18n.t
 
 @Composable
 internal fun QrCard(url: String) {
@@ -28,7 +29,7 @@ internal fun QrCard(url: String) {
     }
     Canvas(
         Modifier.clip(RoundedCornerShape(28.dp)).background(Color.White).padding(16.dp).size(240.dp)
-            .semantics { contentDescription = "登录二维码" }
+            .semantics { contentDescription = t("登录二维码") }
     ) {
         val cell = size.width / matrix.width
         for (y in 0 until matrix.height) {

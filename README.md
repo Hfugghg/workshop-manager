@@ -2,7 +2,7 @@
 
 **Steam Workshop 第三方浏览、下载与资源管理工具**
 
-> 项目状态：Android 客户端已可日常试用（功能见下文，细节见 [docs/ANDROID_PROBE.md](docs/ANDROID_PROBE.md)）；Windows 桌面端与 Android 共用业务代码和大部分界面，正在按桌面习惯重做（侧栏和订阅页已完成），部分功能尚未逐项验证；Linux 仅预留了平台实现入口
+> 项目状态：Android 客户端已可日常试用（功能见下文，细节见 [docs/ANDROID_PROBE.md](docs/ANDROID_PROBE.md)）；Windows 桌面端与 Android 共用业务代码和大部分界面，正在按桌面习惯重做（侧栏与订阅页已实现，交互仍在逐项验证），部分功能尚未逐项验证；Linux 仅预留了平台实现入口
 > 文档版本：0.2.5-draft（2026-12-26）
 > 目标平台：Android、Windows、Linux
 > 范围：Steam 创意工坊（任意 AppID，由用户从自己的游戏库里选择）
@@ -25,13 +25,13 @@ Workshop Manager 是一个面向 Steam Workshop 的第三方客户端，提供�
 
 - 扫码或账号密码登录（支持 Steam Guard）。
 - 游戏库：读取账号已拥有的游戏/应用，也可按名称或 AppID 在全部 Steam 游戏中搜索工坊可见且有物品的游戏；首次使用不预选游戏，之后记住上次选择。
-- 按游戏浏览工坊：顶部自动轮播热门卡片，支持热门（可选时间范围）/最新/订阅数/评分/赞同数排序，我的收藏、好友收藏与创建、已关注用户创建，搜索、分组标签筛选、按游戏屏蔽标签；标签目录中当前没有物品携带的声明标签会自动隐藏；长按卡片可快速加入下载队列；成人内容跟随账号的 Steam 内容偏好。
-- 详情、订阅/取消订阅、点赞点踩、分享链接；可从其他应用分享工坊链接或直接点击工坊链接进入。
+- 按游戏浏览工坊：顶部自动轮播热门卡片，支持热门（可选时间范围）/最新/订阅数/评分/赞同数排序，我的收藏、好友收藏与创建、已关注用户创建，搜索、分组标签筛选、按游戏屏蔽标签；标签目录中整个工坊都没有物品携带的声明标签会自动隐藏（不是按当前搜索/筛选结果计算）；长按卡片可快速加入下载队列；成人内容跟随账号的 Steam 内容偏好。
+- 详情、订阅/取消订阅、点赞点踩、分享链接；可从其他应用分享工坊链接或直接点击工坊链接进入（`/sharedfiles/filedetails` 与 `/workshop/filedetails` 两种路径，纯 ID 也行）。
 - 浏览物品内的文件，不必整包下载即可预览图片、音视频（边下边播）、文本、网页、压缩包；支持全部保存到手机、分享或用其他应用打开。
-- 订阅管理（状态页签、分组标签筛选、搜索、大小/时间/我的投票条件与排序、单项菜单与多选批量操作、下载缺失/全部更新）；下载队列与本地库（前台服务与通知、暂停/继续、完整性校验、检查更新）；支持仅 Wi-Fi 下载、动态取色、HTTP 代理、Steam 账号设置网页入口与运行日志；Android 11+ 保存到手机的 `下载/WorkshopManager/`，卸载重装后遇到不可覆盖文件会另存新文件夹。
+- 订阅管理（状态页签、分组标签筛选、搜索、大小/时间/我的投票条件与排序、单项菜单与多选批量操作、下载缺失/全部更新）；下载队列与本地库（前台服务与通知、暂停/继续、清单物品的 SHA-1 完整性校验、检查更新；旧式单文件物品没有清单，不做校验）；支持仅 Wi-Fi 下载、动态取色、HTTP 代理、Steam 账号设置网页入口与运行日志；Android 11+ 保存到手机的 `下载/WorkshopManager/`，卸载重装后遇到不可覆盖文件会另存新文件夹。
 - 底部导航栏为毛玻璃效果，只有选中项显示文字；向下浏览时收起，往回滑时复原。
 - 首次启动显示使用须知与免责声明（[全文](android-app/core/src/jvmShared/resources/notice.md)）。
-- 代码质量（2026-12-26）：35 个 JVM 单元测试 0 失败，`lintDebug` 与 debug 包构建通过；订阅页与底栏在 Android 模拟器上回归。
+- 代码质量（2026-12-28）：63 个 JVM 单元测试 0 失败、0 跳过（`core` 58 + `desktop-app` 5），`lintDebug` 0 issues，debug 包构建通过；尚有 3 个 Compose 弃用警告（`Slider` 与新式 `SliderState`、桌面播放器 2 处）。订阅页与底栏在 Android 模拟器上回归（2026-12-26）。
 
 ### 桌面端（Windows）
 
@@ -44,7 +44,9 @@ Workshop Manager 是一个面向 Steam Workshop 的第三方客户端，提供�
 - Linux：目录已按 XDG 规范区分，但还没有系统密钥环实现，登录只在本次运行内有效，未做过运行验证。
 - 打包：Windows 上生成免安装版和 Inno Setup 安装程序（中英文界面，可选桌面图标，默认装给当前用户）。安装包没有代码签名，安全软件可能拦截提示。
 
-尚未实现：合集、前置依赖、更新记录、评论区、自定义下载目录、搜索历史、本地库搜索/排序/分组、多语言等，详见 [docs/TODO.md](docs/TODO.md)。
+界面支持简体中文、繁體中文、English、日本語、한국어、Русский、Español、Português (Brasil)、Français、Deutsch、Italiano、Polski、Türkçe，默认跟随系统，设置页可切换；工坊标签页按同一语言请求，Valve 声明的标签由 Steam 返回本地化名（见 [docs/I18N.md](docs/I18N.md)）。
+
+尚未实现：合集、前置依赖、更新记录、评论区、自定义下载目录、搜索历史、本地库搜索/排序/分组、自由标签的机翻兜底、首次启动须知的英文版等，详见 [docs/TODO.md](docs/TODO.md)。
 
 ### 构建
 
@@ -106,6 +108,8 @@ Gradle 需 9.9.4 或兼容版本；Android SDK 路径通过 `android-app/local.p
 | [docs/JAVASTEAM_FEATURES.md](docs/JAVASTEAM_FEATURES.md) | JavaSteam 功能及 RPC 清单，标记 Android 客户端的使用情况 |
 | [docs/ANDROID_PROBE.md](docs/ANDROID_PROBE.md) | Android 客户端（`android-app`）：构建方式、功能、代码结构、依赖踩坑、警告清理、真机验证记录 |
 | [docs/TODO.md](docs/TODO.md) | 待办清单：已完成、进行中与未开始事项 |
+| [docs/I18N.md](docs/I18N.md) | 本地化机制、支持语言、词表维护脚本、Steam 标签本地化与机翻评估 |
+| [docs/RELEASE.md](docs/RELEASE.md) | 发布检查清单：签名、产物、合规、测试门槛 |
 | [docs/PROJECT_DRAFT.md](docs/PROJECT_DRAFT.md) | 项目规划修订版：整合实测后的技术选型、缺陷清单、路线与风险（已按当前实现同步） |
 | [docs/steamcmd-arm64-android-plan.md](docs/steamcmd-arm64-android-plan.md) | 历史附录（已放弃）：`sonroyaalmerol/steamcmd-arm64` 仓库分析、Termux/proot 验证步骤、内嵌 rootfs 方案细节 |
 | [LICENSE](LICENSE) / [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | 项目 MIT 许可证；第三方开源组件、版本与许可证汇总 |

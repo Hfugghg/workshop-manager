@@ -51,11 +51,16 @@ class ContentRepository(
     private fun remote(itemId: Long, revision: Long): Deferred<ContentSource> {
         last?.let {
             val same = it.itemId == itemId && it.revision == revision && it.client === session.client
-            if (same && !it.source.isCancelled) return it.source
+            if (same) return it.source
             it.source.cancel()
         }
         val source = scope.async { openRemote(itemId) }
-        last = Remote(itemId, revision, session.client, source)
+        val entry = Remote(itemId, revision, session.client, source)
+        last = entry
+        // A failed request must not be reused, or "retry" would keep returning the same error.
+        source.invokeOnCompletion { cause ->
+            if (cause != null) synchronized(this) { if (last === entry) last = null }
+        }
         return source
     }
 
@@ -78,15 +83,30 @@ class ContentRepository(
 
     /** Drops the least recently opened items once previews take too much space. */
     private fun trimCache(keep: File) {
+        val now = System.currentTimeMillis()
         val items = cacheRoot.listFiles()?.sortedByDescending { it.lastModified() } ?: return
         var total = 0L
         for (dir in items) {
-            total += dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
-            if (total > MAX_CACHE_BYTES && dir != keep) dir.deleteRecursively()
+            val files = dir.walkTopDown().filter { it.isFile }.toList()
+            for (file in files) {
+                // A live .part is sparse: its logical length is the whole file, most of it not on disk.
+                if (file.name.endsWith(".part")) {
+                    if (now - file.lastModified() > STALE_PART_MS) file.delete()
+                    continue
+                }
+                total += file.length()
+            }
+            // There is no close hook tying a directory to its source, so a directory opened recently
+            // or still holding a .part may be in use by a preview; leaving it alone is the cheaper error.
+            val inUse = dir == keep || now - dir.lastModified() < RECENT_MS ||
+                files.any { it.name.endsWith(".part") && it.exists() }
+            if (total > MAX_CACHE_BYTES && !inUse) dir.deleteRecursively()
         }
     }
 
     private companion object {
         const val MAX_CACHE_BYTES = 1L shl 30
+        const val RECENT_MS = 10 * 60 * 1000L
+        const val STALE_PART_MS = 24 * 60 * 60 * 1000L
     }
 }

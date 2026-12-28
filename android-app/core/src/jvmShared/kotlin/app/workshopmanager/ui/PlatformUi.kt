@@ -45,8 +45,8 @@ interface PlatformUi {
     /** Passes a link on; returns a message to show if nothing visibly happened otherwise. */
     fun shareLink(url: String, title: String): String?
 
-    /** Bytes available for downloads, or 0 if unknown. */
-    fun freeSpace(): Long
+    /** Bytes available at the download folder, or null when the system cannot tell. */
+    fun freeSpace(): Long?
 
     val canSaveToDownloads: Boolean
 

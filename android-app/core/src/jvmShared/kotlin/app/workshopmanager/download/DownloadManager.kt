@@ -1,9 +1,11 @@
 package app.workshopmanager.download
 
 import app.workshopmanager.data.Settings
+import app.workshopmanager.i18n.t
 import app.workshopmanager.platform.AppPlatform
 import app.workshopmanager.steam.SteamSession
 import app.workshopmanager.workshop.WorkshopItem
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,15 +28,37 @@ internal fun isAccessError(error: Throwable): Boolean {
     return listOf("EACCES", "EPERM", "EEXIST", "Permission denied", "Operation not permitted").any { it in text }
 }
 
+/** A short, actionable sentence for the task row; the raw exception only ever goes to the log. */
+private fun failureText(error: Throwable): String {
+    val text = generateSequence(error) { it.cause }.take(8).joinToString { it.toString() }
+    val lower = text.lowercase()
+    return when {
+        "ENOSPC" in text -> t("存储空间不足，请清理后重试")
+        listOf("EROFS", "EACCES", "permission denied", "access denied").any { it in text || it in lower } ->
+            t("没有写入权限，请检查存储或更换下载目录")
+        "404" in text || "not found" in lower -> t("作者删除或隐藏了它")
+        "timeout" in lower || "timed out" in lower -> t("请检查网络连接")
+        else -> {
+            val cause = error.cause ?: error
+            t("下载失败：{0}", cause.message ?: cause.javaClass.simpleName)
+        }
+    }
+}
+
 /** A persisted, serial download queue; finished tasks double as the local library. */
 class DownloadManager(
     private val platform: AppPlatform,
     private val session: SteamSession,
     private val settings: StateFlow<Settings>,
 ) {
-    private val store = DownloadStore(File(platform.dataDir, "downloads.json"))
+    private val store = DownloadStore(File(platform.dataDir, "downloads.json"), session.log::add)
     val folders = platform.downloadFolders
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, error ->
+            // A failed coroutine must never stop the queue silently or crash the process.
+            session.log.add("下载队列异常：$error")
+        },
+    )
     private val wake = Channel<Unit>(Channel.CONFLATED)
     private val network = platform.network
 
@@ -75,10 +99,11 @@ class DownloadManager(
 
     fun directory(task: DownloadTask): File = folders.of(task)
 
+    /** @return false when an equivalent task is already waiting or running. */
     @Synchronized
-    fun enqueue(item: WorkshopItem, appId: Int) {
+    fun enqueue(item: WorkshopItem, appId: Int): Boolean {
         val existing = _tasks.value.find { it.itemId == item.id }
-        if (existing?.active == true) return
+        if (existing?.active == true) return false
         val task = DownloadTask(
             item.id, appId, item.title, item.previewUrl, item.fileSize, item.timeUpdated, DownloadStatus.Queued,
             folder = existing?.folder,
@@ -87,6 +112,7 @@ class DownloadManager(
         persist()
         wake.trySend(Unit)
         startService()
+        return true
     }
 
     /** Queues a paused, failed or cancelled task again; files already on disk are reused. */
@@ -160,7 +186,12 @@ class DownloadManager(
         if (task.status == DownloadStatus.Running) return
         _tasks.update { list -> list.filterNot { it.itemId == itemId } }
         persist()
-        scope.launch { directory(task).deleteRecursively() }
+        scope.launch {
+            // The entry is gone either way, but files locked by another program would silently stay.
+            if (!directory(task).deleteRecursively()) {
+                session.log.add(t("部分文件未能删除，请关闭占用文件的程序后重试"))
+            }
+        }
     }
 
     /** Marks the first queued task as running; atomic with [cancel] and [delete]. */
@@ -181,16 +212,38 @@ class DownloadManager(
     }
 
     private fun runNext() {
-        val (task, job) = claimNext() ?: return
+        // This runs in the queue's only coroutine; an exception here would silently stop all downloads.
+        val claimed = runCatching { claimNext() }.getOrElse {
+            session.log.add("读取下载队列失败：$it")
+            null
+        } ?: return
+        val (task, job) = claimed
         val id = task.itemId
         try {
-            val client = session.client ?: error("尚未连接到 Steam")
-            val licenses = session.licenses ?: error("许可证尚未就绪")
+            // A single item used to start into a full disk and fail with a raw ENOSPC.
+            val free = platform.freeSpace()
+            if (free != null && task.size > 0 && task.size > free) {
+                session.log.add("空间不足 $id：需要 ${task.size} 字节，剩余 $free 字节")
+                edit(id) {
+                    it.copy(
+                        status = DownloadStatus.Failed,
+                        error = t("存储空间不足，请清理后重试"),
+                        bytesPerSecond = 0,
+                    )
+                }
+                return
+            }
+            val client = session.client ?: error(t("尚未连接到 Steam"))
+            val licenses = session.licenses ?: error(t("许可证尚未就绪"))
             session.log.add("开始下载 ${task.appId}/$id")
             val size = job.run(client, licenses)
             edit(id) { it.copy(status = DownloadStatus.Done, progress = 1f, size = size, bytesPerSecond = 0) }
-            val check = job.verifiedFiles?.let { "清单校验通过：$it 个文件" } ?: "该物品没有清单，未做校验"
-            session.log.add("下载完成 $id，$check\n" + FileHasher.report(directory(task)))
+            // The download is already Done; a failing diagnostic must not turn it back into Failed.
+            runCatching {
+                val check = job.verifiedFiles?.let { "清单校验通过：$it 个文件" } ?: "该物品没有清单，未做校验"
+                // A cheap summary: hashing every file here blocked the queue and flooded the log.
+                session.log.add("下载完成 $id，共 ${job.fileCount} 个文件，$size 字节，$check")
+            }.onFailure { session.log.add("下载完成后的检查失败 $id：$it") }
         } catch (t: Throwable) {
             val cause = t.cause ?: t
             val message = cause.message ?: cause.javaClass.simpleName
@@ -205,9 +258,10 @@ class DownloadManager(
                 session.log.add("无法覆盖旧文件（$message），改存到 $otherFolder")
                 edit(id) { it.copy(status = DownloadStatus.Queued, folder = otherFolder, bytesPerSecond = 0) }
             } else {
-                t.printStackTrace()
-                edit(id) { it.copy(status = DownloadStatus.Failed, error = message, bytesPerSecond = 0) }
-                session.log.add("下载失败 $id：$message")
+                // The task row gets a short, actionable sentence; the raw exception and stack stay in the log.
+                val errorText = failureText(t)
+                session.log.add("下载失败 $id：$message\n" + t.stackTraceToString())
+                edit(id) { it.copy(status = DownloadStatus.Failed, error = errorText, bytesPerSecond = 0) }
             }
         } finally {
             running = null

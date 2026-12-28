@@ -1,5 +1,7 @@
 package app.workshopmanager.workshop
 
+import app.workshopmanager.i18n.I18n
+import app.workshopmanager.i18n.t
 import app.workshopmanager.steam.SteamSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -42,7 +44,7 @@ class GameSearch(private val session: SteamSession, private val api: WorkshopApi
     }
 
     private suspend fun byId(appId: Int): StoreGame? {
-        val body = JSONObject(get("$STORE/appdetails?appids=$appId&filters=basic&l=schinese"))
+        val body = JSONObject(get("$STORE/appdetails?appids=$appId&filters=basic&l=${I18n.steamCode}"))
         val entry = body.getJSONObject(appId.toString())
         if (!entry.optBoolean("success")) return null
         val data = entry.getJSONObject("data")
@@ -53,7 +55,7 @@ class GameSearch(private val session: SteamSession, private val api: WorkshopApi
         val request = Request.Builder().url(url).header("User-Agent", "Mozilla/5.0").build()
         val client = session.httpClient.newBuilder().callTimeout(30, TimeUnit.SECONDS).build()
         client.newCall(request).execute().use { response ->
-            check(response.isSuccessful) { "商店搜索失败：HTTP ${response.code}" }
+            check(response.isSuccessful) { t("商店搜索失败：HTTP {0}", response.code) }
             response.body.string()
         }
     }

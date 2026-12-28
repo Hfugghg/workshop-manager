@@ -39,6 +39,7 @@ import app.workshopmanager.content.FileKind
 import app.workshopmanager.content.LocalSource
 import app.workshopmanager.content.listChildren
 import app.workshopmanager.data.AppStore
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.BackHandler
 import app.workshopmanager.ui.LocalPlatformUi
 import app.workshopmanager.ui.components.EmptyState
@@ -73,7 +74,7 @@ fun BrowseScreen(store: AppStore, item: WorkshopItem, onBack: () -> Unit) {
         try {
             source = store.content.open(item.id, item.timeUpdated)
         } catch (e: TimeoutCancellationException) {
-            error = "请求超时"
+            error = t("请求超时")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -88,15 +89,15 @@ fun BrowseScreen(store: AppStore, item: WorkshopItem, onBack: () -> Unit) {
                 withContext(Dispatchers.IO) {
                     from.files.forEachIndexed { index, file ->
                         ensureActive()
-                        saving = "正在保存 ${index + 1}/${from.files.size}"
+                        saving = t("正在保存 {0}/{1}", index + 1, from.files.size)
                         platform.saveToDownloads(from.fetch(file), item.title, file.path)
                     }
                 }
-                store.message("已保存到 下载/WorkshopManager")
+                store.message(t("已保存到 下载/WorkshopManager"))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                store.message(e.message ?: "保存失败")
+                store.message(e.message ?: t("保存失败"))
             } finally {
                 saving = null
             }
@@ -113,23 +114,23 @@ fun BrowseScreen(store: AppStore, item: WorkshopItem, onBack: () -> Unit) {
     BackHandler(dir.isNotEmpty()) { dir = dir.substringBeforeLast('/', "") }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(if (dir.isEmpty()) item.title else dir) {
+        TopBar(if (dir.isEmpty()) item.title else dir, {
             if (dir.isEmpty()) onBack() else dir = dir.substringBeforeLast('/', "")
-        }
+        })
         when {
             current != null -> FileList(current, dir, saving, { dir = it }, { preview = it }, { saveAll(current) }) {
                 val appId = item.appId.takeIf { it > 0 } ?: store.settings.value.appId
-                store.downloads.enqueue(item, appId)
-                store.message("已加入下载队列")
+                val added = store.downloads.enqueue(item, appId)
+                store.message(if (added) t("已加入下载队列") else t("已在下载队列中"))
             }
             error != null -> Box(Modifier.fillMaxSize(), Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    EmptyState(Icons.Rounded.CloudOff, "读取文件列表失败", detail = error.orEmpty())
-                    TextButton({ attempt++ }) { Text("重试") }
+                    EmptyState(Icons.Rounded.CloudOff, t("读取文件列表失败"), detail = error.orEmpty())
+                    TextButton({ attempt++ }) { Text(t("重试")) }
                 }
             }
             !local && !session.online ->
-                EmptyState(Icons.Rounded.CloudOff, "未连接到 Steam", detail = "连接后才能浏览还没下载的物品")
+                EmptyState(Icons.Rounded.CloudOff, t("未连接到 Steam"), detail = t("连接后才能浏览还没下载的物品"))
             else -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
         }
     }
@@ -154,20 +155,24 @@ private fun FileList(
     ) {
         item {
             Column(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+                val totalSize = formatBytes(source.files.sumOf { it.size })
                 Text(
-                    "${source.files.size} 个文件 · ${formatBytes(source.files.sumOf { it.size })} · " +
-                        if (source.local) "本地" else "云端，点按即可预览",
+                    if (source.local) {
+                        t("{0} 个文件 · {1} · 本地", source.files.size, totalSize)
+                    } else {
+                        t("{0} 个文件 · {1} · 云端，点按即可预览", source.files.size, totalSize)
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (!source.local) {
                     Button(onDownloadAll, Modifier.fillMaxWidth().padding(top = 8.dp)) {
                         Icon(Icons.Rounded.Download, null)
-                        Text("  下载整个物品")
+                        Text("  " + t("下载整个物品"))
                     }
                 } else if ((source as? LocalSource)?.public == true) {
                     Text(
-                        "已在${LocalPlatformUi.current.deviceName}的 下载/WorkshopManager 里",
+                        t("已在{0}的 下载/WorkshopManager 里", LocalPlatformUi.current.deviceName),
                         Modifier.padding(top = 4.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
@@ -175,26 +180,26 @@ private fun FileList(
                 } else if (LocalPlatformUi.current.canSaveToDownloads) {
                     Button(onSaveAll, Modifier.fillMaxWidth().padding(top = 8.dp), enabled = saving == null) {
                         Icon(Icons.Rounded.SaveAlt, null)
-                        Text("  " + (saving ?: "全部保存到下载目录"))
+                        Text("  " + (saving ?: t("全部保存到下载目录")))
                     }
                 }
             }
         }
         items(folders, key = { "d:${it.path}" }) { folder ->
-            FolderRow(folder.name, "${folder.fileCount} 个文件 · ${formatBytes(folder.size)}", { onFolder(folder.path) })
+            FolderRow(folder.name, t("{0} 个文件 · {1}", folder.fileCount, formatBytes(folder.size)), { onFolder(folder.path) })
         }
         items(files, key = { "f:${it.path}" }) { file ->
             val kind = FileKind.of(file.name)
             FileRow(
                 kind,
                 file.name,
-                "${kind.label} · ${formatBytes(file.size)}",
+                t("{0} · {1}", t(kind.label), formatBytes(file.size)),
                 onDevice = source.cached(file),
                 onClick = { onFile(file) },
             )
         }
         if (folders.isEmpty() && files.isEmpty()) {
-            item { EmptyState(Icons.Rounded.FolderOff, "没有文件", detail = "这个物品里什么都没有") }
+            item { EmptyState(Icons.Rounded.FolderOff, t("没有文件"), detail = t("这个物品里什么都没有")) }
         }
     }
 }

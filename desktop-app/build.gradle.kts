@@ -2,10 +2,15 @@ plugins {
     id("org.jetbrains.kotlin.jvm")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.compose")
+    // Declared here (without applying) so the standalone build puts the Android Gradle plugin on the
+    // same classpath as Compose: when :core is configured, Compose looks up AGP's KMP extension by name.
+    // android-app/build.gradle.kts declares the whole set the same way, so both builds share it.
+    id("org.jetbrains.kotlin.multiplatform") apply false
+    id("com.android.kotlin.multiplatform.library") apply false
 }
 
 group = "app.workshopmanager"
-version = "0.1.0"
+version = providers.gradleProperty("wm.versionName").getOrElse("0.1.0")
 
 dependencies {
     implementation(project(":core"))
@@ -13,7 +18,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.10.2")
     implementation("net.java.dev.jna:jna-platform:5.17.0")
     implementation("me.saket.telephoto:zoomable:0.19.0")
-    implementation("org.json:json:20250517")
+    // 20261213 fixes GHSA-ghc9-756g-vrcv (OOM/DoS on deeply nested input).
+    implementation("org.json:json:20261213")
     testImplementation(kotlin("test"))
 }
 
@@ -83,6 +89,10 @@ val dist = rootDir.parentFile.resolve("build")
 val portableDir = layout.buildDirectory.dir("compose/binaries/main-release/app/Workshop Manager")
 val collectPortable = tasks.register<Sync>("collectPortable") {
     from(portableDir)
+    // License and third-party notices travel with the portable folder too.
+    from(rootDir.parentFile.resolve("LICENSE")) { into("licenses"); rename { "LICENSE.txt" } }
+    from(rootDir.parentFile.resolve("THIRD_PARTY_NOTICES.md")) { into("licenses") }
+    from(rootDir.parentFile.resolve("licenses")) { into("licenses") }
     into(dist.resolve("Workshop Manager"))
 }
 val collectLinuxPackages = tasks.register<Copy>("collectLinuxPackages") {
@@ -106,6 +116,7 @@ tasks.register<Exec>("packageInstaller") {
         compiler,
         "/Qp",
         "/DAppVersion=${project.version}",
+        "/DRepoRoot=${rootDir.parentFile.path}",
         "/DSourceDir=${portableDir.get().asFile}",
         "/DOutputDir=$dist",
         file("packaging/installer.iss").path,

@@ -1,5 +1,6 @@
 package app.workshopmanager.download
 
+import app.workshopmanager.i18n.t
 import `in`.dragonbra.javasteam.enums.EDepotFileFlag
 import `in`.dragonbra.javasteam.types.DepotManifest
 import org.json.JSONObject
@@ -29,7 +30,7 @@ object ContentVerifier {
         for (depot in installed.keys()) {
             val manifestFile = File(dir, "$CONFIG_DIR/${depot}_${installed.getLong(depot)}.manifest")
             // The downloader only records a real manifest ID once a depot has completed.
-            val manifest = DepotManifest.loadFromFile(manifestFile.path) ?: error("下载不完整，缺少内容清单")
+            val manifest = DepotManifest.loadFromFile(manifestFile.path) ?: error(t("下载不完整，缺少内容清单"))
             for (file in manifest.files) {
                 if (EDepotFileFlag.Directory in file.flags || EDepotFileFlag.Symlink in file.flags) continue
                 checkCancelled()

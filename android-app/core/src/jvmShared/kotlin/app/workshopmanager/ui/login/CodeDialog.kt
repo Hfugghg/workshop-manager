@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import app.workshopmanager.i18n.t
 import app.workshopmanager.steam.GuardAuthenticator
 
 /** Steam Guard code prompt. */
@@ -21,11 +22,12 @@ fun CodeDialog(request: GuardAuthenticator.CodeRequest, onAnswer: (String?) -> U
         title = { Text(request.title) },
         text = {
             Column {
-                Text(if (request.previousWrong) "验证码不正确，请重新输入。\n${request.message}" else request.message)
-                OutlinedTextField(code, { code = it }, singleLine = true, label = { Text("验证码") })
+                if (request.previousWrong) Text(t("验证码不正确，请重新输入。"))
+                Text(request.message)
+                OutlinedTextField(code, { code = it }, singleLine = true, label = { Text(t("验证码")) })
             }
         },
-        confirmButton = { TextButton({ onAnswer(code) }, enabled = code.isNotBlank()) { Text("确定") } },
-        dismissButton = { TextButton({ onAnswer(null) }) { Text("取消") } },
+        confirmButton = { TextButton({ onAnswer(code) }, enabled = code.isNotBlank()) { Text(t("确定")) } },
+        dismissButton = { TextButton({ onAnswer(null) }) { Text(t("取消")) } },
     )
 }

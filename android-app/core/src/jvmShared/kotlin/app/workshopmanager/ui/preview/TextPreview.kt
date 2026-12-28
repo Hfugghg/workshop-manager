@@ -8,6 +8,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import app.workshopmanager.i18n.t
 import dev.snipme.highlights.Highlights
 import dev.snipme.highlights.model.BoldHighlight
 import dev.snipme.highlights.model.ColorHighlight
@@ -27,7 +28,9 @@ private const val LINE_WIDTH = 2000
 @Composable
 internal fun TextPreview(file: File) {
     val lines by produceState(emptyList<AnnotatedString>(), file) {
-        value = withContext(Dispatchers.Default) { render(file) }
+        // The file may have been deleted or locked since it was listed; a failed read must not crash.
+        value = runCatching { withContext(Dispatchers.Default) { render(file) } }
+            .getOrElse { listOf(AnnotatedString(t("加载失败"))) }
     }
     MonospaceLines(lines)
 }
@@ -47,7 +50,7 @@ private fun render(file: File): List<AnnotatedString> {
         } while (from < end)
         start = end + 1
     }
-    if (file.length() > MAX_BYTES) lines += AnnotatedString("…… 文件过大，只显示前 256 KB")
+    if (file.length() > MAX_BYTES) lines += AnnotatedString(t("…… 文件过大，只显示前 256 KB"))
     return lines
 }
 

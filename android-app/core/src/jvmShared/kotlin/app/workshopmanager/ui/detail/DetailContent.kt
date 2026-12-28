@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.components.NetworkImage
 import app.workshopmanager.ui.components.THUMB_CARD
 import app.workshopmanager.ui.components.thumbnailUrl
@@ -75,14 +76,17 @@ internal fun DetailContent(
         author()
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Stat("订阅", formatCount(item.subscriptions), accent, Modifier.weight(1f))
-            Stat("收藏", formatCount(item.favorited), accent, Modifier.weight(1f))
-            Stat("评分", if (item.score > 0f) "%.1f".format(item.score * 5) else "-", accent, Modifier.weight(1f))
-            Stat("大小", formatBytes(item.fileSize), accent, Modifier.weight(1f))
+            Stat(t("订阅"), formatCount(item.subscriptions), accent, Modifier.weight(1f))
+            Stat(t("收藏"), formatCount(item.favorited), accent, Modifier.weight(1f))
+            Stat(t("评分"), if (item.score > 0f) "%.1f".format(item.score * 5) else "-", accent, Modifier.weight(1f))
+            Stat(t("大小"), formatBytes(item.fileSize), accent, Modifier.weight(1f))
         }
         Spacer(Modifier.height(14.dp))
         Text(
-            "更新于 ${formatDate(item.timeUpdated)} · ${formatCount(item.views)} 次浏览 · ID ${item.id}",
+            t(
+                "更新于 {0} · {1} 次浏览 · ID {2}",
+                formatDate(item.timeUpdated), formatCount(item.views), item.id,
+            ),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -101,7 +105,7 @@ internal fun DetailContent(
         OutlinedButton(onBrowse, Modifier.fillMaxWidth()) {
             Icon(Icons.Rounded.FolderOpen, null, Modifier.size(18.dp), tint = accent)
             Spacer(Modifier.width(8.dp))
-            Text("浏览文件")
+            Text(t("浏览文件"))
         }
         if (item.screenshots.isNotEmpty()) {
             Spacer(Modifier.height(18.dp))
@@ -118,8 +122,8 @@ internal fun DetailContent(
         if (item.description.isNotBlank()) Description(item.description.trim(), accent)
         Spacer(Modifier.height(20.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            VoteButton(Icons.Rounded.ThumbUp, "赞") { onVote(true) }
-            VoteButton(Icons.Rounded.ThumbDown, "踩") { onVote(false) }
+            VoteButton(Icons.Rounded.ThumbUp, t("赞")) { onVote(true) }
+            VoteButton(Icons.Rounded.ThumbDown, t("踩")) { onVote(false) }
         }
         // Room for the floating action bar.
         Spacer(Modifier.height(130.dp))
@@ -130,7 +134,7 @@ internal fun DetailContent(
 private fun Description(text: String, accent: Color) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Spacer(Modifier.height(20.dp))
-    Text("简介", style = MaterialTheme.typography.titleMedium)
+    Text(t("简介"), style = MaterialTheme.typography.titleMedium)
     Spacer(Modifier.height(6.dp))
     Column(Modifier.fillMaxWidth().animateContentSize().clickable { expanded = !expanded }) {
         Text(
@@ -141,7 +145,7 @@ private fun Description(text: String, accent: Color) {
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            if (expanded) "收起" else "展开全部",
+            if (expanded) t("收起") else t("展开全部"),
             Modifier.padding(vertical = 8.dp),
             style = MaterialTheme.typography.labelLarge,
             color = accent,

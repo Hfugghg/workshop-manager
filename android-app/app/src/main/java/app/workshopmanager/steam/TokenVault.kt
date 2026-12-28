@@ -15,8 +15,8 @@ import javax.crypto.spec.GCMParameterSpec
 
 /** Stores the Steam refresh token encrypted with an AndroidKeyStore AES-GCM key. */
 class TokenVault(private val context: Context) : SecretStore {
-    override fun save(account: String, token: String) {
-        try {
+    override fun save(account: String, token: String): Boolean {
+        return try {
             val cipher = Cipher.getInstance(TRANSFORM)
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
             val encrypted = cipher.doFinal(token.toByteArray(Charsets.UTF_8))
@@ -26,8 +26,10 @@ class TokenVault(private val context: Context) : SecretStore {
                 putString(KEY_TOKEN, Base64.encodeToString(blob, Base64.NO_WRAP))
             }
             Log.i(TAG, "refresh token saved (encrypted)")
+            true
         } catch (t: Throwable) {
             Log.e(TAG, "save failed", t)
+            false
         }
     }
 

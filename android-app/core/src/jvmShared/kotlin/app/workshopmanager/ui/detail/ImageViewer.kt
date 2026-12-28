@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.BackHandler
 import app.workshopmanager.ui.LocalPlatformUi
 import app.workshopmanager.ui.components.fullPreviewModel
@@ -65,13 +66,13 @@ internal fun ImageViewer(images: ImageSet, onClose: () -> Unit) {
             var failed by remember(url) { mutableStateOf(false) }
             Box(Modifier.fillMaxSize(), Alignment.Center) {
                 if (failed) {
-                    Text("图片加载失败", color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                    Text(t("图片加载失败"), color = Color.White, style = MaterialTheme.typography.bodyMedium)
                 } else {
-                    platform.ZoomableImage(model, "图片 ${page + 1}") { failed = true }
+                    platform.ZoomableImage(model, t("图片 {0}", page + 1)) { failed = true }
                 }
             }
         }
-        ViewerButton(Icons.Rounded.Close, "关闭", Modifier.align(Alignment.TopStart), onClose)
+        ViewerButton(Icons.Rounded.Close, t("关闭"), Modifier.align(Alignment.TopStart), onClose)
         if (images.urls.size > 1) {
             Text(
                 "${pager.currentPage + 1} / ${images.urls.size}",
@@ -81,12 +82,12 @@ internal fun ImageViewer(images: ImageSet, onClose: () -> Unit) {
             )
             // A mouse cannot swipe, so there are buttons too.
             if (pager.currentPage > 0) {
-                ViewerButton(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "上一张", Modifier.align(Alignment.CenterStart)) {
+                ViewerButton(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, t("上一张"), Modifier.align(Alignment.CenterStart)) {
                     turn(-1)
                 }
             }
             if (pager.currentPage < images.urls.lastIndex) {
-                ViewerButton(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "下一张", Modifier.align(Alignment.CenterEnd)) {
+                ViewerButton(Icons.AutoMirrored.Rounded.KeyboardArrowRight, t("下一张"), Modifier.align(Alignment.CenterEnd)) {
                     turn(1)
                 }
             }

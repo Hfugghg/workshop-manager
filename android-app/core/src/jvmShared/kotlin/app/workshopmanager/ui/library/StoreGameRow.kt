@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.components.NetworkImage
 import app.workshopmanager.ui.components.bounceClick
 import app.workshopmanager.workshop.StoreGame
@@ -26,7 +27,7 @@ internal fun StoreGameRow(game: StoreGame, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(game.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                "${game.items} 个工坊物品",
+                t("{0} 个工坊物品", game.items),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

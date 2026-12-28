@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.nav.BarItem
 import app.workshopmanager.ui.nav.CompactBar
 
@@ -39,16 +40,16 @@ internal fun SelectionBar(
     val local = selected.count { it.task != null && !it.active }
 
     CompactBar(modifier) {
-        BarItem("下载 $downloadable", onDownload, enabled = downloadable > 0, showLabel = true) {
+        BarItem(t("下载 {0}", downloadable), onDownload, enabled = downloadable > 0, showLabel = true) {
             Icon(Icons.Rounded.Download, null)
         }
-        BarItem("暂停 $active", onPause, enabled = active > 0, showLabel = true) {
+        BarItem(t("暂停 {0}", active), onPause, enabled = active > 0, showLabel = true) {
             Icon(Icons.Rounded.Pause, null)
         }
-        BarItem("取消订阅", onUnsubscribe, enabled = selected.isNotEmpty(), showLabel = true) {
+        BarItem(t("取消订阅"), onUnsubscribe, enabled = selected.isNotEmpty(), showLabel = true) {
             Icon(Icons.Rounded.RemoveCircleOutline, null)
         }
-        BarItem("更多", { more = true }, showLabel = true) {
+        BarItem(t("更多"), { more = true }, showLabel = true) {
             Box {
                 Icon(Icons.Rounded.MoreHoriz, null)
                 DropdownMenu(more, { more = false }) {
@@ -63,10 +64,10 @@ internal fun SelectionBar(
                             },
                         )
                     }
-                    entry("校验修复 $repairable", repairable > 0, onRepair)
-                    entry("复制链接", selected.isNotEmpty(), onCopyLinks)
-                    entry("删除本地文件 $local", local > 0, onDeleteLocal)
-                    entry("反选", true, onInvert)
+                    entry(t("校验修复 {0}", repairable), repairable > 0, onRepair)
+                    entry(t("复制链接"), selected.isNotEmpty(), onCopyLinks)
+                    entry(t("删除本地文件 {0}", local), local > 0, onDeleteLocal)
+                    entry(t("反选"), true, onInvert)
                 }
             }
         }

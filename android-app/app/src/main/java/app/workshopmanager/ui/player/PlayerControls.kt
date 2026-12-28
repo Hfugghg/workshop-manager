@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
+import app.workshopmanager.i18n.t
 
 private val SPEEDS = listOf(2f, 1.5f, 1.25f, 1f, 0.75f, 0.5f)
 
@@ -59,7 +60,7 @@ internal fun PlayerControls(
             onInteraction()
         }) {
             val icon = if (state.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow
-            Icon(icon, if (state.playing) "暂停" else "播放", tint = Color.White)
+            Icon(icon, if (state.playing) t("暂停") else t("播放"), tint = Color.White)
         }
         SeekBar(
             played,
@@ -85,7 +86,7 @@ internal fun PlayerControls(
             speedMenu = true
             onInteraction()
         }) {
-            Text(if (speed == 1f) "倍速" else "${label(speed)}x", color = Color.White)
+            Text(if (speed == 1f) t("倍速") else "${label(speed)}x", color = Color.White)
             DropdownMenu(speedMenu, { speedMenu = false }) {
                 SPEEDS.forEach { option ->
                     DropdownMenuItem(
@@ -106,7 +107,7 @@ internal fun PlayerControls(
         if (onFullscreen != null) {
             IconButton(onFullscreen) {
                 val icon = if (fullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen
-                Icon(icon, if (fullscreen) "退出全屏" else "全屏", tint = Color.White)
+                Icon(icon, if (fullscreen) t("退出全屏") else t("全屏"), tint = Color.White)
             }
         }
     }

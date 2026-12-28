@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardType
+import app.workshopmanager.i18n.t
 import app.workshopmanager.workshop.WorkshopSource
 
 private val PERIODS = listOf(7 to "近一周", 30 to "近一个月", 365 to "近一年")
@@ -47,9 +48,9 @@ private fun MenuChip(
 /** Everything, or only what the account and the people around it saved or made. */
 @Composable
 internal fun SourceChip(source: WorkshopSource, onSelect: (WorkshopSource) -> Unit) {
-    MenuChip(source.label, source != WorkshopSource.Everyone) { close ->
+    MenuChip(t(source.label), source != WorkshopSource.Everyone) { close ->
         WorkshopSource.entries.forEach { option ->
-            DropdownMenuItem({ Text(option.label) }, { close(); onSelect(option) })
+            DropdownMenuItem({ Text(t(option.label)) }, { close(); onSelect(option) })
         }
     }
 }
@@ -58,32 +59,32 @@ internal fun SourceChip(source: WorkshopSource, onSelect: (WorkshopSource) -> Un
 @Composable
 internal fun PeriodChip(days: Int, onSelect: (Int) -> Unit) {
     var custom by rememberSaveable { mutableStateOf(false) }
-    MenuChip(PERIODS.firstOrNull { it.first == days }?.second ?: "近 $days 天", false) { close ->
+    MenuChip(PERIODS.firstOrNull { it.first == days }?.second?.let { t(it) } ?: t("近 {0} 天", days), false) { close ->
         PERIODS.forEach { (value, label) ->
-            DropdownMenuItem({ Text(label) }, { close(); onSelect(value) })
+            DropdownMenuItem({ Text(t(label)) }, { close(); onSelect(value) })
         }
-        DropdownMenuItem({ Text("自定义天数…") }, { close(); custom = true })
+        DropdownMenuItem({ Text(t("自定义天数…")) }, { close(); custom = true })
     }
     if (custom) {
         var text by rememberSaveable { mutableStateOf(days.toString()) }
         val value = text.toIntOrNull()?.takeIf { it in 1..MAX_DAYS }
         AlertDialog(
             onDismissRequest = { custom = false },
-            title = { Text("最热门（近几天）") },
+            title = { Text(t("最热门（近几天）")) },
             text = {
                 OutlinedTextField(
                     text,
                     { input -> text = input.filter(Char::isDigit).take(3) },
-                    label = { Text("天数（1–$MAX_DAYS）") },
+                    label = { Text(t("天数（1–{0}）", MAX_DAYS)) },
                     isError = value == null,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
             },
             confirmButton = {
-                TextButton({ custom = false; value?.let(onSelect) }, enabled = value != null) { Text("确定") }
+                TextButton({ custom = false; value?.let(onSelect) }, enabled = value != null) { Text(t("确定")) }
             },
-            dismissButton = { TextButton({ custom = false }) { Text("取消") } },
+            dismissButton = { TextButton({ custom = false }) { Text(t("取消")) } },
         )
     }
 }

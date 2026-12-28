@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.components.sideScroll
 import app.workshopmanager.ui.discover.FilterSheet
 import app.workshopmanager.workshop.TagGroup
@@ -62,22 +63,22 @@ internal fun SubscriptionToolbar(
         FilterChip(
             selected = !tags.isEmpty,
             onClick = { sheetOpen = true },
-            label = { Text(if (tags.isEmpty) "标签筛选" else "标签筛选 ${tags.size}") },
+            label = { Text(if (tags.isEmpty) t("标签筛选") else t("标签筛选 {0}", tags.size)) },
             leadingIcon = { Icon(Icons.Rounded.Tune, null) },
             shape = CircleShape,
         )
         Spacer(Modifier.weight(1f))
         if (outdated.isNotEmpty()) {
-            TextButton({ onDownload(outdated) }) { Text("更新 ${outdated.size}") }
+            TextButton({ onDownload(outdated) }) { Text(t("更新 {0}", outdated.size)) }
         }
         if (missing.isNotEmpty()) {
             TextButton({ onDownload(missing) }) {
                 Icon(Icons.Rounded.Download, null)
-                Text(" 下载缺失 ${missing.size}")
+                Text(" " + t("下载缺失 {0}", missing.size))
             }
         }
     }
-    if (criteria.narrowed) AppliedFilters(criteria, onChange, groups, "${shown.size}/${all.size} 项")
+    if (criteria.narrowed) AppliedFilters(criteria, onChange, groups, t("{0}/{1} 项", shown.size, all.size))
 
     if (sheetOpen) {
         val counts = remember(all) {
@@ -109,7 +110,7 @@ private fun AppliedFilters(
         Text(result, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         (tags.include + tags.exclude).forEach { tag ->
             val label = labels[tag.lowercase()] ?: tag
-            Removable(if (tag in tags.exclude) "排除 $label" else label) {
+            Removable(if (tag in tags.exclude) t("排除 {0}", label) else label) {
                 onChange(criteria.copy(tags = tags.remove(tag)))
             }
         }
@@ -117,16 +118,16 @@ private fun AppliedFilters(
             Removable(criteria.size.label) { onChange(criteria.copy(size = SizeRange.Any)) }
         }
         if (criteria.subscribed != Age.Any) {
-            Removable("订阅于${criteria.subscribed.label}") { onChange(criteria.copy(subscribed = Age.Any)) }
+            Removable(t("订阅于{0}", criteria.subscribed.label)) { onChange(criteria.copy(subscribed = Age.Any)) }
         }
         if (criteria.updated != Age.Any) {
-            Removable("更新于${criteria.updated.label}") { onChange(criteria.copy(updated = Age.Any)) }
+            Removable(t("更新于{0}", criteria.updated.label)) { onChange(criteria.copy(updated = Age.Any)) }
         }
         if (criteria.vote != VoteFilter.Any) {
             Removable(criteria.vote.label) { onChange(criteria.copy(vote = VoteFilter.Any)) }
         }
         TextButton({ onChange(SubscriptionCriteria(sort = criteria.sort, reversed = criteria.reversed)) }) {
-            Text("清除")
+            Text(t("清除"))
         }
     }
 }
@@ -137,7 +138,7 @@ private fun Removable(label: String, onRemove: () -> Unit) {
         selected = false,
         onClick = onRemove,
         label = { Text(label) },
-        trailingIcon = { Icon(Icons.Rounded.Close, "移除") },
+        trailingIcon = { Icon(Icons.Rounded.Close, t("移除")) },
         shape = CircleShape,
     )
 }
@@ -155,25 +156,25 @@ internal fun ConditionsSheet(
         Column(
             Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp),
         ) {
-            Text("排序与条件", style = MaterialTheme.typography.headlineSmall)
-            Choices("排序", SubscriptionSort.entries, criteria.sort, { it.label }) {
+            Text(t("排序与条件"), style = MaterialTheme.typography.headlineSmall)
+            Choices(t("排序"), SubscriptionSort.entries, criteria.sort, { it.label }) {
                 onChange(criteria.copy(sort = it))
             }
             FilterChip(
                 selected = criteria.reversed,
                 onClick = { onChange(criteria.copy(reversed = !criteria.reversed)) },
-                label = { Text("倒序") },
+                label = { Text(t("倒序")) },
                 shape = CircleShape,
             )
-            Choices("大小", SizeRange.entries, criteria.size, { it.label }) { onChange(criteria.copy(size = it)) }
-            Choices("订阅时间", Age.entries, criteria.subscribed, { it.label }) {
+            Choices(t("大小"), SizeRange.entries, criteria.size, { it.label }) { onChange(criteria.copy(size = it)) }
+            Choices(t("订阅时间"), Age.entries, criteria.subscribed, { it.label }) {
                 onChange(criteria.copy(subscribed = it))
             }
-            Choices("更新时间", Age.entries, criteria.updated, { it.label }) {
+            Choices(t("更新时间"), Age.entries, criteria.updated, { it.label }) {
                 onChange(criteria.copy(updated = it))
             }
             if (votesKnown) {
-                Choices("我的投票", VoteFilter.entries, criteria.vote, { it.label }) {
+                Choices(t("我的投票"), VoteFilter.entries, criteria.vote, { it.label }) {
                     onChange(criteria.copy(vote = it))
                 }
             }

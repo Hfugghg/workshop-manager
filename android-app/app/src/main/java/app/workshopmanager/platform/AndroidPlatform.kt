@@ -5,8 +5,10 @@ import android.content.Intent
 import android.os.Build
 import android.os.Environment
 import android.util.Log
+import android.widget.Toast
 import androidx.core.content.edit
 import app.workshopmanager.download.DownloadFolders
+import app.workshopmanager.i18n.t
 import app.workshopmanager.download.DownloadService
 import app.workshopmanager.download.NetworkMonitor
 import app.workshopmanager.steam.TokenVault
@@ -40,7 +42,11 @@ class AndroidPlatform(context: Context) : AppPlatform {
 
     override fun keepDownloadsAlive() {
         runCatching { context.startForegroundService(Intent(context, DownloadService::class.java)) }
-            .onFailure { Log.w("AndroidPlatform", "cannot start the download service", it) }
+            .onFailure {
+                Log.w("AndroidPlatform", "cannot start the download service", it)
+                // Foreground start refusals are otherwise invisible; downloads still run in-app.
+                Toast.makeText(context, t("后台下载受限，请保持应用在前台"), Toast.LENGTH_LONG).show()
+            }
     }
 }
 

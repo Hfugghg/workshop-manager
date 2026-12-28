@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.unit.IntSize
+import app.workshopmanager.i18n.t
 import com.sun.jna.Library
 import com.sun.jna.Memory
 import com.sun.jna.Native
@@ -100,7 +101,7 @@ internal class MpvPlayer(source: String, private val video: Boolean) : Closeable
 
     @Volatile private var running = true
     @Volatile private var size = IntSize.Zero
-    private val handle: Pointer = checkNotNull(mpv.mpv_create()) { "无法启动播放器" }
+    private val handle: Pointer = checkNotNull(mpv.mpv_create()) { t("无法启动播放器") }
     private var renderContext: Pointer? = null
     private val threads = mutableListOf<Thread>()
 
@@ -124,7 +125,7 @@ internal class MpvPlayer(source: String, private val video: Boolean) : Closeable
             "vid" to if (video) "auto" else "no",
         )
         options.forEach { (name, value) -> mpv.mpv_set_option_string(handle, name, value) }
-        check(mpv.mpv_initialize(handle) >= 0) { "无法启动播放器" }
+        check(mpv.mpv_initialize(handle) >= 0) { t("无法启动播放器") }
         if (video) {
             val context = PointerByReference()
             val api = cString("sw")
@@ -172,7 +173,9 @@ internal class MpvPlayer(source: String, private val video: Boolean) : Closeable
             if (event.getInt(0) == EVENT_END_FILE) {
                 // struct mpv_event_end_file { int reason; int error; ... }
                 val data = event.getPointer(16)
-                if (data.getInt(0) == END_FILE_ERROR) error = mpv.mpv_error_string(data.getInt(4))
+                if (data.getInt(0) == END_FILE_ERROR) {
+                    error = t("播放器错误：{0}", mpv.mpv_error_string(data.getInt(4)))
+                }
             }
             position = property("time-pos")?.toDoubleOrNull() ?: position
             duration = property("duration")?.toDoubleOrNull() ?: duration
@@ -189,9 +192,13 @@ internal class MpvPlayer(source: String, private val video: Boolean) : Closeable
         val bitmaps = List(3) { Bitmap() }
         var next = 0
         var buffer: Memory? = null
+        // The parameter array is rebuilt only when the frame size changes; at 60 fps a fresh
+        // native allocation per frame was pure GC churn.
+        var paramArray: Memory? = null
         var bytes = ByteArray(0)
         var rendered = IntSize.Zero
         while (running) {
+          try {
             val shown = size
             val fresh = mpv.mpv_render_context_update(context) and 1L != 0L
             if (shown.width <= 0 || shown.height <= 0 || !fresh && shown == rendered) {
@@ -211,18 +218,25 @@ internal class MpvPlayer(source: String, private val video: Boolean) : Closeable
             dimensions.setInt(0, width)
             dimensions.setInt(4, height)
             strideValue.setLong(0, stride.toLong())
-            val params = renderParams(
+            val params = paramArray ?: renderParams(
                 PARAM_SW_SIZE to dimensions,
                 PARAM_SW_FORMAT to format,
                 PARAM_SW_STRIDE to strideValue,
                 PARAM_SW_POINTER to pixels,
-            )
+            ).also { paramArray = it }
+            // The pixel buffer moves when the frame size changes; the other pointers are stable.
+            params.setPointer(3 * 16L + 8, pixels)
             if (mpv.mpv_render_context_render(context, params) < 0) continue
             pixels.read(0, bytes, 0, bytes.size)
             val bitmap = bitmaps[next]
             next = (next + 1) % bitmaps.size
             val info = ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.OPAQUE)
             if (bitmap.installPixels(info, bytes, stride)) frame = bitmap.asComposeImageBitmap()
+          } catch (e: Throwable) {
+            // A failed frame must show an error instead of a silent black window.
+            error = t("播放器错误：{0}", e.message ?: e.javaClass.simpleName)
+            break
+          }
         }
     }
 

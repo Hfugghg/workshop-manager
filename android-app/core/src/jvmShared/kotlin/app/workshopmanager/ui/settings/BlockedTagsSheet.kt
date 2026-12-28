@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.workshopmanager.i18n.t
 import app.workshopmanager.workshop.TagGroup
 
 /** Picks the tags of the current game that browsing should always leave out. */
@@ -33,9 +34,9 @@ internal fun BlockedTagsSheet(
 ) {
     ModalBottomSheet(onDismiss) {
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(20.dp)) {
-            Text("屏蔽标签", style = MaterialTheme.typography.headlineSmall)
+            Text(t("屏蔽标签"), style = MaterialTheme.typography.headlineSmall)
             Text(
-                if (groups.isEmpty()) "还没有读到这个游戏的标签，先去“发现”页加载一次" else "浏览工坊时不显示带这些标签的物品",
+                if (groups.isEmpty()) t("还没有读到这个游戏的标签，先去“发现”页加载一次") else t("浏览工坊时不显示带这些标签的物品"),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -49,7 +50,7 @@ internal fun BlockedTagsSheet(
                             onClick = { onChange(if (selected) blocked - option.name else blocked + option.name) },
                             label = { Text(option.label) },
                             leadingIcon = if (selected) {
-                                { Icon(Icons.Rounded.Block, "已屏蔽") }
+                                { Icon(Icons.Rounded.Block, t("已屏蔽")) }
                             } else {
                                 null
                             },

@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.workshopmanager.data.AppStore
 import app.workshopmanager.download.DownloadStatus
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.PlatformUi
 import app.workshopmanager.ui.components.formatBytes
 import app.workshopmanager.workshop.WorkshopLinks
@@ -32,8 +33,16 @@ internal class SubscriptionActions(
         subscriptions.filter { it.missing || (it.outdated && it.item.available) }
 
     fun enqueue(subscriptions: List<Subscription>) {
-        subscriptions.forEach { store.downloads.enqueue(it.item, appId) }
-        store.message("已加入队列：${subscriptions.size} 项")
+        // A task that is already waiting or running is skipped; saying "added N" for it was a lie.
+        val added = subscriptions.count { store.downloads.enqueue(it.item, appId) }
+        val skipped = subscriptions.size - added
+        store.message(
+            if (skipped == 0) {
+                t("已加入队列：{0} 项", added)
+            } else {
+                t("已加入 {0} 项，{1} 项已在队列", added, skipped)
+            },
+        )
     }
 
     fun pause(subscriptions: List<Subscription>) {
@@ -44,14 +53,20 @@ internal class SubscriptionActions(
 
     fun copyLinks(subscriptions: List<Subscription>) {
         val links = subscriptions.joinToString("\n") { WorkshopLinks.url(it.item.id) }
-        platform.copyText("工坊链接", links)
-        store.message("已复制 ${subscriptions.size} 个链接")
+        platform.copyText(t("工坊链接"), links)
+        store.message(t("已复制 {0} 个链接", subscriptions.size))
     }
 
     fun unsubscribe(subscriptions: List<Subscription>, alsoDelete: Boolean) {
         store.subscriptions.unsubscribe(subscriptions.map { it.item }) { removed, failed ->
             if (alsoDelete) removed.forEach { store.downloads.delete(it.id) }
-            store.message("已取消订阅 ${removed.size} 项" + if (failed > 0) "，$failed 项失败" else "")
+            store.message(
+                if (failed > 0) {
+                    t("已取消订阅 {0} 项，{1} 项失败", removed.size, failed)
+                } else {
+                    t("已取消订阅 {0} 项", removed.size)
+                },
+            )
         }
     }
 
@@ -70,20 +85,26 @@ internal fun BulkDownloadDialog(
     val free = remember { platform.freeSpace() }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("下载 ${wanted.size} 项？") },
+        title = { Text(t("下载 {0} 项？", wanted.size)) },
         text = {
             Text(
-                "共 ${formatBytes(size)}，${platform.deviceName}剩余 ${formatBytes(free)}。" +
-                    if (size > free) "空间不够放下全部内容。" else ""
+                when {
+                    free == null -> t("共 {0}，{1}剩余空间未知。", formatBytes(size), platform.deviceName)
+                    size > free -> t(
+                        "共 {0}，{1}剩余 {2}。空间不够放下全部内容。",
+                        formatBytes(size), platform.deviceName, formatBytes(free),
+                    )
+                    else -> t("共 {0}，{1}剩余 {2}。", formatBytes(size), platform.deviceName, formatBytes(free))
+                },
             )
         },
         confirmButton = {
             TextButton({
                 onDismiss()
                 onConfirm()
-            }) { Text("下载") }
+            }) { Text(t("下载")) }
         },
-        dismissButton = { TextButton(onDismiss) { Text("返回") } },
+        dismissButton = { TextButton(onDismiss) { Text(t("返回")) } },
     )
 }
 
@@ -92,16 +113,16 @@ internal fun UnsubscribeDialog(count: Int, onDismiss: () -> Unit, onConfirm: (al
     var alsoDelete by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("取消订阅 $count 项？") },
+        title = { Text(t("取消订阅 {0} 项？", count)) },
         text = {
             Column {
-                Text("会从你的 Steam 账号中移除订阅。")
+                Text(t("会从你的 Steam 账号中移除订阅。"))
                 Row(
                     Modifier.fillMaxWidth().clickable { alsoDelete = !alsoDelete },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Checkbox(alsoDelete, { alsoDelete = it })
-                    Text("同时删除本地文件")
+                    Text(t("同时删除本地文件"))
                 }
             }
         },
@@ -109,9 +130,9 @@ internal fun UnsubscribeDialog(count: Int, onDismiss: () -> Unit, onConfirm: (al
             TextButton({
                 onDismiss()
                 onConfirm(alsoDelete)
-            }) { Text("取消订阅") }
+            }) { Text(t("取消订阅")) }
         },
-        dismissButton = { TextButton(onDismiss) { Text("返回") } },
+        dismissButton = { TextButton(onDismiss) { Text(t("返回")) } },
     )
 }
 
@@ -119,14 +140,14 @@ internal fun UnsubscribeDialog(count: Int, onDismiss: () -> Unit, onConfirm: (al
 internal fun DeleteLocalDialog(count: Int, deviceName: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("删除 $count 项本地文件？") },
-        text = { Text("只删除${deviceName}上的文件，Steam 订阅不受影响。") },
+        title = { Text(t("删除 {0} 项本地文件？", count)) },
+        text = { Text(t("只删除{0}上的文件，Steam 订阅不受影响。", deviceName)) },
         confirmButton = {
             TextButton({
                 onDismiss()
                 onConfirm()
-            }) { Text("删除") }
+            }) { Text(t("删除")) }
         },
-        dismissButton = { TextButton(onDismiss) { Text("返回") } },
+        dismissButton = { TextButton(onDismiss) { Text(t("返回")) } },
     )
 }

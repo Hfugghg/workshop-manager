@@ -13,6 +13,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.workshopmanager.data.AppStore
 import app.workshopmanager.data.AuthorController
 import app.workshopmanager.data.AuthorState
+import app.workshopmanager.i18n.I18n
+import app.workshopmanager.i18n.t
 import app.workshopmanager.workshop.TagFilter
 import app.workshopmanager.workshop.TagGroup
 import kotlinx.coroutines.CancellationException
@@ -31,7 +33,9 @@ internal fun rememberAuthorFilter(store: AppStore, controller: AuthorController,
     val feed by store.discover.feed.collectAsStateWithLifecycle()
     val current = store.settings.collectAsStateWithLifecycle().value.appId
     val appId = state.appId
-    val own by produceState<Pair<Int, List<TagGroup>>?>(null, appId, current) {
+    // Sections are fetched per language, so a language switch has to fetch them again.
+    val language = I18n.language.value
+    val own by produceState<Pair<Int, List<TagGroup>>?>(null, appId, current, language) {
         if (appId != current) {
             value = appId to try {
                 store.tagCatalog.load(appId)
@@ -58,7 +62,7 @@ internal fun FilterButton(filter: TagFilter, onOpen: () -> Unit) {
     FilterChip(
         selected = !filter.isEmpty,
         onClick = onOpen,
-        label = { Text(if (filter.isEmpty) "筛选" else "筛选 ${filter.size}") },
+        label = { Text(if (filter.isEmpty) t("筛选") else t("筛选 {0}", filter.size)) },
         leadingIcon = { Icon(Icons.Rounded.Tune, null) },
         shape = CircleShape,
     )

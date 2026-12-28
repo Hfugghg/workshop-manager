@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.workshopmanager.download.DownloadStatus
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.components.NetworkImage
 import app.workshopmanager.ui.components.THUMB_ROW
 import app.workshopmanager.ui.components.thumbnailUrl
@@ -102,10 +103,10 @@ internal fun SubscriptionRow(
         Box(Modifier.size(48.dp), Alignment.Center) {
             when {
                 selecting -> Checkbox(selected, onCheckedChange = { onClick() })
-                subscription.active -> IconButton(onPause) { Icon(Icons.Rounded.Pause, "暂停") }
+                subscription.active -> IconButton(onPause) { Icon(Icons.Rounded.Pause, t("暂停")) }
                 subscription.outdated && item.available ->
-                    IconButton(onDownload) { Icon(Icons.Rounded.SystemUpdateAlt, "更新") }
-                subscription.missing -> IconButton(onDownload) { Icon(Icons.Rounded.Download, "下载") }
+                    IconButton(onDownload) { Icon(Icons.Rounded.SystemUpdateAlt, t("更新")) }
+                subscription.missing -> IconButton(onDownload) { Icon(Icons.Rounded.Download, t("下载")) }
                 else -> MoreButton(subscription, menu)
             }
         }
@@ -115,7 +116,7 @@ internal fun SubscriptionRow(
 @Composable
 private fun MoreButton(subscription: Subscription, menu: RowMenu) {
     var open by remember { mutableStateOf(false) }
-    IconButton({ open = true }) { Icon(Icons.Rounded.MoreVert, "更多") }
+    IconButton({ open = true }) { Icon(Icons.Rounded.MoreVert, t("更多")) }
     DropdownMenu(open, { open = false }) {
         @Composable
         fun entry(label: String, onClick: () -> Unit) {
@@ -127,22 +128,24 @@ private fun MoreButton(subscription: Subscription, menu: RowMenu) {
                 },
             )
         }
-        entry("复制链接", menu.onCopyLink)
-        if (subscription.repairable) entry("校验修复", menu.onRepair)
-        if (subscription.task != null) entry("删除本地文件", menu.onDeleteLocal)
-        entry("取消订阅", menu.onUnsubscribe)
+        entry(t("复制链接"), menu.onCopyLink)
+        if (subscription.repairable) entry(t("校验修复"), menu.onRepair)
+        if (subscription.task != null) entry(t("删除本地文件"), menu.onDeleteLocal)
+        entry(t("取消订阅"), menu.onUnsubscribe)
     }
 }
 
 private fun state(subscription: Subscription): String {
-    if (!subscription.item.available) return "已失效" + if (subscription.downloaded) " · 本地有副本" else ""
+    if (!subscription.item.available) {
+        return if (subscription.downloaded) t("已失效 · 本地有副本") else t("已失效")
+    }
     val task = subscription.task
     return when (task?.status) {
-        null, DownloadStatus.Cancelled -> "未下载"
-        DownloadStatus.Queued -> "排队中"
-        DownloadStatus.Running -> "下载中 ${(task.progress * 100).toInt()}%"
-        DownloadStatus.Paused -> "已暂停"
-        DownloadStatus.Failed -> "下载失败"
-        DownloadStatus.Done -> if (subscription.outdated) "有更新" else "✓ 已下载"
+        null, DownloadStatus.Cancelled -> t("未下载")
+        DownloadStatus.Queued -> t("排队中")
+        DownloadStatus.Running -> t("下载中 {0}%", (task.progress * 100).toInt())
+        DownloadStatus.Paused -> t("已暂停")
+        DownloadStatus.Failed -> t("下载失败")
+        DownloadStatus.Done -> if (subscription.outdated) t("有更新") else t("✓ 已下载")
     }
 }

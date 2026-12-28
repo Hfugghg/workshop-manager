@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.workshopmanager.i18n.t
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
@@ -28,12 +29,12 @@ internal fun CredentialForm(onQr: () -> Unit, onPassword: (user: String, passwor
     // Deliberately not saveable: the password must only ever live in memory.
     val password = remember { TextFieldState() }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Button(onQr, Modifier.fillMaxWidth().height(56.dp)) { Text("用 Steam App 扫码登录") }
-        OutlinedTextField(user, { user = it }, Modifier.fillMaxWidth(), label = { Text("账号名") }, singleLine = true)
+        Button(onQr, Modifier.fillMaxWidth().height(56.dp)) { Text(t("用 Steam App 扫码登录")) }
+        OutlinedTextField(user, { user = it }, Modifier.fillMaxWidth(), label = { Text(t("账号名")) }, singleLine = true)
         OutlinedSecureTextField(
             password,
             Modifier.fillMaxWidth(),
-            label = { Text("密码（不保存）") },
+            label = { Text(t("密码（不保存）")) },
             textObfuscationMode = TextObfuscationMode.Hidden,
         )
         FilledTonalButton(
@@ -43,6 +44,6 @@ internal fun CredentialForm(onQr: () -> Unit, onPassword: (user: String, passwor
             },
             Modifier.fillMaxWidth().height(52.dp),
             enabled = user.isNotBlank() && password.text.isNotEmpty(),
-        ) { Text("账号密码登录") }
+        ) { Text(t("账号密码登录")) }
     }
 }

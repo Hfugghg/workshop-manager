@@ -32,4 +32,10 @@ class DownloadFolders(private val privateRoot: File, private val publicRoot: Fil
 
     /** Whether the user can already see [file] in the Download folder. */
     fun isPublic(file: File): Boolean = publicRoot != null && file.startsWith(publicRoot)
+
+    /** Bytes free where new items go, or null when the system cannot tell. */
+    fun freeSpace(): Long? = runCatching {
+        val root = publicRoot ?: privateRoot
+        generateSequence(root) { it.parentFile }.firstOrNull { it.exists() }?.usableSpace
+    }.getOrNull()
 }

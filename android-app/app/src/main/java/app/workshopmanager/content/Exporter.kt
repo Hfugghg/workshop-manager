@@ -8,6 +8,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
+import app.workshopmanager.i18n.t
 import java.io.File
 
 /** Hands files from the app's private storage to the rest of the phone. */
@@ -27,10 +28,16 @@ object Exporter {
             )
             put(MediaStore.Downloads.IS_PENDING, 1)
         }
-        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: error("无法创建文件")
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: error(t("无法创建文件"))
         try {
-            resolver.openOutputStream(uri)!!.use { output -> source.inputStream().use { it.copyTo(output) } }
-            resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+            val output = resolver.openOutputStream(uri) ?: error(t("保存失败"))
+            output.use { out -> source.inputStream().use { it.copyTo(out) } }
+            // A file left pending never shows up in Downloads, so a failed update must not be silent.
+            val updated = resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+            if (updated == 0) {
+                resolver.delete(uri, null, null)
+                error(t("保存失败"))
+            }
         } catch (t: Throwable) {
             resolver.delete(uri, null, null)
             throw t

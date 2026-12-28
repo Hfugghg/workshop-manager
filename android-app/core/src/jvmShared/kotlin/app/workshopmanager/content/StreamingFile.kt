@@ -91,10 +91,14 @@ class StreamingFile(
     /** Bumped whenever a waiting reader has something to look at. */
     private val changes = MutableStateFlow(0)
     private val _complete = MutableStateFlow<File?>(null)
+    private val _error = MutableStateFlow<String?>(null)
     private val _fraction = MutableStateFlow(0f)
 
     /** The finished file, once there is one. */
     val complete = _complete.asStateFlow()
+
+    /** Why the whole file could not be saved after it arrived; reset with each new file. */
+    val error = _error.asStateFlow()
 
     /** How much of the file has arrived. */
     val fraction = _fraction.asStateFlow()
@@ -292,10 +296,23 @@ class StreamingFile(
 
     /** Windows cannot rename an open file, so it is reopened under its final name. */
     private fun finish() {
-        data.close()
-        val renamed = part.renameTo(target)
-        data = RandomAccessFile(if (renamed) target else part, "r")
-        if (renamed) _complete.value = target
+        try {
+            data.close()
+            val renamed = part.renameTo(target)
+            data = RandomAccessFile(if (renamed) target else part, "r")
+            if (renamed) _complete.value = target else failFinish(null)
+        } catch (e: Throwable) {
+            failFinish(e)
+        }
+    }
+
+    /**
+     * The piece's index is already in [loaded], so start()'s catch would drop a failed [finish];
+     * say why saving failed instead. The .part file is left alone until [close].
+     */
+    private fun failFinish(error: Throwable?) {
+        error?.printStackTrace()
+        _error.value = error?.message?.takeIf { it.isNotBlank() } ?: "finish failed"
     }
 
     override fun close() {

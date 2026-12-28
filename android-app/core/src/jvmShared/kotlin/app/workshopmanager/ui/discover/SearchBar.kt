@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
+import app.workshopmanager.i18n.t
 
 @Composable
 internal fun SearchBar(query: String, onSearch: (String) -> Unit) {
@@ -30,14 +31,14 @@ internal fun SearchBar(query: String, onSearch: (String) -> Unit) {
         value = text,
         onValueChange = { text = it },
         modifier = Modifier.fillMaxWidth(),
-        placeholder = { Text("搜索创意工坊…") },
+        placeholder = { Text(t("搜索创意工坊…")) },
         leadingIcon = { Icon(Icons.Rounded.Search, null) },
         trailingIcon = {
             if (text.isNotEmpty()) {
                 IconButton({
                     text = ""
                     if (query.isNotEmpty()) onSearch("")
-                }) { Icon(Icons.Rounded.Close, "清除") }
+                }) { Icon(Icons.Rounded.Close, t("清除")) }
             }
         },
         singleLine = true,

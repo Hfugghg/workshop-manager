@@ -39,6 +39,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.components.NetworkImage
 import app.workshopmanager.ui.components.capsuleImage
 
@@ -80,30 +81,30 @@ internal fun SubscriptionsTopBar(
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        if (appId == 0) "选择游戏" else gameName,
+                        if (appId == 0) t("选择游戏") else gameName,
                         Modifier.weight(1f, fill = false),
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Icon(Icons.Rounded.ArrowDropDown, "切换游戏")
+                    Icon(Icons.Rounded.ArrowDropDown, t("切换游戏"))
                 }
                 Text(
-                    "$total 项订阅",
+                    t("{0} 项订阅", total),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-        IconButton(onSearch) { Icon(Icons.Rounded.Search, "搜索") }
-        if (onRefresh != null) IconButton(onRefresh) { Icon(Icons.Rounded.Refresh, "刷新") }
+        IconButton(onSearch) { Icon(Icons.Rounded.Search, t("搜索")) }
+        if (onRefresh != null) IconButton(onRefresh) { Icon(Icons.Rounded.Refresh, t("刷新")) }
         IconButton(onConditions) {
             Icon(
-                Icons.AutoMirrored.Rounded.Sort, "排序与条件",
+                Icons.AutoMirrored.Rounded.Sort, t("排序与条件"),
                 tint = if (sortChanged) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             )
         }
-        IconButton(onManage, enabled = canManage) { Icon(Icons.Rounded.Checklist, "批量管理") }
+        IconButton(onManage, enabled = canManage) { Icon(Icons.Rounded.Checklist, t("批量管理")) }
     }
 }
 
@@ -115,15 +116,15 @@ internal fun SearchBar(query: String, onQuery: (String) -> Unit, onClose: () -> 
         Modifier.fillMaxWidth().height(BarHeight).padding(horizontal = ButtonEdge),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "退出搜索") }
+        IconButton(onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("退出搜索")) }
         TextField(
             query,
             onQuery,
             Modifier.weight(1f).focusRequester(focus),
-            placeholder = { Text("在订阅中搜索名称") },
+            placeholder = { Text(t("在订阅中搜索名称")) },
             trailingIcon = {
                 if (query.isNotEmpty()) {
-                    IconButton({ onQuery("") }) { Icon(Icons.Rounded.Close, "清除") }
+                    IconButton({ onQuery("") }) { Icon(Icons.Rounded.Close, t("清除")) }
                 }
             },
             singleLine = true,
@@ -143,9 +144,9 @@ internal fun SelectionTopBar(count: Int, onClose: () -> Unit, onSelectAll: () ->
         Modifier.fillMaxWidth().height(BarHeight).padding(horizontal = ButtonEdge),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClose) { Icon(Icons.Rounded.Close, "退出多选") }
-        Text("已选 $count 项", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        TextButton(onSelectAll) { Text("全选") }
+        IconButton(onClose) { Icon(Icons.Rounded.Close, t("退出多选")) }
+        Text(t("已选 {0} 项", count), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        TextButton(onSelectAll) { Text(t("全选")) }
     }
 }
 

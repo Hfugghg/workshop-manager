@@ -9,9 +9,10 @@ import java.util.Base64
  * Encrypts the refresh token with Windows DPAPI, so that only the same Windows user can read it.
  */
 class DpapiSecretStore(private val prefs: Preferences) : SecretStore {
-    override fun save(account: String, token: String) {
+    override fun save(account: String, token: String): Boolean {
         val encrypted = Crypt32Util.cryptProtectData(token.toByteArray(Charsets.UTF_8))
         prefs.put(mapOf(ACCOUNT to account, TOKEN to Base64.getEncoder().encodeToString(encrypted)))
+        return true
     }
 
     override fun load(): Pair<String, String>? = runCatching {
@@ -35,8 +36,10 @@ class DpapiSecretStore(private val prefs: Preferences) : SecretStore {
 class MemorySecretStore : SecretStore {
     @Volatile private var saved: Pair<String, String>? = null
 
-    override fun save(account: String, token: String) {
+    override fun save(account: String, token: String): Boolean {
         saved = account to token
+        // This run only: the next launch has to log in again, so report it as not persisted.
+        return false
     }
 
     override fun load() = saved

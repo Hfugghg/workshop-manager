@@ -1,9 +1,14 @@
 package app.workshopmanager.steam
 
+import app.workshopmanager.i18n.t
 import `in`.dragonbra.javasteam.steam.handlers.steamapps.License
 import `in`.dragonbra.javasteam.steam.handlers.steamapps.PICSRequest
 import `in`.dragonbra.javasteam.steam.handlers.steamapps.SteamApps
+import `in`.dragonbra.javasteam.steam.handlers.steamapps.callback.PICSProductInfoCallback
 import `in`.dragonbra.javasteam.types.KeyValue
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 /**
  * Resolves the account's owned games/applications from its license packages:
@@ -12,6 +17,9 @@ import `in`.dragonbra.javasteam.types.KeyValue
 object OwnedGames {
     private const val PKG_BATCH = 100
     private const val APP_BATCH = 200
+
+    /** A stuck CM must not leave the library "loading" forever. */
+    private const val PICS_TIMEOUT_MS = 30_000L
     private val KINDS = setOf("game", "application")
 
     fun fetch(apps: SteamApps, licenses: List<License>, progress: (String) -> Unit): List<OwnedGame> {
@@ -19,14 +27,15 @@ object OwnedGames {
         val pkgs = HashMap<Int, KeyValue>()
         var done = 0
         for (chunk in pkgIds.chunked(PKG_BATCH)) {
-            progress("读取许可证包 ${minOf(done + chunk.size, pkgIds.size)}/${pkgIds.size}")
+            progress(t("读取许可证包 {0}/{1}", minOf(done + chunk.size, pkgIds.size), pkgIds.size))
             val reqs = chunk.map { PICSRequest(id = it) }
-            val result = apps.picsGetProductInfo(emptyList(), reqs, false).runBlock()
-            for (cb in result.results) {
+            for (cb in pics(apps, emptyList(), reqs)) {
                 for ((id, info) in cb.packages) pkgs[id] = info.keyValues
             }
             done += chunk.size
         }
+        // A complete response that resolved none of the licences is a failure, not an empty library.
+        check(pkgIds.isEmpty() || pkgs.isNotEmpty()) { t("Steam 未返回游戏库信息，请重试") }
 
         val appIds = LinkedHashSet<Int>()
         for (kv in pkgs.values) {
@@ -39,10 +48,9 @@ object OwnedGames {
         val out = ArrayList<OwnedGame>()
         var fetched = 0
         for (chunk in appIds.chunked(APP_BATCH)) {
-            progress("读取应用信息 ${minOf(fetched + chunk.size, appIds.size)}/${appIds.size}")
+            progress(t("读取应用信息 {0}/{1}", minOf(fetched + chunk.size, appIds.size), appIds.size))
             val reqs = chunk.map { PICSRequest(id = it) }
-            val result = apps.picsGetProductInfo(reqs, emptyList(), false).runBlock()
-            for (cb in result.results) {
+            for (cb in pics(apps, reqs, emptyList())) {
                 for ((id, info) in cb.apps) {
                     val kv = info.keyValues
                     val common = kv["common"]
@@ -56,6 +64,26 @@ object OwnedGames {
         }
         out.sortWith(compareBy({ !it.hasWorkshop }, { it.name.lowercase() }))
         return out
+    }
+
+    /**
+     * PICS responses carry no per-product EResult; a failed or unfinished job is the failure signal.
+     * The blocking wait is bounded so a stuck CM returns control instead of hanging the library.
+     */
+    private fun pics(
+        apps: SteamApps,
+        appReqs: List<PICSRequest>,
+        pkgReqs: List<PICSRequest>,
+    ): List<PICSProductInfoCallback> {
+        val result = try {
+            apps.picsGetProductInfo(appReqs, pkgReqs, false).toFuture().get(PICS_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        } catch (e: TimeoutException) {
+            throw IllegalStateException(t("读取游戏库超时，请稍后重试"), e)
+        } catch (e: ExecutionException) {
+            throw IllegalStateException(t("读取游戏库失败，请稍后重试"), e.cause ?: e)
+        }
+        check(result.complete && !result.failed) { t("Steam 未返回完整的游戏库信息，请重试") }
+        return result.results
     }
 
     private fun hasWorkshop(kv: KeyValue): Boolean {

@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.workshopmanager.data.AppStore
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.nav.LocalBarPadding
 
 @Composable
@@ -45,19 +46,19 @@ fun MeScreen(
             .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = LocalBarPadding.current + 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("我的", style = MaterialTheme.typography.headlineLarge)
+        Text(t("我的"), style = MaterialTheme.typography.headlineLarge)
         ProfileCard(session, settings.dataSaver, onLogin = onLogin, onLogout = store.session::logout)
         SettingsGroup {
-            LinkRow(Icons.Rounded.ManageAccounts, "Steam 账号设置", "偏好、语言、通知、隐私和安全", onSteamSettings)
+            LinkRow(Icons.Rounded.ManageAccounts, t("Steam 账号设置"), t("偏好、语言、通知、隐私和安全"), onSteamSettings)
         }
         SettingsGroup {
-            LinkRow(Icons.Rounded.Settings, "设置", "本应用的外观、下载、浏览和网络", onSettings)
-            LinkRow(Icons.Rounded.Terminal, "运行日志", "连接与下载的诊断信息", onLogs)
-            LinkRow(Icons.Rounded.Gavel, "使用须知与免责声明", "版权、账号与安全说明", onNotice)
+            LinkRow(Icons.Rounded.Settings, t("设置"), t("本应用的外观、下载、浏览和网络"), onSettings)
+            LinkRow(Icons.Rounded.Terminal, t("运行日志"), t("连接与下载的诊断信息"), onLogs)
+            LinkRow(Icons.Rounded.Gavel, t("使用须知与免责声明"), t("版权、账号与安全说明"), onNotice)
         }
         Spacer(Modifier.height(4.dp))
         Text(
-            "非官方客户端，与 Valve 无关。仅可下载账号拥有的应用内容。",
+            t("非官方客户端，与 Valve 无关。仅可下载账号拥有的应用内容。"),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

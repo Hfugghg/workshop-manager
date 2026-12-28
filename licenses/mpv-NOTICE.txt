@@ -1,0 +1,16 @@
+libmpv notice
+=============
+
+The Windows build of Workshop Manager bundles libmpv-2.dll (a shared-library build of
+mpv, https://mpv.io) to play video and audio. The bundled DLL comes from
+zhongfly/mpv-winbuild (https://github.com/zhongfly/mpv-winbuild/releases), built with the
+LGPL option of mpv.
+
+mpv itself is licensed under the GNU General Public License v2 or later, with the option
+of the GNU Lesser General Public License v2.1 or later for the shared-library build; the
+bundled DLL is the LGPL build. The LGPL 2.1 text is in licenses/LGPL-2.1.txt, and the
+corresponding source is available from the URLs above and from
+https://github.com/mpv-player/mpv.
+
+On Linux the player uses the libmpv package supplied by the distribution instead of a
+bundled copy.

@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.components.NetworkImage
 import app.workshopmanager.ui.components.THUMB_BANNER
 import app.workshopmanager.ui.components.thumbnailUrl
@@ -92,7 +93,7 @@ private fun HeroPage(label: String, index: Int, item: WorkshopItem, modifier: Mo
         )
         Column(Modifier.align(Alignment.BottomStart).padding(20.dp)) {
             Text(
-                "$label · ${index + 1}",
+                t("{0} · {1}", label, index + 1),
                 Modifier.clip(CircleShape).background(AccentBrush).padding(horizontal = 10.dp, vertical = 4.dp),
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.White,
@@ -106,7 +107,7 @@ private fun HeroPage(label: String, index: Int, item: WorkshopItem, modifier: Mo
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                "${formatCount(item.subscriptions)} 订阅 · ${formatBytes(item.fileSize)}",
+                t("{0} 订阅 · {1}", formatCount(item.subscriptions), formatBytes(item.fileSize)),
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.75f),
             )

@@ -48,6 +48,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.workshopmanager.data.AppStore
+import app.workshopmanager.i18n.t
+import app.workshopmanager.steam.messageText
 import app.workshopmanager.ui.components.EmptyState
 import app.workshopmanager.ui.components.ItemCard
 import app.workshopmanager.ui.components.LocalWideLayout
@@ -112,10 +114,10 @@ fun DiscoverScreen(
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) {
-                            GameSwitcher(settings.appId, settings.appName, session.online, session.message, onPickGame)
+                            GameSwitcher(settings.appId, settings.appName, session.online, session.messageText, onPickGame)
                         }
                         if (!LocalPlatformUi.current.canPullToRefresh && settings.appId != 0) {
-                            IconButton(store.discover::refresh) { Icon(Icons.Rounded.Refresh, "刷新") }
+                            IconButton(store.discover::refresh) { Icon(Icons.Rounded.Refresh, t("刷新")) }
                         }
                     }
                     if (settings.appId != 0) {
@@ -137,15 +139,15 @@ fun DiscoverScreen(
             if (settings.appId == 0) {
                 item(span = StaggeredGridItemSpan.FullLine, key = "pick") {
                     EmptyState(
-                        Icons.Rounded.VideogameAsset, "先选一个游戏", detail = "从你的游戏库里选择，浏览它的创意工坊",
-                        action = "打开游戏库", onAction = onPickGame,
+                        Icons.Rounded.VideogameAsset, t("先选一个游戏"), detail = t("从你的游戏库里选择，浏览它的创意工坊"),
+                        action = t("打开游戏库"), onAction = onPickGame,
                     )
                 }
             }
 
             if (showHero) {
                 item(span = StaggeredGridItemSpan.FullLine, key = "hero") {
-                    HeroPager(feed.sort.label, feed.items.take(HERO_COUNT), onOpen)
+                    HeroPager(t(feed.sort.label), feed.items.take(HERO_COUNT), onOpen)
                 }
             }
 
@@ -172,15 +174,15 @@ fun DiscoverScreen(
             item(span = StaggeredGridItemSpan.FullLine, key = "footer") {
                 when {
                     feed.error != null -> EmptyState(
-                        Icons.Rounded.CloudOff, "加载失败", detail = feed.error.orEmpty(),
-                        action = "重试", onAction = store.discover::retry,
+                        Icons.Rounded.CloudOff, t("加载失败"), detail = feed.error.orEmpty(),
+                        action = t("重试"), onAction = store.discover::retry,
                     )
                     feed.loading && feed.items.isNotEmpty() ->
                         Box(Modifier.fillMaxWidth().padding(20.dp), Alignment.Center) {
                             CircularProgressIndicator(Modifier.size(28.dp))
                         }
                     feed.loaded && !feed.loading && feed.items.isEmpty() ->
-                        EmptyState(Icons.Rounded.SearchOff, "没有找到内容", detail = "换个关键词、标签或游戏试试")
+                        EmptyState(Icons.Rounded.SearchOff, t("没有找到内容"), detail = t("换个关键词、标签或游戏试试"))
                 }
             }
         }

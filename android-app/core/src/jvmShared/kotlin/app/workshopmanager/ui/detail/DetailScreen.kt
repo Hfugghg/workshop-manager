@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.workshopmanager.data.AppStore
 import app.workshopmanager.download.DownloadStatus
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.LocalPlatformUi
 import app.workshopmanager.ui.components.NetworkImage
 import app.workshopmanager.ui.components.THUMB_CARD
@@ -91,7 +92,7 @@ fun DetailScreen(
         try {
             block()
         } catch (e: TimeoutCancellationException) {
-            store.message("请求超时")
+            store.message(t("请求超时"))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -104,7 +105,7 @@ fun DetailScreen(
         busy = true
         scope.launch {
             try {
-                guard("操作失败", block)
+                guard(t("操作失败"), block)
             } finally {
                 busy = false
             }
@@ -113,10 +114,10 @@ fun DetailScreen(
 
     LaunchedEffect(id, session.online) {
         if (!session.online || memory.detailsRead) return@LaunchedEffect
-        guard("读取详情失败") {
+        guard(t("读取详情失败")) {
             val fresh = store.api.details(listOf(id)).firstOrNull()
             if (fresh == null) {
-                store.message("找不到这个工坊物品")
+                store.message(t("找不到这个工坊物品"))
             } else {
                 item = fresh.copy(previewUrl = fresh.previewUrl.ifEmpty { item.previewUrl })
                 memory.detailsRead = true
@@ -138,7 +139,7 @@ fun DetailScreen(
     LaunchedEffect(id, item.appId, session.online, checkAttempt) {
         if (!session.online || item.appId <= 0 || subscribed != null) return@LaunchedEffect
         checkFailed = false
-        guard("读取订阅状态失败") { subscribed = store.api.isSubscribed(item.appId, id) }
+        guard(t("读取订阅状态失败")) { subscribed = store.api.isSubscribed(item.appId, id) }
         checkFailed = subscribed == null
     }
 
@@ -152,7 +153,7 @@ fun DetailScreen(
                     act {
                         store.api.vote(item.id, up)
                         store.subscriptions.invalidate()
-                        store.message(if (up) "已点赞" else "已点踩")
+                        store.message(if (up) t("已点赞") else t("已点踩"))
                     }
                 },
                 onScreenshot = { openImage(it + 1) },
@@ -199,8 +200,8 @@ fun DetailScreen(
         }
 
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp), Arrangement.SpaceBetween) {
-            RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, "返回", onBack)
-            RoundButton(Icons.Rounded.Share, "分享") {
+            RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, t("返回"), onBack)
+            RoundButton(Icons.Rounded.Share, t("分享")) {
                 val url = "https://steamcommunity.com/sharedfiles/filedetails/?id=${item.id}"
                 platform.shareLink(url, item.title)?.let(store::message)
             }
@@ -228,14 +229,14 @@ fun DetailScreen(
                         store.api.setSubscribed(appId, item.id, !current)
                         subscribed = !current
                         store.subscriptions.invalidate()
-                        store.message(if (current) "已取消订阅" else "已订阅")
+                        store.message(if (current) t("已取消订阅") else t("已订阅"))
                     }
                 }
             },
             onDownload = {
                 when (task?.status) {
                     DownloadStatus.Running, DownloadStatus.Queued -> store.downloads.cancel(item.id)
-                    else -> if (appId > 0) store.downloads.enqueue(item, appId) else store.message("详情还没加载完")
+                    else -> if (appId > 0) store.downloads.enqueue(item, appId) else store.message(t("详情还没加载完"))
                 }
             },
             modifier = Modifier.align(Alignment.BottomCenter),

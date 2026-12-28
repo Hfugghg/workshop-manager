@@ -94,7 +94,8 @@ kotlin {
             dependencies {
                 implementation("com.github.luben:zstd-jni:1.6.0-3")
                 // Android ships org.json; other platforms need it.
-                implementation("org.json:json:20250517")
+                // 20261213 fixes GHSA-ghc9-756g-vrcv (OOM/DoS on deeply nested input).
+                implementation("org.json:json:20261213")
             }
         }
         getByName("desktopTest") {

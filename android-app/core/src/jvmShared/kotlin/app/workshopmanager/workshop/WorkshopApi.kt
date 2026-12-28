@@ -1,7 +1,9 @@
 package app.workshopmanager.workshop
 
+import app.workshopmanager.i18n.t
 import app.workshopmanager.steam.SteamSession
 import app.workshopmanager.steam.avatarUrl
+import app.workshopmanager.steam.text
 import `in`.dragonbra.javasteam.enums.EResult
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesPlayerSteamclient.CPlayer_GetPlayerLinkDetails_Request
 import `in`.dragonbra.javasteam.rpc.service.Player
@@ -25,11 +27,11 @@ class WorkshopApi(private val session: SteamSession) : WorkshopBrowseRepository,
 
     override suspend fun author(id: Long): Author {
         val player = session.client?.getHandler(SteamUnifiedMessages::class.java)?.createService(Player::class.java)
-        check(player != null && session.state.value.online) { "尚未连接到 Steam" }
+        check(player != null && session.state.value.online) { t("尚未连接到 Steam") }
         val request = CPlayer_GetPlayerLinkDetails_Request.newBuilder().addSteamids(id).build()
         val response = withTimeout(TIMEOUT_MS) { player.getPlayerLinkDetails(request).toFuture().await() }
-        check(response.result == EResult.OK) { "读取作者资料失败：${response.result}" }
-        val data = response.body.accountsList.firstOrNull()?.publicData ?: error("找不到这个作者")
+        check(response.result == EResult.OK) { t("读取作者资料失败：{0}", response.result.text()) }
+        val data = response.body.accountsList.firstOrNull()?.publicData ?: error(t("找不到这个作者"))
         return Author(id, data.personaName, avatarUrl(data.shaDigestAvatar.toByteArray(), ""))
     }
 
@@ -37,7 +39,7 @@ class WorkshopApi(private val session: SteamSession) : WorkshopBrowseRepository,
         // App id 0 covers every game; the list of games only comes along with at least one item.
         val request = published(authorId, 0).setNumperpage(1).setReturnApps(true).build()
         val response = call { service -> service.getUserFiles(request).toFuture() }
-        check(response.result == EResult.OK) { "读取作者作品失败：${response.result}" }
+        check(response.result == EResult.OK) { t("读取作者作品失败：{0}", response.result.text()) }
         return response.body.appsList.map { AuthorGame(it.appid, it.name) }
     }
 
@@ -47,7 +49,7 @@ class WorkshopApi(private val session: SteamSession) : WorkshopBrowseRepository,
             .addAllExcludedtags(blocked)
             .build()
         val response = call { service -> service.getUserFiles(request).toFuture() }
-        check(response.result == EResult.OK) { "读取作者作品失败：${response.result}" }
+        check(response.result == EResult.OK) { t("读取作者作品失败：{0}", response.result.text()) }
         return response.body.total
     }
 
@@ -68,7 +70,7 @@ class WorkshopApi(private val session: SteamSession) : WorkshopBrowseRepository,
             returnShortDescription = true
         }.build()
         val response = call { service -> service.getUserFiles(request).toFuture() }
-        check(response.result == EResult.OK) { "读取作者作品失败：${response.result}" }
+        check(response.result == EResult.OK) { t("读取作者作品失败：{0}", response.result.text()) }
         val body = response.body
         val more = body.publishedfiledetailsCount > 0 && page * AUTHOR_PAGE_SIZE < body.total
         return WorkshopPage(
@@ -91,7 +93,7 @@ class WorkshopApi(private val session: SteamSession) : WorkshopBrowseRepository,
                 .setListtype(SUBSCRIPTION_LIST)
                 .build()
             val response = call { service -> service.areFilesInSubscriptionList(request).toFuture() }
-            check(response.result == EResult.OK) { "读取订阅状态失败：${response.result}" }
+            check(response.result == EResult.OK) { t("读取订阅状态失败：{0}", response.result.text()) }
             response.body.filesList.filter { it.inlist }.map { it.publishedfileid }
         }.toSet()
 
@@ -130,7 +132,7 @@ class WorkshopApi(private val session: SteamSession) : WorkshopBrowseRepository,
             returnShortDescription = true
         }.build()
         val response = call { service -> service.queryFiles(request).toFuture() }
-        check(response.result == EResult.OK) { "查询失败：${response.result}" }
+        check(response.result == EResult.OK) { t("查询失败：{0}", response.result.text()) }
         val body = response.body
         val next = body.nextCursor.takeIf { it.isNotEmpty() && it != cursor && body.publishedfiledetailsCount > 0 }
         return WorkshopPage(browsable(body.publishedfiledetailsList, hideMature), body.total, next)
@@ -154,7 +156,7 @@ class WorkshopApi(private val session: SteamSession) : WorkshopBrowseRepository,
     private suspend fun total(builder: CPublishedFile_QueryFiles_Request.Builder): Int {
         val request = builder.setQueryType(WorkshopSort.Rated.queryType).setTotalonly(true).build()
         val response = call { service -> service.queryFiles(request).toFuture() }
-        check(response.result == EResult.OK) { "查询失败：${response.result}" }
+        check(response.result == EResult.OK) { t("查询失败：{0}", response.result.text()) }
         return response.body.total
     }
 
@@ -185,7 +187,7 @@ class WorkshopApi(private val session: SteamSession) : WorkshopBrowseRepository,
             returnShortDescription = true
         }.build()
         val response = call { service -> service.getUserFiles(request).toFuture() }
-        check(response.result == EResult.OK) { "读取收藏失败：${response.result}" }
+        check(response.result == EResult.OK) { t("读取收藏失败：{0}", response.result.text()) }
         val body = response.body
         val next = if (page * PAGE_SIZE < body.total) (page + 1).toString() else null
         return WorkshopPage(browsable(body.publishedfiledetailsList, hide), body.total, next)
@@ -205,7 +207,7 @@ class WorkshopApi(private val session: SteamSession) : WorkshopBrowseRepository,
             stripDescriptionBbcode = true
         }.build()
         val response = call { service -> service.getDetails(request).toFuture() }
-        check(response.result == EResult.OK) { "读取详情失败：${response.result}" }
+        check(response.result == EResult.OK) { t("读取详情失败：{0}", response.result.text()) }
         return response.body.publishedfiledetailsList.filter { it.result == OK }.map { it.toItem() }
     }
 
@@ -221,9 +223,9 @@ class WorkshopApi(private val session: SteamSession) : WorkshopBrowseRepository,
     suspend fun contentRef(itemId: Long): ContentRef {
         val request = CPublishedFile_GetDetails_Request.newBuilder().addPublishedfileids(itemId).build()
         val response = call { service -> service.getDetails(request).toFuture() }
-        check(response.result == EResult.OK) { "读取详情失败：${response.result}" }
+        check(response.result == EResult.OK) { t("读取详情失败：{0}", response.result.text()) }
         val details = response.body.publishedfiledetailsList.firstOrNull { it.result == OK }
-            ?: error("找不到这个工坊物品")
+            ?: error(t("找不到这个工坊物品"))
         return ContentRef(
             details.consumerAppid, details.hcontentFile, details.fileUrl, details.filename, details.fileSize,
         )
@@ -241,7 +243,7 @@ class WorkshopApi(private val session: SteamSession) : WorkshopBrowseRepository,
             returnShortDescription = true
         }.build()
         val response = call { service -> service.getUserFiles(request).toFuture() }
-        check(response.result == EResult.OK) { "读取订阅失败：${response.result}" }
+        check(response.result == EResult.OK) { t("读取订阅失败：{0}", response.result.text()) }
         val body = response.body
         // Removed or hidden items stay listed so that they can still be unsubscribed.
         val items = body.publishedfiledetailsList.map {
@@ -249,7 +251,7 @@ class WorkshopApi(private val session: SteamSession) : WorkshopBrowseRepository,
                 it.toItem()
             } else {
                 WorkshopItem(
-                    it.publishedfileid, appId, "已失效的物品 ${it.publishedfileid}", "",
+                    it.publishedfileid, appId, t("已失效的物品 {0}", it.publishedfileid), "",
                     available = false, timeSubscribed = it.timeSubscribed.toLong(),
                 )
             }
@@ -265,7 +267,7 @@ class WorkshopApi(private val session: SteamSession) : WorkshopBrowseRepository,
             listtype = SUBSCRIPTION_LIST
         }.build()
         val response = call { service -> service.areFilesInSubscriptionList(request).toFuture() }
-        check(response.result == EResult.OK) { "读取订阅状态失败：${response.result}" }
+        check(response.result == EResult.OK) { t("读取订阅状态失败：{0}", response.result.text()) }
         return response.body.filesList.any { it.publishedfileid == itemId && it.inlist }
     }
 
@@ -287,7 +289,7 @@ class WorkshopApi(private val session: SteamSession) : WorkshopBrowseRepository,
             }.build()
             call { service -> service.unsubscribe(request).toFuture() }.result
         }
-        check(result == EResult.OK) { "操作失败：$result" }
+        check(result == EResult.OK) { t("操作失败：{0}", result.text()) }
     }
 
     suspend fun vote(itemId: Long, up: Boolean) {
@@ -296,14 +298,14 @@ class WorkshopApi(private val session: SteamSession) : WorkshopBrowseRepository,
             voteUp = up
         }.build()
         val result = call { service -> service.vote(request).toFuture() }.result
-        check(result == EResult.OK) { "投票失败：$result" }
+        check(result == EResult.OK) { t("投票失败：{0}", result.text()) }
     }
 
     /** The account's votes on the given items: true for up, false for down; unvoted items are absent. */
     override suspend fun votes(ids: List<Long>): Map<Long, Boolean> = ids.chunked(VOTE_BATCH).flatMap { batch ->
         val request = CPublishedFile_GetUserVoteSummary_Request.newBuilder().addAllPublishedfileids(batch).build()
         val response = call { service -> service.getUserVoteSummary(request).toFuture() }
-        check(response.result == EResult.OK) { "读取投票记录失败：${response.result}" }
+        check(response.result == EResult.OK) { t("读取投票记录失败：{0}", response.result.text()) }
         response.body.summariesList.filter { it.voteFor || it.voteAgainst }.map { it.publishedfileid to it.voteFor }
     }.toMap()
 
@@ -311,7 +313,7 @@ class WorkshopApi(private val session: SteamSession) : WorkshopBrowseRepository,
         block: (`in`.dragonbra.javasteam.rpc.service.PublishedFile) -> java.util.concurrent.CompletableFuture<T>,
     ): T {
         val service = session.publishedFile
-        check(service != null && session.state.value.online) { "尚未连接到 Steam" }
+        check(service != null && session.state.value.online) { t("尚未连接到 Steam") }
         return withTimeout(TIMEOUT_MS) { block(service).await() }
     }
 

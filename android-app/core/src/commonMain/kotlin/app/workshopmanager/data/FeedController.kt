@@ -47,6 +47,8 @@ class FeedController(
     private val api: WorkshopBrowseRepository,
     private val settings: StateFlow<Settings>,
     private val tags: WorkshopTagCatalog,
+    /** Steam's language code; declared tags come back localized in it. */
+    private val languageTag: () -> String,
     private val log: (String) -> Unit,
 ) {
     private val _feed = MutableStateFlow(Feed())
@@ -54,6 +56,9 @@ class FeedController(
     private var job: Job? = null
     private var tagsJob: Job? = null
     private var unusedJob: Job? = null
+
+    /** The language the loaded sections were fetched in; see [languageChanged]. */
+    private var sectionsTag: String? = null
 
     /** Searching and sorting cover the whole workshop, so both leave a personal source. */
     fun search(query: String) = changeFilter { it.copy(query = query, source = WorkshopSource.Everyone) }
@@ -73,6 +78,18 @@ class FeedController(
         tagsJob?.cancel()
         unusedJob?.cancel()
         _feed.value = Feed()
+        sectionsTag = null
+    }
+
+    /**
+     * Tag names are Steam's canonical terms, so filters and results survive a language switch;
+     * only section titles and labels are localized, and those come from the fetched page. The old
+     * sections stay on screen until the page for the new language arrives.
+     */
+    fun languageChanged() {
+        if (sectionsTag == languageTag()) return
+        tagsJob?.cancel()
+        loadSections()
     }
 
     fun refresh() {
@@ -86,7 +103,9 @@ class FeedController(
     /** Tag sections come over HTTP, independently of the Steam connection. */
     private fun loadSections() {
         val appId = settings.value.appId
-        if (appId == 0 || _feed.value.sections.isNotEmpty() || tagsJob?.isActive == true) return
+        val tag = languageTag()
+        if (appId == 0 || tagsJob?.isActive == true) return
+        if (_feed.value.sections.isNotEmpty() && sectionsTag == tag) return
         _feed.update { it.copy(sectionsLoading = true) }
         tagsJob = scope.launch {
             val sections = try {
@@ -96,6 +115,7 @@ class FeedController(
             } catch (e: Exception) {
                 emptyList()
             }
+            sectionsTag = tag
             _feed.update { it.copy(sections = sections, sectionsLoading = false) }
             findUnusedTags()
         }

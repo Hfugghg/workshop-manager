@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.workshopmanager.i18n.t
 import app.workshopmanager.workshop.WorkshopItem
 
 @Composable
@@ -57,7 +58,7 @@ fun ItemCard(
         if (subscribed) {
             Icon(
                 Icons.Rounded.Bookmark,
-                "已订阅",
+                t("已订阅"),
                 Modifier.align(Alignment.TopStart).padding(10.dp).size(22.dp)
                     .background(Color.Black.copy(alpha = 0.45f), CircleShape),
                 tint = Color(0xFFFFC857),
@@ -66,7 +67,7 @@ fun ItemCard(
         if (downloaded) {
             Icon(
                 Icons.Rounded.CheckCircle,
-                "已下载",
+                t("已下载"),
                 Modifier.align(Alignment.TopEnd).padding(10.dp).size(22.dp)
                     .background(Color.Black.copy(alpha = 0.45f), CircleShape),
                 tint = Color(0xFF52E0CF),

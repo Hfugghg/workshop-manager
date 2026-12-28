@@ -1,6 +1,7 @@
 package app.workshopmanager.desktop
 
 import androidx.compose.runtime.mutableIntStateOf
+import app.workshopmanager.i18n.t
 import coil3.Image
 import coil3.ImageLoader
 import coil3.decode.DecodeResult
@@ -30,7 +31,7 @@ internal class GifDecoderFactory : Decoder.Factory {
 
 private class AnimatedGif(private val codec: Codec, private val encodedSize: Int) : Image {
     private val bitmap = Bitmap().apply {
-        check(allocPixels(codec.imageInfo.withColorAlphaType(ColorAlphaType.PREMUL))) { "无法分配图片内存" }
+        check(allocPixels(codec.imageInfo.withColorAlphaType(ColorAlphaType.PREMUL))) { t("无法分配图片内存") }
         // Freshly allocated pixels are arbitrary, and a frame need not cover all of them.
         erase(0)
     }

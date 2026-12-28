@@ -44,7 +44,7 @@
 - [~] 卡住的分块补发请求、网络慢时提示下载后查看（尚未在真实慢网下验证）
 - [~] 桌面端全屏自动收起控制栏
 - [~] 账号头像和动态头像框
-- [~] 按显示尺寸加载缩略图；省流模式（目前只作用于头像和头像框）
+- [~] 缩略图按用途固定 256/512/1024 宽加载（尚未按实际显示尺寸/屏幕密度选择）；省流模式（目前只作用于头像和头像框）
 
 ## 界面改版
 
@@ -70,8 +70,8 @@
 | 事项 | 说明 | 工作量 |
 | --- | --- | --- |
 | [x] 清理后初始化 git | 已完成；公开仓库：<https://github.com/Hfugghg/workshop-manager>；JavaSteam fork 单独仓库：<https://github.com/Hfugghg/JavaSteam> | 小 |
-| [x] 警告清理与代码规范整理 | 2026-12-24：Android Lint 31 → 0 warnings；Kotlin 主代码/测试编译 0 warnings；KTX `SharedPreferences.edit`、`StorageManager.getAllocatableBytes`、`dataExtractionRules`、Compose `modifier` 参数顺序、非空 inflate parent 等；`WorkshopPatch` 去掉 Unsafe 反射，仅检查 fork 是否支持 `EWorkshopFileType.First`（本地 wm2 jar 已确认支持） | 小 |
-| [x] 构建与真机安装验证 | 2026-12-24：`assembleDebug` 成功，`testDebugUnitTest` 32 个测试 0 失败（1 个 Windows 跳过），debug 包（0.1.0 / versionCode 2）已安装到 Android 真机 | 小 |
+| [x] 警告清理与代码规范整理 | 2026-12-24：Android Lint 31 → 0 warnings；Kotlin 主代码/测试编译 0 warnings（2026-12-28 复核仍有 3 个 Compose 弃用警告：`Slider` ×1、桌面播放器 ×2）；KTX `SharedPreferences.edit`、`StorageManager.getAllocatableBytes`、`dataExtractionRules`、Compose `modifier` 参数顺序、非空 inflate parent 等；`WorkshopPatch` 去掉 Unsafe 反射，仅检查 fork 是否支持 `EWorkshopFileType.First`（本地 wm2 jar 已确认支持） | 小 |
+| [x] 构建与真机安装验证 | 2026-12-24：`assembleDebug` 成功，debug 包（0.1.0 / versionCode 2）已安装到 Android 真机；2026-12-28 复核 `:core:allTests` 58 个测试 0 失败、0 跳过 | 小 |
 | [x] VS Code 工作区配置 | `.vscode/settings.json`：Java 扩展不导入 Gradle 项目；`third_party/`、`tools/`、`.local/` 排除导入/搜索/监视；`experiments/` 与 `.local/` 排除 SonarLint 独立分析与 Java 诊断。JavaSteam fork 签名配置改为仅在提供 `signing.keyId` 时启用，Gradle 9.7.1 `tasks --all` 不再报 `secring.gpg` 缺失（已在 fork 仓库提交） | 小 |
 | [~] 前台下载服务 + 通知进度 | 已实现；真机确认服务与下载正常，切后台/划掉应用后是否继续待测 | 中 |
 | [~] 断点续传验证、暂停/继续 | 暂停/继续（含队列全部暂停、继续、清空）已实现，续传依赖下载器逐块校验；待真机验证 | 中 |
@@ -79,8 +79,8 @@
 | [x] 下载完整性校验 | 下载后按清单比对 SHA-1，不一致时重新校验分块并重下一次 | 中 |
 | [~] 卸载重装后的旧文件 | 写入被拒绝时改存到新文件夹；待真机验证 | 中 |
 | [~] 记住上次连通的 CM 节点 | 已实现，待真机验证 | 小 |
-| [~] 单元测试 | 已覆盖链接与标签解析、内容读取、完整性校验、任务存储、订阅管理逻辑；2026-12-24 复核 32 个测试 0 失败（1 个在 Windows 上跳过）；下载队列、前台服务、Steam 连接和界面未覆盖 | 中 |
-| [ ] 正式签名的 release 包 | 现在装的是 debug 包；签名密钥需要由你生成和保管 | 小 |
+| [~] 单元测试 | 已覆盖链接与标签解析、内容读取、完整性校验、任务存储、订阅管理逻辑；2026-12-28 复核 58 个测试 0 失败、0 跳过（含新增 `FeedControllerTest`、`SessionMessagesTest`）；下载队列状态机、`SettingsStore` 持久化、Steam 登录链路、前台服务和界面仍未覆盖，Android 端没有 host test 源集 | 中 |
+| [ ] 正式签名的 release 包 | 现在装的是 debug 包；`app/build.gradle.kts` 已加 `keystore.properties` 驱动的签名骨架与 `collectReleaseApk`，密钥仍需你生成和保管，步骤见 [RELEASE.md](RELEASE.md) | 小 |
 
 ## 2. 创意工坊功能（核心，按建议顺序）
 
@@ -116,7 +116,7 @@
 - [ ] 存储管理：查看和手动清理预览缓存（预览缓存已自动限制为 1 GB，按最近使用淘汰；界面未做）（小）
 - [ ] 本地库搜索、排序、按游戏分组（目前本地库按完成时间倒序展示，带检查更新；搜索/排序/分组未做）（小）
 - [ ] 旧式单文件物品也支持边下边播（目前只有清单物品 `DepotSource` 支持边下边播；旧式 `WebSource` 需下载完再播）（中）
-- [ ] 多语言（中）
+- [~] 多语言（中）：界面文案已接入运行时词表（中文源键 + `i18n/<lang>.json`，默认跟随系统、设置页可切换）；Steam 标签页按 UI 语言请求，声明标签由 Steam 返回本地化显示名；仍待办：各语言文案审校、首次启动须知 notice.md 的英文版（法律文本，需人工）、自由标签没有机翻兜底
 
 ## 4. 可选：账号与社交（超出工坊范围）
 

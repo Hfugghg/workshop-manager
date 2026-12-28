@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -23,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.workshopmanager.data.AppStore
+import app.workshopmanager.i18n.AppLanguage
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.LocalPlatformUi
 import app.workshopmanager.ui.components.TopBar
 import app.workshopmanager.ui.discover.tagGroups
@@ -40,7 +43,15 @@ fun SettingsScreen(store: AppStore, onBack: () -> Unit) {
     val feed by store.discover.feed.collectAsStateWithLifecycle()
     val blocked = settings.blockedTags[settings.appId].orEmpty()
     var picking by rememberSaveable { mutableStateOf(false) }
+    var languagePick by rememberSaveable { mutableStateOf(false) }
 
+    if (languagePick) {
+        LanguageSheet(
+            settings.language,
+            onPick = { tag -> store.updateSettings { it.copy(language = tag) } },
+            onDismiss = { languagePick = false },
+        )
+    }
     if (picking) {
         BlockedTagsSheet(
             tagGroups(feed.sections, (blocked + feed.commonTags).distinct()),
@@ -52,61 +63,75 @@ fun SettingsScreen(store: AppStore, onBack: () -> Unit) {
         )
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
-        TopBar("设置", onBack)
+        TopBar(t("设置"), onBack)
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                "这里只影响本应用，不会修改你的 Steam 账号设置。",
+                t("这里只影响本应用，不会修改你的 Steam 账号设置。"),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            SectionTitle(t("语言"))
+            SettingsGroup {
+                val current = AppLanguage.of(settings.language)
+                val detail = if (current == AppLanguage.SYSTEM) {
+                    t("跟随系统（{0}）", AppLanguage.system().nativeName)
+                } else {
+                    current.nativeName
+                }
+                LinkRow(Icons.Rounded.Language, t("界面语言"), detail) { languagePick = true }
+            }
             if (platform.supportsDynamicColor) {
-                SectionTitle("外观")
+                SectionTitle(t("外观"))
                 SettingsGroup {
-                    SwitchRow("跟随壁纸取色", "使用系统动态配色代替默认主题", settings.dynamicColor) { on ->
+                    SwitchRow(t("跟随壁纸取色"), t("使用系统动态配色代替默认主题"), settings.dynamicColor) { on ->
                         store.updateSettings { it.copy(dynamicColor = on) }
                     }
                 }
             }
             val notifications = platform.openNotificationSettings
-            SectionTitle("下载")
+            SectionTitle(t("下载"))
             SettingsGroup {
                 SliderRow(
-                    "下载线程数",
-                    "同时向 Steam 内容服务器请求的分块数，也用于预览和边下边看",
+                    t("下载线程数"),
+                    t("同时向 Steam 内容服务器请求的分块数，也用于预览和边下边看"),
                     1..32,
                     settings.downloadThreads,
                 ) { n -> store.updateSettings { it.copy(downloadThreads = n) } }
                 if (platform.hasMeteredNetworks) {
-                    SwitchRow("仅 Wi-Fi 下载", "使用移动数据时下载任务暂停排队", settings.wifiOnly) { on ->
+                    SwitchRow(t("仅 Wi-Fi 下载"), t("使用移动数据时下载任务暂停排队"), settings.wifiOnly) { on ->
                         store.updateSettings { it.copy(wifiOnly = on) }
                     }
                 }
                 if (notifications != null) {
-                    LinkRow(Icons.Rounded.Notifications, "下载通知", "在系统设置中管理进度和结果通知", notifications)
+                    LinkRow(Icons.Rounded.Notifications, t("下载通知"), t("在系统设置中管理进度和结果通知"), notifications)
                 }
             }
-            SectionTitle("浏览")
+            SectionTitle(t("浏览"))
             SettingsGroup {
-                SwitchRow("隐藏成人内容", "在账号内容偏好之外，再过滤带性内容标记的物品", settings.hideMature) { on ->
+                SwitchRow(t("隐藏成人内容"), t("在账号内容偏好之外，再过滤带性内容标记的物品"), settings.hideMature) { on ->
                     store.updateSettings { it.copy(hideMature = on) }
                 }
                 if (settings.appId != 0) {
-                    val detail = if (blocked.isEmpty()) "按 ${settings.appName} 的标签过滤" else "已屏蔽 ${blocked.size} 个"
-                    LinkRow(Icons.Rounded.Block, "屏蔽标签", detail) { picking = true }
+                    val detail = if (blocked.isEmpty()) {
+                        t("按 {0} 的标签过滤", settings.appName)
+                    } else {
+                        t("已屏蔽 {0} 个", blocked.size)
+                    }
+                    LinkRow(Icons.Rounded.Block, t("屏蔽标签"), detail) { picking = true }
                 }
             }
-            SectionTitle("网络")
+            SectionTitle(t("网络"))
             SettingsGroup {
-                SwitchRow("省流模式", "头像和头像框只显示静态图", settings.dataSaver) { on ->
+                SwitchRow(t("省流模式"), t("头像和头像框只显示静态图"), settings.dataSaver) { on ->
                     store.updateSettings { it.copy(dataSaver = on) }
                 }
                 OutlinedTextField(
                     settings.proxy,
                     { value -> store.updateSettings { it.copy(proxy = value) } },
                     Modifier.fillMaxWidth().padding(14.dp),
-                    label = { Text("HTTP 代理") },
-                    placeholder = { Text("留空跟随系统，如 127.0.0.1:7890") },
-                    supportingText = { Text("对 Steam 连接的修改在下次登录时生效") },
+                    label = { Text(t("HTTP 代理")) },
+                    placeholder = { Text(t("留空跟随系统，如 127.0.0.1:7890")) },
+                    supportingText = { Text(t("对 Steam 连接的修改在下次登录时生效")) },
                     singleLine = true,
                 )
             }

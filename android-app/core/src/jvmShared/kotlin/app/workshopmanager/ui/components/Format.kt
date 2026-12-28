@@ -1,5 +1,7 @@
 package app.workshopmanager.ui.components
 
+import app.workshopmanager.i18n.AppLanguage
+import app.workshopmanager.i18n.I18n
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -13,7 +15,12 @@ fun formatBytes(bytes: Long): String = when {
 
 fun formatCount(value: Int): String = when {
     value >= 1_000_000 -> "%.1fM".format(value / 1_000_000.0)
-    value >= 10_000 -> "%.1f万".format(value / 10_000.0)
+    value >= 10_000 -> {
+        val chinese = I18n.resolved.run {
+            this == AppLanguage.SIMPLIFIED_CHINESE || this == AppLanguage.TRADITIONAL_CHINESE
+        }
+        if (chinese) "%.1f万".format(value / 10_000.0) else "%.1fK".format(value / 1_000.0)
+    }
     else -> value.toString()
 }
 

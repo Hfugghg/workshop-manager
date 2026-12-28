@@ -16,8 +16,11 @@ object HttpClients {
     /** The most download threads the settings offer. */
     private const val MAX_THREADS = 32
 
-    /** @param proxySpec `host:port` or `http://host:port`; blank means the system's proxy settings. */
-    fun create(proxySpec: String): OkHttpClient = OkHttpClient.Builder()
+    /**
+     * @param proxySpec `host:port` or `http://host:port`; blank means the system's proxy settings.
+     * @param onInvalidProxy called once when the spec cannot be parsed; the client then connects directly.
+     */
+    fun create(proxySpec: String, onInvalidProxy: (() -> Unit)? = null): OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
@@ -27,7 +30,7 @@ object HttpClients {
         .dispatcher(Dispatcher().apply { maxRequests = 64; maxRequestsPerHost = MAX_THREADS })
         .protocols(listOf(Protocol.HTTP_1_1))
         .connectionPool(ConnectionPool(MAX_THREADS, 1, TimeUnit.MINUTES))
-        .apply { parseProxy(proxySpec)?.let { proxy(it) } }
+        .apply { parseProxy(proxySpec, onInvalidProxy)?.let { proxy(it) } }
         .build()
 
     /**
@@ -57,12 +60,22 @@ object HttpClients {
             }
     }
 
-    private fun parseProxy(spec: String): Proxy? {
+    private fun parseProxy(spec: String, onInvalid: (() -> Unit)?): Proxy? {
         val s = spec.trim()
         if (s.isEmpty()) return null
-        return runCatching {
-            val uri = URI(if (s.contains("://")) s else "http://$s")
-            Proxy(Proxy.Type.HTTP, InetSocketAddress(uri.host!!, if (uri.port > 0) uri.port else 80))
-        }.getOrNull()
+        val uri = try {
+            URI(if (s.contains("://")) s else "http://$s")
+        } catch (e: Exception) {
+            onInvalid?.invoke()
+            return null
+        }
+        val host = uri.host?.takeIf { it.isNotBlank() }
+        val port = if (uri.port > 0) uri.port else 80
+        if (host == null || port !in 1..65535) {
+            // An invalid proxy is a direct connection, but the user must know the setting was ignored.
+            onInvalid?.invoke()
+            return null
+        }
+        return Proxy(Proxy.Type.HTTP, InetSocketAddress(host, port))
     }
 }

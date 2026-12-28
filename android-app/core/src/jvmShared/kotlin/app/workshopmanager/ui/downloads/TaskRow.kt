@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.workshopmanager.download.DownloadStatus
 import app.workshopmanager.download.DownloadTask
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.components.NetworkImage
 import app.workshopmanager.ui.components.THUMB_ROW
 import app.workshopmanager.ui.components.thumbnailUrl
@@ -88,46 +89,50 @@ internal fun TaskRow(
             }
         }
         if (active) {
-            IconButton(onPause) { Icon(Icons.Rounded.Pause, "暂停") }
-            IconButton(onCancel) { Icon(Icons.Rounded.Close, "取消") }
+            IconButton(onPause) { Icon(Icons.Rounded.Pause, t("暂停")) }
+            IconButton(onCancel) { Icon(Icons.Rounded.Close, t("取消")) }
         } else {
-            if (hasUpdate) IconButton(onUpdate) { Icon(Icons.Rounded.SystemUpdateAlt, "更新") }
+            if (hasUpdate) IconButton(onUpdate) { Icon(Icons.Rounded.SystemUpdateAlt, t("更新")) }
             if (task.status == DownloadStatus.Done) {
-                IconButton(onBrowse) { Icon(Icons.Rounded.FolderOpen, "浏览文件") }
+                IconButton(onBrowse) { Icon(Icons.Rounded.FolderOpen, t("浏览文件")) }
             } else if (paused) {
-                IconButton(onRetry) { Icon(Icons.Rounded.PlayArrow, "继续") }
+                IconButton(onRetry) { Icon(Icons.Rounded.PlayArrow, t("继续")) }
             } else {
-                IconButton(onRetry) { Icon(Icons.Rounded.Refresh, "重试") }
+                IconButton(onRetry) { Icon(Icons.Rounded.Refresh, t("重试")) }
             }
-            IconButton({ confirmDelete = true }) { Icon(Icons.Rounded.Delete, "删除") }
+            IconButton({ confirmDelete = true }) { Icon(Icons.Rounded.Delete, t("删除")) }
         }
     }
 
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("删除下载内容？") },
-            text = { Text("“${task.title}”的本地文件会被删除，Steam 订阅不受影响。") },
+            title = { Text(t("删除下载内容？")) },
+            text = { Text(t("“{0}”的本地文件会被删除，Steam 订阅不受影响。", task.title)) },
             confirmButton = {
                 TextButton({
                     confirmDelete = false
                     onDelete()
-                }) { Text("删除") }
+                }) { Text(t("删除")) }
             },
-            dismissButton = { TextButton({ confirmDelete = false }) { Text("取消") } },
+            dismissButton = { TextButton({ confirmDelete = false }) { Text(t("取消")) } },
         )
     }
 }
 
 private fun statusLine(task: DownloadTask, hasUpdate: Boolean): String = when (task.status) {
-    DownloadStatus.Queued -> "排队中 · ${formatBytes(task.size)}"
+    DownloadStatus.Queued -> t("排队中 · {0}", formatBytes(task.size))
     DownloadStatus.Running -> if (task.verifying) {
-        "校验中 · ${formatBytes(task.size)}"
+        t("校验中 · {0}", formatBytes(task.size))
     } else {
         "${(task.progress * 100).toInt()}% · ${formatBytes(task.bytes)} · ${formatBytes(task.bytesPerSecond)}/s"
     }
-    DownloadStatus.Paused -> "已暂停 · ${(task.progress * 100).toInt()}%"
-    DownloadStatus.Done -> formatBytes(task.size) + if (hasUpdate) " · 有新版本" else ""
-    DownloadStatus.Failed -> "失败：${task.error}"
-    DownloadStatus.Cancelled -> "已取消"
+    DownloadStatus.Paused -> t("已暂停 · {0}%", (task.progress * 100).toInt())
+    DownloadStatus.Done -> if (hasUpdate) {
+        t("{0} · 有新版本", formatBytes(task.size))
+    } else {
+        formatBytes(task.size)
+    }
+    DownloadStatus.Failed -> task.error?.takeIf { it.isNotBlank() }?.let { t("失败：{0}", it) } ?: t("下载失败")
+    DownloadStatus.Cancelled -> t("已取消")
 }

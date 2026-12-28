@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import app.workshopmanager.i18n.t
 import app.workshopmanager.workshop.TagFilter
 import app.workshopmanager.workshop.TagGroup
 import app.workshopmanager.workshop.TagOption
@@ -63,12 +64,12 @@ internal fun FilterSheet(
     )
     ModalBottomSheet(onDismiss, sheetState = sheetState) {
         Column(Modifier.navigationBarsPadding().padding(horizontal = 20.dp)) {
-            Text("筛选", style = MaterialTheme.typography.headlineSmall)
+            Text(t("筛选"), style = MaterialTheme.typography.headlineSmall)
             Text(
                 when {
-                    loading -> "正在读取这个游戏的分组标签…"
-                    groups.isEmpty() -> "这个游戏没有可用的标签"
-                    else -> "点一下包含，再点排除，第三下取消。同组任选其一，不同组同时满足。"
+                    loading -> t("正在读取这个游戏的分组标签…")
+                    groups.isEmpty() -> t("这个游戏没有可用的标签")
+                    else -> t("点一下包含，再点排除，第三下取消。同组任选其一，不同组同时满足。")
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -81,7 +82,7 @@ internal fun FilterSheet(
                             it.name in draft.include || it.name in draft.exclude
                     }
                     if (options.isEmpty()) return@forEach
-                    Text(group.title, Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleSmall)
+                    Text(t(group.title), Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleSmall)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         options.forEach { option ->
                             val count = counts?.let { it[option.name.lowercase()] ?: 0 }
@@ -91,7 +92,7 @@ internal fun FilterSheet(
                 }
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.spacedBy(12.dp)) {
-                OutlinedButton({ draft = TagFilter() }, Modifier.weight(1f), enabled = !draft.isEmpty) { Text("重置") }
+                OutlinedButton({ draft = TagFilter() }, Modifier.weight(1f), enabled = !draft.isEmpty) { Text(t("重置")) }
                 Button(
                     {
                         if (draft != filter) onApply(draft)
@@ -99,7 +100,7 @@ internal fun FilterSheet(
                     },
                     Modifier.weight(2f),
                 ) {
-                    Text(if (draft.isEmpty) "应用" else "应用 ${draft.size} 项")
+                    Text(if (draft.isEmpty) t("应用") else t("应用 {0} 项", draft.size))
                 }
             }
         }
@@ -115,12 +116,12 @@ internal fun TagChip(option: TagOption, filter: TagFilter, count: Int?, onClick:
         onClick = onClick,
         label = {
             Text(
-                if (count == null) option.label else "${option.label} $count",
+                if (count == null) t(option.label) else t("{0} {1}", t(option.label), count),
                 textDecoration = if (excluded) TextDecoration.LineThrough else null,
             )
         },
         leadingIcon = if (included || excluded) {
-            { Icon(if (excluded) Icons.Rounded.Block else Icons.Rounded.Check, if (excluded) "排除" else "包含") }
+            { Icon(if (excluded) Icons.Rounded.Block else Icons.Rounded.Check, t(if (excluded) "排除" else "包含")) }
         } else {
             null
         },

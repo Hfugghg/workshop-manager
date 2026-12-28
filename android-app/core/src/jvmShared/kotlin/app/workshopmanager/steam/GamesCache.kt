@@ -1,5 +1,6 @@
 package app.workshopmanager.steam
 
+import app.workshopmanager.i18n.t
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -12,7 +13,8 @@ object GamesCache {
         File(directory, FILE).delete()
     }
 
-    fun load(directory: File, account: String): List<OwnedGame>? {
+    /** @param log receives one line when the cache cannot be read; callers pass a SessionLog. */
+    fun load(directory: File, account: String, log: ((String) -> Unit)? = null): List<OwnedGame>? {
         val f = File(directory, FILE)
         if (!f.isFile) return null
         return try {
@@ -32,12 +34,14 @@ object GamesCache {
                 )
             }
             out.takeIf { it.isNotEmpty() }
-        } catch (_: Throwable) {
+        } catch (e: Throwable) {
+            log?.invoke(t("游戏库缓存读取失败：{0}", e.message ?: e.javaClass.simpleName))
             null
         }
     }
 
-    fun save(directory: File, account: String, list: List<OwnedGame>) {
+    /** @param log receives one line when the cache cannot be written; callers pass a SessionLog. */
+    fun save(directory: File, account: String, list: List<OwnedGame>, log: ((String) -> Unit)? = null) {
         try {
             val arr = JSONArray()
             for (g in list) {
@@ -54,7 +58,8 @@ object GamesCache {
                 .put("savedAt", System.currentTimeMillis())
                 .put("items", arr)
             File(directory, FILE).writeText(root.toString())
-        } catch (_: Throwable) {
+        } catch (e: Throwable) {
+            log?.invoke(t("游戏库缓存写入失败：{0}", e.message ?: e.javaClass.simpleName))
         }
     }
 }

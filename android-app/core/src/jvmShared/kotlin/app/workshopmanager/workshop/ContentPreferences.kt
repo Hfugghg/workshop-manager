@@ -6,6 +6,7 @@ import `in`.dragonbra.javasteam.protobufs.steamclient.EnumsProductinfo.EContentD
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesPlayerSteamclient.CPlayer_GetCommunityPreferences_Request
 import `in`.dragonbra.javasteam.rpc.service.Player
 import `in`.dragonbra.javasteam.steam.handlers.steamunifiedmessages.SteamUnifiedMessages
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.future.await
 import kotlinx.coroutines.withTimeout
 
@@ -32,7 +33,12 @@ class ContentPreferences(private val session: SteamSession) {
         val service = client.getHandler(SteamUnifiedMessages::class.java)?.createService(Player::class.java)
             ?: return null
         val request = CPlayer_GetCommunityPreferences_Request.getDefaultInstance()
-        val response = withTimeout(TIMEOUT_MS) { service.getCommunityPreferences(request).toFuture().await() }
+        val response = try {
+            withTimeout(TIMEOUT_MS) { service.getCommunityPreferences(request).toFuture().await() }
+        } catch (e: TimeoutCancellationException) {
+            // A slow preferences lookup must fall back, not fail the whole query.
+            return null
+        }
         if (response.result != EResult.OK) return null
         return response.body.contentDescriptorPreferences.contentDescriptorsToExcludeList
             .mapNotNull { EContentDescriptorID.forNumber(it.contentDescriptorid) }

@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.components.NetworkImage
 import app.workshopmanager.ui.components.bounceClick
 import app.workshopmanager.ui.components.headerImage
@@ -38,20 +39,20 @@ internal fun GameSwitcher(appId: Int, name: String, online: Boolean, status: Str
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    if (online) "创意工坊" else status,
+                    if (online) t("创意工坊") else status,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    name.ifEmpty { "选择游戏" },
+                    name.ifEmpty { t("选择游戏") },
                     Modifier.weight(1f, fill = false),
                     style = MaterialTheme.typography.headlineSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Icon(Icons.Rounded.UnfoldMore, "切换游戏", tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Rounded.UnfoldMore, t("切换游戏"), tint = MaterialTheme.colorScheme.primary)
             }
         }
         if (appId != 0) {

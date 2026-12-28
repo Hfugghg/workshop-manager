@@ -55,6 +55,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.preview.BufferingIndicator
 import app.workshopmanager.ui.preview.Media
 import app.workshopmanager.ui.preview.StreamTrack
@@ -113,7 +114,7 @@ internal fun DesktopPlayer(
 
     val player = created.getOrNull()
     if (player == null) {
-        onError(created.exceptionOrNull()?.message ?: "无法启动播放器")
+        onError(created.exceptionOrNull()?.message ?: t("无法启动播放器"))
         return
     }
     player.error?.let {
@@ -152,9 +153,9 @@ internal fun DesktopPlayer(
             Row(modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton({ player.togglePause() }) {
                     if (!player.paused) {
-                        Icon(Icons.Rounded.Pause, "暂停", tint = Color.White)
+                        Icon(Icons.Rounded.Pause, t("暂停"), tint = Color.White)
                     } else {
-                        Icon(Icons.Rounded.PlayArrow, "播放", tint = Color.White)
+                        Icon(Icons.Rounded.PlayArrow, t("播放"), tint = Color.White)
                     }
                 }
                 val duration = player.duration
@@ -194,7 +195,7 @@ internal fun DesktopPlayer(
                 }) {
                     val icon =
                         if (volume > 0f) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff
-                    Icon(icon, "静音", tint = Color.White)
+                    Icon(icon, t("静音"), tint = Color.White)
                 }
                 Slider(
                     value = volume,
@@ -207,7 +208,7 @@ internal fun DesktopPlayer(
                 if (onFullscreen != null) {
                     IconButton({ onFullscreen(!fullscreen, player.aspectRatio > 1f) }) {
                         val icon = if (fullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen
-                        Icon(icon, "全屏", tint = Color.White)
+                        Icon(icon, t("全屏"), tint = Color.White)
                     }
                 }
             }

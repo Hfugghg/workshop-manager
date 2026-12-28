@@ -4,7 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.text.AnnotatedString
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.components.formatBytes
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.apache.commons.compress.archivers.ArchiveEntry
@@ -22,12 +24,22 @@ private const val MAX_ENTRIES = 2000
 internal fun ArchivePreview(file: File) {
     val lines by produceState(emptyList<AnnotatedString>(), file) {
         value = withContext(Dispatchers.IO) {
-            runCatching {
+            // A damaged archive is an ordinary failure; an OutOfMemoryError must not be swallowed.
+            val listing = try {
                 val entries = entries(file)
-                val more = if (entries.size == MAX_ENTRIES) "，只列出前 $MAX_ENTRIES 个" else ""
-                listOf("压缩包内的文件（${entries.size}$more）", "") +
+                val header = if (entries.size == MAX_ENTRIES) {
+                    t("压缩包内的文件（{0}，只列出前 {1} 个）", entries.size, MAX_ENTRIES)
+                } else {
+                    t("压缩包内的文件（{0}）", entries.size)
+                }
+                listOf(header, "") +
                     entries.map { "${it.name}  ${formatBytes(it.size.coerceAtLeast(0))}" }
-            }.getOrElse { listOf("无法读取压缩包：${it.message}") }.map { AnnotatedString(it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                listOf(t("无法读取压缩包：{0}", e.message ?: e.javaClass.simpleName))
+            }
+            listing.map { AnnotatedString(it) }
         }
     }
     MonospaceLines(lines)

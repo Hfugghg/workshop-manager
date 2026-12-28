@@ -27,6 +27,9 @@ interface AppPlatform {
 
     /** Called when there is queued work, for systems that would otherwise suspend the app. */
     fun keepDownloadsAlive()
+
+    /** Bytes free where downloads go, or null when the system cannot tell. */
+    fun freeSpace(): Long? = downloadFolders.freeSpace()
 }
 
 /** Small non-sensitive key-value storage. */
@@ -41,7 +44,8 @@ interface Preferences {
 
 /** Keeps the Steam refresh token encrypted by the system. */
 interface SecretStore {
-    fun save(account: String, token: String)
+    /** @return true when the token was persisted for the next launch. */
+    fun save(account: String, token: String): Boolean
 
     /** The saved account name and refresh token. */
     fun load(): Pair<String, String>?

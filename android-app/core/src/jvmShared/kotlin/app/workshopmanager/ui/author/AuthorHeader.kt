@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.workshopmanager.data.AuthorState
+import app.workshopmanager.i18n.t
 import app.workshopmanager.workshop.AuthorGame
 import app.workshopmanager.workshop.AuthorSort
 
@@ -45,19 +46,19 @@ internal fun AuthorTopBar(state: AuthorState, onBack: () -> Unit, tools: (@Compo
         Modifier.fillMaxWidth().statusBarsPadding().padding(start = 8.dp, top = 8.dp, end = 14.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回") }
+        IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("返回")) }
         AuthorAvatar(state.author, 40.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                state.author?.name ?: "读取中…",
+                state.author?.name ?: t("读取中…"),
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             state.games.firstOrNull { it.appId == state.appId }?.count?.let {
                 Text(
-                    "$it 个作品",
+                    t("{0} 个作品", it),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -80,7 +81,7 @@ internal fun GameChip(
     modifier: Modifier = Modifier,
 ) {
     val home = state.games.firstOrNull { it.appId == homeAppId }
-        ?: AuthorGame(homeAppId, homeName ?: "当前游戏")
+        ?: AuthorGame(homeAppId, homeName ?: t("当前游戏"))
     val others = state.games
         .filter { it.appId != homeAppId && (it.count ?: 0) > 0 }
         .sortedByDescending { it.count }
@@ -104,7 +105,7 @@ internal fun GameChip(
         DropdownMenu(open, { open = false }) {
             games.forEach { game ->
                 DropdownMenuItem(
-                    { Text(game.count?.let { "${game.name} · $it" } ?: game.name) },
+                    { Text(game.count?.let { t("{0} · {1}", game.name, it) } ?: game.name) },
                     { open = false; onGame(game.appId) },
                 )
             }
@@ -122,10 +123,10 @@ internal fun SortChip(sort: AuthorSort, reversed: Boolean, onSort: (AuthorSort) 
             onClick = { open = true },
             label = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(sort.label)
+                    Text(t(sort.label))
                     Icon(
                         if (reversed) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward,
-                        if (reversed) "已倒序" else "默认顺序",
+                        t(if (reversed) "已倒序" else "默认顺序"),
                         Modifier.size(14.dp),
                     )
                 }
@@ -135,13 +136,13 @@ internal fun SortChip(sort: AuthorSort, reversed: Boolean, onSort: (AuthorSort) 
         )
         DropdownMenu(open, { open = false }) {
             AuthorSort.entries.forEach { option ->
-                DropdownMenuItem({ Text(option.label) }, { open = false; onSort(option) })
+                DropdownMenuItem({ Text(t(option.label)) }, { open = false; onSort(option) })
             }
             HorizontalDivider()
             DropdownMenuItem(
-                { Text("倒序") },
+                { Text(t("倒序")) },
                 { open = false; onReverse() },
-                trailingIcon = { if (reversed) Icon(Icons.Rounded.Check, "已开启") },
+                trailingIcon = { if (reversed) Icon(Icons.Rounded.Check, t("已开启")) },
             )
         }
     }

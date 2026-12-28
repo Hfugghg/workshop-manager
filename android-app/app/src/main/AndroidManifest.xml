@@ -16,7 +16,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="Workshop Manager"
         android:theme="@android:style/Theme.Material.NoActionBar"
-        android:usesCleartextTraffic="true">
+        android:usesCleartextTraffic="false">
 
         <activity
             android:name=".MainActivity"
@@ -38,7 +38,11 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="steamcommunity.com" android:pathPrefix="/sharedfiles/filedetails" />
+                <!-- One attribute per tag: together they accept either workshop URL on Steam. -->
+                <data android:scheme="https" />
+                <data android:host="steamcommunity.com" />
+                <data android:pathPrefix="/sharedfiles/filedetails" />
+                <data android:pathPrefix="/workshop/filedetails" />
             </intent-filter>
         </activity>
 

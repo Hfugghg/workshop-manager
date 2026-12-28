@@ -13,9 +13,9 @@
 | [Bouncy Castle](https://www.bouncycastle.org/) `bcprov-jdk18on` | 1.86 | MIT（Bouncy Castle Licence） | RSA / AES / 摘要等加密能力，含 Android `BC` provider 替换 |
 | [XZ for Java](https://tukaani.org/xz/java.html) `org.tukaani:xz` | 1.12 | 0BSD | xz 解压（depot 清单/数据块） |
 | [zstd-jni](https://github.com/luben/zstd-jni) | 1.6.0-3 | BSD-2-Clause（内含 Zstandard，BSD-3-Clause） | zstd 解压 |
-| [OkHttp](https://square.github.io/okhttp/) / [Okio](https://square.github.io/okio/) | 5.3.2 / 3.18.2 | Apache-2.0 | HTTP 客户端、认证与 CDN 请求、图片加载网络层 |
+| [OkHttp](https://square.github.io/okhttp/) / [Okio](https://square.github.io/okio/) | 5.3.2 / 3.16.0 | Apache-2.0 | HTTP 客户端、认证与 CDN 请求、图片加载网络层 |
 | [Ktor Client](https://ktor.io/)（`core` / `cio` / `websockets`） | 3.3.3 | Apache-2.0 | JavaSteam 的 CM WebSocket 连接（经 `okhttp` 等方式接入） |
-| [Kotlin](https://kotlinlang.org/) 标准库 | 2.5.0（运行时解析版本） | Apache-2.0 | Kotlin 运行时 |
+| [Kotlin](https://kotlinlang.org/) 标准库 | 2.4.21 | Apache-2.0 | Kotlin 运行时 |
 | [kotlinx.coroutines](https://github.com/Kotlin/kotlinx.coroutines) | 1.10.2 | Apache-2.0 | 异步与协程 |
 | [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization) | 1.9.0 | Apache-2.0 | JSON 序列化 |
 | [kotlinx-io](https://github.com/Kotlin/kotlinx-io) / [kotlinx-collections-immutable](https://github.com/Kotlin/kotlinx.collections.immutable) | 0.8.0 / 0.4.0 | Apache-2.0 | 由 Ktor 等传递引入 |
@@ -47,7 +47,7 @@
 | [mpv / libmpv](https://github.com/mpv-player/mpv)（Windows 安装包内的 `libmpv-2.dll`，含静态链接的 [FFmpeg](https://ffmpeg.org) 等库） | 2026-12-26 `b7b815eabe` | LGPL-2.1+（使用 [zhongfly/mpv-winbuild](https://github.com/zhongfly/mpv-winbuild) 的 LGPL 构建） | 视频和音频播放；作为独立 DLL 动态加载，可用兼容版本替换，源码见上述仓库。Linux 使用系统的 libmpv，不随包分发 |
 | [JNA](https://github.com/java-native-access/jna)（`jna` / `jna-platform`） | 5.x | Apache-2.0 或 LGPL-2.1+（本项目按 Apache-2.0 使用） | 调用 libmpv、Windows DPAPI、标题栏等原生接口 |
 | [Telephoto](https://github.com/saket/telephoto) `zoomable` | 0.19.0 | Apache-2.0 | 图片缩放预览 |
-| [org.json](https://github.com/stleary/JSON-java) | 20250517 | Public Domain（POM 标注） | JSON 读写 |
+| [org.json](https://github.com/stleary/JSON-java) | 20261213 | Public Domain（POM 标注） | JSON 读写 |
 
 ## 2. 仅测试依赖（不随 APK 分发）
 
@@ -56,7 +56,7 @@
 | [JUnit 4](https://junit.org/junit4/) | 4.13.2 | EPL-1.0 | JVM 单元测试 |
 | [Hamcrest](https://hamcrest.org/) | 1.3（传递） | BSD-3-Clause | JUnit 匹配器 |
 | [kotlinx-coroutines-test](https://github.com/Kotlin/kotlinx.coroutines) | 1.10.2 | Apache-2.0 | 协程测试 |
-| [org.json](https://github.com/stleary/JSON-java) | 20250517 | Public Domain（POM 标注） | 单元测试中的 JSON 实现 |
+| [org.json](https://github.com/stleary/JSON-java) | 20261213 | Public Domain（POM 标注） | 单元测试中的 JSON 实现 |
 
 ## 3. 构建、探针与开发脚本（不随 APK 分发）
 

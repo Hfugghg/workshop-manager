@@ -31,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.components.TopBar
 
 /** Shown before anything else on first launch; agreeing unlocks once the end has been reached. */
@@ -58,9 +59,9 @@ fun NoticeGate(onAccept: () -> Unit, onDecline: () -> Unit) {
             Row(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(12.dp)) {
                 val size = Modifier.weight(1f).height(48.dp)
                 val padding = PaddingValues(horizontal = 8.dp)
-                OutlinedButton(onDecline, size, contentPadding = padding) { Text("不同意并退出", maxLines = 1) }
+                OutlinedButton(onDecline, size, contentPadding = padding) { Text(t("不同意并退出"), maxLines = 1) }
                 Button(onAccept, size, enabled = reachedEnd, contentPadding = padding) {
-                    Text(if (reachedEnd) "我已阅读并同意" else "请阅读到底部", maxLines = 1)
+                    Text(if (reachedEnd) t("我已阅读并同意") else t("请阅读到底部"), maxLines = 1)
                 }
             }
         }
@@ -71,7 +72,7 @@ fun NoticeGate(onAccept: () -> Unit, onDecline: () -> Unit) {
 @Composable
 fun NoticeScreen(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        TopBar("使用须知", onBack)
+        TopBar(t("使用须知"), onBack)
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()) {
             NoticeBody()
             Spacer(Modifier.height(24.dp))

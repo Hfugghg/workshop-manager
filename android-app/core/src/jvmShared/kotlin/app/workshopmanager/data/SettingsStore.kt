@@ -18,10 +18,14 @@ class SettingsStore(private val prefs: Preferences, defaultThreads: Int = 8) {
             wifiOnly = prefs.getBoolean("wifiOnly", false),
             dataSaver = prefs.getBoolean("dataSaver", false),
             downloadThreads = prefs.getString("downloadThreads")?.toIntOrNull()?.coerceIn(1, 32) ?: defaultThreads,
-            // Stored as "appId:tag".
-            blockedTags = prefs.getStringSet("blockedTags")
-                .groupBy({ it.substringBefore(':').toInt() }, { it.substringAfter(':') })
-                .mapValues { it.value.toSet() },
+            // Stored as "appId:tag". A hand-edited or older entry that does not parse is skipped
+            // instead of throwing inside the AppStore constructor, which no UI could recover from.
+            blockedTags = prefs.getStringSet("blockedTags").mapNotNull { entry ->
+                val appId = entry.substringBefore(':').toIntOrNull() ?: return@mapNotNull null
+                val tag = entry.substringAfter(':', "")
+                if (tag.isEmpty()) null else appId to tag
+            }.groupBy({ it.first }, { it.second }).mapValues { it.value.toSet() },
+            language = prefs.getString("language").orEmpty(),
         )
     )
     val settings = _settings.asStateFlow()
@@ -42,6 +46,7 @@ class SettingsStore(private val prefs: Preferences, defaultThreads: Int = 8) {
                 "downloadThreads" to new.downloadThreads.toString(),
                 "blockedTags" to
                     new.blockedTags.flatMap { (appId, tags) -> tags.map { "$appId:$it" } }.toSet(),
+                "language" to new.language,
             )
         )
     }

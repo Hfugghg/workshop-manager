@@ -24,6 +24,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.components.EmptyState
 import app.workshopmanager.ui.player.VideoPlayer
 import kotlinx.coroutines.delay
@@ -95,7 +96,7 @@ internal fun AndroidMediaPreview(
         )
         // 2xxx are input errors (network, disk); anything else means the content cannot be played.
         failure.errorCode in 2000..2999 ->
-            EmptyState(Icons.Rounded.CloudOff, "加载失败", detail = "请检查网络连接", action = "重试") {
+            EmptyState(Icons.Rounded.CloudOff, t("加载失败"), detail = t("请检查网络连接"), action = t("重试")) {
                 error = null
                 player.prepare()
             }
@@ -107,12 +108,12 @@ internal fun AndroidMediaPreview(
 private fun failureTitle(error: PlaybackException): String =
     when ((error as? ExoPlaybackException)?.takeIf { it.type == ExoPlaybackException.TYPE_RENDERER }
         ?.rendererFormatSupport) {
-        C.FORMAT_EXCEEDS_CAPABILITIES -> "超出本机解码能力"
-        C.FORMAT_UNSUPPORTED_SUBTYPE, C.FORMAT_UNSUPPORTED_TYPE -> "本机不支持这种编码"
+        C.FORMAT_EXCEEDS_CAPABILITIES -> t("超出本机解码能力")
+        C.FORMAT_UNSUPPORTED_SUBTYPE, C.FORMAT_UNSUPPORTED_TYPE -> t("本机不支持这种编码")
         else -> when (error.errorCode) {
-            in 3000..3999 -> "文件损坏或格式不支持"
-            in 4000..4999 -> "解码器出错"
-            else -> "无法播放"
+            in 3000..3999 -> t("文件损坏或格式不支持")
+            in 4000..4999 -> t("解码器出错")
+            else -> t("无法播放")
         }
     }
 
@@ -123,11 +124,15 @@ private fun failureDetail(error: PlaybackException): String {
         ?.rendererFormat
     val parameters = listOfNotNull(
         format?.takeIf { it.width > 0 && it.height > 0 }?.let { "${it.width}×${it.height}" },
-        format?.frameRate?.takeIf { it > 0 }?.let { "${it.roundToInt()} 帧/秒" },
+        format?.frameRate?.takeIf { it > 0 }?.let { t("{0} 帧/秒", it.roundToInt()) },
         format?.bitrate?.takeIf { it > 0 }?.let { "%.1f Mbps".format(it / 1_000_000f) },
         format?.sampleMimeType,
     ).joinToString(" · ")
-    return listOf(parameters, "错误：${error.errorCodeName}", "完整文件加载后，可用下方按钮交给其他应用打开")
+    return listOf(
+        parameters,
+        t("错误：{0}", error.errorCodeName),
+        t("完整文件加载后，可用下方按钮交给其他应用打开"),
+    )
         .filter { it.isNotEmpty() }
         .joinToString("\n")
 }

@@ -29,6 +29,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.workshopmanager.data.AppStore
+import app.workshopmanager.i18n.t
+import app.workshopmanager.steam.messageText
 import app.workshopmanager.ui.components.Avatar
 import app.workshopmanager.ui.components.NetworkImage
 import app.workshopmanager.ui.components.capsuleImage
@@ -69,15 +71,15 @@ internal fun DesktopSidebar(
                 Spacer(Modifier.width(10.dp))
             }
             Column(Modifier.weight(1f)) {
-                Text("当前游戏", style = MaterialTheme.typography.labelSmall, color = muted)
+                Text(t("当前游戏"), style = MaterialTheme.typography.labelSmall, color = muted)
                 Text(
-                    if (settings.appId == 0) "选择游戏" else settings.appName,
+                    if (settings.appId == 0) t("选择游戏") else settings.appName,
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Icon(Icons.Rounded.UnfoldMore, "切换游戏", Modifier.size(18.dp), tint = muted)
+            Icon(Icons.Rounded.UnfoldMore, t("切换游戏"), Modifier.size(18.dp), tint = muted)
         }
         Spacer(Modifier.size(8.dp))
         Tab.entries.filter { it != Tab.Me }.forEach { tab ->
@@ -90,7 +92,7 @@ internal fun DesktopSidebar(
             NavRow(tab.icon, tab.label, tab == selected, count?.toString()) { onSelect(tab) }
         }
         Spacer(Modifier.weight(1f))
-        NavRow(Icons.Rounded.Settings, "设置", false, null, onSettings)
+        NavRow(Icons.Rounded.Settings, t("设置"), false, null, onSettings)
         Row(
             Modifier.fillMaxWidth().clip(RowShape)
                 .background(
@@ -112,13 +114,13 @@ internal fun DesktopSidebar(
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    name ?: "未登录",
+                    name ?: t("未登录"),
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    if (session.online) "● 在线" else session.message.ifEmpty { "○ 离线" },
+                    if (session.online) t("● 在线") else session.messageText.ifEmpty { t("○ 离线") },
                     style = MaterialTheme.typography.labelSmall,
                     color = if (session.online) MaterialTheme.colorScheme.secondary else muted,
                     maxLines = 1,

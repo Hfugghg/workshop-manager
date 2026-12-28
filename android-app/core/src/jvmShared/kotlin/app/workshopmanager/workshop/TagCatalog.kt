@@ -1,5 +1,6 @@
 package app.workshopmanager.workshop
 
+import app.workshopmanager.i18n.I18n
 import app.workshopmanager.steam.SteamSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -17,7 +18,8 @@ class TagCatalog(cacheDir: File, private val session: SteamSession) : WorkshopTa
     private val directory = File(cacheDir, "tags")
 
     override suspend fun load(appId: Int): List<TagGroup> = withContext(Dispatchers.IO) {
-        val cache = File(directory, "$appId.html")
+        // The page carries localized tag display names, so cache it per language.
+        val cache = File(directory, "$appId-${I18n.resolved.tag}.html")
         val fresh = cache.exists() && System.currentTimeMillis() - cache.lastModified() < MAX_AGE_MS
         if (fresh) return@withContext TagPageParser.parse(cache.readText())
         try {
@@ -54,7 +56,7 @@ class TagCatalog(cacheDir: File, private val session: SteamSession) : WorkshopTa
 
     private fun download(appId: Int): String {
         val request = Request.Builder()
-            .url("https://steamcommunity.com/workshop/browse/?appid=$appId&l=schinese")
+            .url("https://steamcommunity.com/workshop/browse/?appid=$appId&l=${I18n.steamCode}")
             .header("User-Agent", "Mozilla/5.0")
             .build()
         val client = session.httpClient.newBuilder().callTimeout(30, TimeUnit.SECONDS).build()

@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.workshopmanager.data.AppStore
 import app.workshopmanager.data.AuthorController
+import app.workshopmanager.i18n.t
+import app.workshopmanager.steam.messageText
 import app.workshopmanager.ui.components.EmptyState
 import app.workshopmanager.ui.components.ItemCard
 import app.workshopmanager.ui.components.LocalWideLayout
@@ -103,7 +105,7 @@ fun AuthorScreen(
         }
         if (notOwned) {
             Text(
-                "你的游戏库里没有这个游戏：可以浏览，但下载可能被 Steam 拒绝。",
+                t("你的游戏库里没有这个游戏：可以浏览，但下载可能被 Steam 拒绝。"),
                 Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.error,
@@ -132,8 +134,8 @@ fun AuthorScreen(
             item(span = { GridItemSpan(maxLineSpan) }) {
                 when {
                     list.error != null -> EmptyState(
-                        Icons.Rounded.CloudOff, "加载失败", detail = list.error.orEmpty(),
-                        action = "重试", onAction = controller::start,
+                        Icons.Rounded.CloudOff, t("加载失败"), detail = list.error.orEmpty(),
+                        action = t("重试"), onAction = controller::start,
                     )
                     list.loading -> Column(
                         Modifier.fillMaxWidth().padding(20.dp),
@@ -141,19 +143,19 @@ fun AuthorScreen(
                     ) {
                         CircularProgressIndicator(Modifier.size(28.dp))
                         if (list.items.isNotEmpty()) {
-                            Text("已加载 ${list.items.size} 个", style = MaterialTheme.typography.labelMedium)
+                            Text(t("已加载 {0} 个", list.items.size), style = MaterialTheme.typography.labelMedium)
                         }
                     }
                     list.complete && items.isEmpty() && list.items.isNotEmpty() -> EmptyState(
-                        Icons.Rounded.SearchOff, "没有符合筛选的作品",
-                        action = "清除筛选", onAction = { tagFilter.apply(TagFilter()) },
+                        Icons.Rounded.SearchOff, t("没有符合筛选的作品"),
+                        action = t("清除筛选"), onAction = { tagFilter.apply(TagFilter()) },
                     )
                     list.complete && items.isEmpty() -> EmptyState(
-                        Icons.Rounded.SearchOff, "没有可见的作品",
-                        detail = "作者可能设置了隐私，或作品被内容偏好、屏蔽标签过滤了",
+                        Icons.Rounded.SearchOff, t("没有可见的作品"),
+                        detail = t("作者可能设置了隐私，或作品被内容偏好、屏蔽标签过滤了"),
                     )
                     !list.complete && !session.online -> EmptyState(
-                        Icons.Rounded.CloudOff, "尚未连接到 Steam", detail = session.message,
+                        Icons.Rounded.CloudOff, t("尚未连接到 Steam"), detail = session.messageText,
                     )
                 }
             }

@@ -12,7 +12,14 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class MpvPlayerTest {
-    private val available = System.getProperty("compose.application.resources.dir") != null
+    // The build always sets the resources directory, so check the library itself: Windows bundles
+    // libmpv-2.dll there, while Linux expects the system's libmpv package.
+    private val available = if (System.getProperty("os.name").startsWith("Windows")) {
+        val dir = System.getProperty("compose.application.resources.dir")
+        dir != null && File(dir, "libmpv-2.dll").isFile
+    } else {
+        true
+    }
 
     private fun await(condition: () -> Boolean) {
         val deadline = System.currentTimeMillis() + 10_000

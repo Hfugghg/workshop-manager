@@ -35,6 +35,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.workshopmanager.data.AppStore
+import app.workshopmanager.i18n.t
+import app.workshopmanager.steam.messageText
 import app.workshopmanager.ui.LocalPlatformUi
 
 @Composable
@@ -56,7 +58,7 @@ fun LoginScreen(store: AppStore, onClose: () -> Unit) {
             Column(Modifier.widthIn(max = 420.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Workshop\nManager", Modifier.fillMaxWidth(), style = MaterialTheme.typography.displaySmall)
                 Text(
-                    "在${LocalPlatformUi.current.deviceName}上浏览、订阅和下载 Steam 创意工坊",
+                    t("在{0}上浏览、订阅和下载 Steam 创意工坊", LocalPlatformUi.current.deviceName),
                     Modifier.fillMaxWidth().padding(top = 8.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -65,12 +67,12 @@ fun LoginScreen(store: AppStore, onClose: () -> Unit) {
                     val url = session.qrUrl
                     if (url != null) QrCard(url) else CircularProgressIndicator(Modifier.padding(32.dp).size(48.dp))
                     Spacer(Modifier.height(16.dp))
-                    Text(session.message, style = MaterialTheme.typography.titleMedium)
+                    Text(session.messageText, style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(16.dp))
-                    OutlinedButton(store.session::cancelLogin) { Text("取消") }
+                    OutlinedButton(store.session::cancelLogin) { Text(t("取消")) }
                 } else {
-                    if (session.message.isNotEmpty()) {
-                        Text(session.message, color = MaterialTheme.colorScheme.error)
+                    if (session.messageText.isNotEmpty()) {
+                        Text(session.messageText, color = MaterialTheme.colorScheme.error)
                         Spacer(Modifier.height(12.dp))
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -84,7 +86,7 @@ fun LoginScreen(store: AppStore, onClose: () -> Unit) {
                             settings.proxy,
                             { value -> store.updateSettings { it.copy(proxy = value) } },
                             Modifier.fillMaxWidth(),
-                            label = { Text("HTTP 代理（可选）") },
+                            label = { Text(t("HTTP 代理（可选）")) },
                             singleLine = true,
                         )
                     }
@@ -92,7 +94,7 @@ fun LoginScreen(store: AppStore, onClose: () -> Unit) {
             }
         }
         IconButton(onClose, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp)) {
-            Icon(Icons.Rounded.Close, "关闭")
+            Icon(Icons.Rounded.Close, t("关闭"))
         }
     }
 }

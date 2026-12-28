@@ -1,5 +1,6 @@
 package app.workshopmanager.content
 
+import app.workshopmanager.i18n.t
 import app.workshopmanager.steam.SteamSession
 import `in`.dragonbra.javasteam.enums.EDepotFileFlag
 import `in`.dragonbra.javasteam.enums.EResult
@@ -15,10 +16,12 @@ import `in`.dragonbra.javasteam.util.SteamKitWebRequestException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.future.await
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -48,14 +51,17 @@ class DepotSource private constructor(
     override suspend fun download(file: ContentFile, into: File, onProgress: (Float) -> Unit) {
         val data = byPath.getValue(file.path)
         val done = AtomicLong()
-        val permits = Semaphore(threads())
+        // One coroutine per chunk meant a big item created thousands at once; a small worker pool
+        // fed by a channel keeps the same concurrency with bounded memory.
+        val workers = minOf(threads(), data.chunks.size)
+        val chunks = Channel<ChunkData>(capacity = workers * 2)
         withContext(Dispatchers.IO) {
             RandomAccessFile(into, "rw").use { output ->
                 output.setLength(data.totalSize)
                 coroutineScope {
-                    data.chunks.forEach { chunk ->
+                    repeat(workers) {
                         launch {
-                            permits.withPermit {
+                            for (chunk in chunks) {
                                 val bytes = cdn.chunk(chunk)
                                 synchronized(output) {
                                     output.seek(chunk.offset)
@@ -65,6 +71,8 @@ class DepotSource private constructor(
                             }
                         }
                     }
+                    data.chunks.forEach { chunks.send(it) }
+                    chunks.close()
                 }
             }
         }
@@ -102,7 +110,7 @@ class DepotSource private constructor(
                     failure = e
                 }
             }
-            throw failure ?: IllegalStateException("没有可用的下载服务器")
+            throw failure ?: IllegalStateException(t("没有可用的下载服务器"))
         }
 
         suspend fun manifest(manifestId: Long, requestCode: ULong) = onServer { server, token ->
@@ -120,6 +128,8 @@ class DepotSource private constructor(
 
     companion object {
         private const val MAX_SERVERS = 5
+        private const val METADATA_TIMEOUT_MS = 30_000L
+        private const val MANIFEST_TIMEOUT_MS = 60_000L
 
         suspend fun open(
             session: SteamSession,
@@ -128,28 +138,41 @@ class DepotSource private constructor(
             cacheDir: File,
             threads: () -> Int,
         ): DepotSource = withContext(Dispatchers.IO) {
-            val client = session.client ?: error("尚未连接到 Steam")
-            val apps = client.getHandler(SteamApps::class.java) ?: error("尚未连接到 Steam")
-            val content = client.getHandler(SteamContent::class.java) ?: error("尚未连接到 Steam")
+          try {
+            // The calls below are given the IO scope, not the shorter timeout scope.
+            val ioScope = this
+            val client = session.client ?: error(t("尚未连接到 Steam"))
+            val apps = client.getHandler(SteamApps::class.java) ?: error(t("尚未连接到 Steam"))
+            val content = client.getHandler(SteamContent::class.java) ?: error(t("尚未连接到 Steam"))
 
             val depotId = workshopDepot(apps, appId)
-            val key = apps.getDepotDecryptionKey(depotId, appId).toFuture().await()
-            check(key.result == EResult.OK) { "无法读取文件，账号可能没有这个游戏（${key.result}）" }
+            val key = withTimeout(METADATA_TIMEOUT_MS) {
+                apps.getDepotDecryptionKey(depotId, appId).toFuture().await()
+            }
+            check(key.result == EResult.OK) { t("无法读取文件，账号可能没有这个游戏（{0}）", key.result) }
 
-            val servers = content.getServersForSteamPipe(client.cellID, MAX_SERVERS * 4, this).await()
+            val servers = withTimeout(METADATA_TIMEOUT_MS) {
+                content.getServersForSteamPipe(client.cellID, MAX_SERVERS * 4, ioScope).await()
+            }
                 .filter { it.type == "SteamCache" || it.type == "CDN" }
                 .filter { it.allowedAppIds.isEmpty() || appId in it.allowedAppIds }
                 .sortedBy { it.weightedLoad }
             val cdn = DepotCdn(Client(client), content, appId, depotId, key.depotKey, servers)
 
-            val code = content.getManifestRequestCode(depotId, appId, manifestId, parentScope = this)
-                .await().toULong()
-            check(code != 0UL) { "Steam 没有授予读取权限" }
+            val code = withTimeout(METADATA_TIMEOUT_MS) {
+                content.getManifestRequestCode(depotId, appId, manifestId, parentScope = this)
+                    .await().toULong()
+            }
+            check(code != 0UL) { t("Steam 没有授予读取权限") }
 
-            val files = cdn.manifest(manifestId, code).files
+            val files = withTimeout(MANIFEST_TIMEOUT_MS) { cdn.manifest(manifestId, code).files }
                 .filter { EDepotFileFlag.Directory !in it.flags && EDepotFileFlag.Symlink !in it.flags }
                 .associateBy { it.fileName.replace('\\', '/') }
             DepotSource(cacheDir, cdn, files, threads)
+          } catch (e: TimeoutCancellationException) {
+            // CM or CDN never answered; a bare "timed out" would leave the page spinning.
+            error(t("读取文件列表超时"))
+          }
         }
 
         /** Games keep Workshop content in their own depot, usually (but not always) numbered like the app. */

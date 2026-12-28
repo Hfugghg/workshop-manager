@@ -1,10 +1,11 @@
 package app.workshopmanager.content
 
+import app.workshopmanager.i18n.t
 import java.io.File
 import java.net.URLConnection
 
 /** How a file can be previewed. */
-enum class FileKind(val label: String) {
+enum class FileKind(val labelSource: String) {
     Image("图片"),
     Video("视频"),
     Audio("音频"),
@@ -12,6 +13,8 @@ enum class FileKind(val label: String) {
     Web("网页"),
     Archive("压缩包"),
     Other("其他文件");
+
+    val label: String get() = t(labelSource)
 
     companion object {
         private val byExtension: Map<String, FileKind> = buildMap {
@@ -35,10 +38,13 @@ enum class FileKind(val label: String) {
         fun detect(file: File): FileKind {
             val named = of(file.name)
             if (named != Other) return named
-            val head = file.inputStream().use { input ->
-                val buffer = ByteArray(4096)
-                buffer.copyOf(input.read(buffer).coerceAtLeast(0))
-            }
+            // The file may be gone or unreadable by now; previewing it should not crash the app.
+            val head = runCatching {
+                file.inputStream().use { input ->
+                    val buffer = ByteArray(4096)
+                    buffer.copyOf(input.read(buffer).coerceAtLeast(0))
+                }
+            }.getOrNull() ?: return Other
             fun startsWith(vararg bytes: Int) =
                 head.size >= bytes.size && bytes.indices.all { head[it] == bytes[it].toByte() }
             return when {

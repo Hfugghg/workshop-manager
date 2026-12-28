@@ -1,5 +1,6 @@
 package app.workshopmanager.steam
 
+import app.workshopmanager.i18n.t
 import `in`.dragonbra.javasteam.steam.authentication.AuthPollResult
 import `in`.dragonbra.javasteam.steam.authentication.AuthSessionDetails
 import `in`.dragonbra.javasteam.steam.authentication.IAuthenticator
@@ -19,7 +20,7 @@ class CredLogin(
     private val isActive: () -> Boolean,
 ) {
     fun authenticate(username: String, password: String): AuthPollResult {
-        if (!waitForConnection(20_000)) throw IllegalStateException("未连接到 Steam CM")
+        if (!waitForConnection(20_000)) throw IllegalStateException(t("未连接到 Steam CM"))
         val auth = SteamAuthentication(client)
         val details = AuthSessionDetails()
         details.username = username

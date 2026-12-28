@@ -56,6 +56,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
+import app.workshopmanager.i18n.t
 
 enum class Tab(val label: String, val icon: ImageVector) {
     Discover("发现", Icons.Rounded.Explore),
@@ -75,10 +76,10 @@ fun SideRail(selected: Tab, pending: Int, onSelect: (Tab) -> Unit) {
                 onClick = { onSelect(tab) },
                 icon = {
                     BadgedBox(badge = { if (tab == Tab.Downloads && pending > 0) Badge { Text("$pending") } }) {
-                        Icon(tab.icon, tab.label)
+                        Icon(tab.icon, t(tab.label))
                     }
                 },
-                label = { Text(tab.label) },
+                label = { Text(t(tab.label)) },
             )
         }
     }
@@ -148,7 +149,7 @@ fun BottomBar(haze: HazeState, selected: Tab, pending: Int, onSelect: (Tab) -> U
     CompactBar(modifier.frosted(haze)) {
         Tab.entries.forEach { tab ->
             BarItem(
-                label = tab.label,
+                label = t(tab.label),
                 selected = tab == selected,
                 onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -157,7 +158,7 @@ fun BottomBar(haze: HazeState, selected: Tab, pending: Int, onSelect: (Tab) -> U
             ) {
                 BadgedBox(badge = { if (tab == Tab.Downloads && pending > 0) Badge { Text("$pending") } }) {
                     // The visible label already names the selected tab.
-                    Icon(tab.icon, tab.label.takeIf { tab != selected })
+                    Icon(tab.icon, t(tab.label).takeIf { tab != selected })
                 }
             }
         }

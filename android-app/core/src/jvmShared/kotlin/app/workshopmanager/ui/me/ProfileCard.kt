@@ -17,13 +17,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import app.workshopmanager.i18n.t
 import app.workshopmanager.steam.SessionState
+import app.workshopmanager.steam.messageText
 import app.workshopmanager.ui.components.Avatar
 import app.workshopmanager.ui.theme.AccentBrush
 
 @Composable
 internal fun ProfileCard(session: SessionState, dataSaver: Boolean, onLogin: () -> Unit, onLogout: () -> Unit) {
-    val name = session.persona ?: session.account ?: if (session.active) "连接中" else "未登录"
+    val name = session.persona ?: session.account ?: if (session.active) t("连接中") else t("未登录")
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(AccentBrush).padding(18.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -41,7 +43,7 @@ internal fun ProfileCard(session: SessionState, dataSaver: Boolean, onLogin: () 
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1)
             Text(
-                session.message.ifEmpty { "登录后浏览和下载创意工坊" },
+                session.messageText.ifEmpty { t("登录后浏览和下载创意工坊") },
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.85f),
             )
@@ -49,9 +51,9 @@ internal fun ProfileCard(session: SessionState, dataSaver: Boolean, onLogin: () 
         FilledTonalButton(if (session.active) onLogout else onLogin) {
             Text(
                 when {
-                    session.active -> "退出"
-                    session.replaced -> "重新连接"
-                    else -> "登录"
+                    session.active -> t("退出")
+                    session.replaced -> t("重新连接")
+                    else -> t("登录")
                 }
             )
         }

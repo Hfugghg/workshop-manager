@@ -1,0 +1,87 @@
+# 发布检查清单
+
+更新：2026-12-28。本文件只保留可执行的步骤和当前状态。
+
+## 1. 版本号
+
+| 位置 | 当前值 | 说明 |
+| --- | --- | --- |
+| `android-app/app/build.gradle.kts` `versionCode` / `versionName` | 2 / `0.1.0` | 每次发布递增 `versionCode`；`versionName` 同步改 |
+| `android-app/core/build.gradle.kts`、`desktop-app/build.gradle.kts` `version` | `0.1.0` | 桌面安装包版本取自这里 |
+| README 文档版本 | 见文件开头 | 与上面两项保持一致 |
+
+## 2. Android 签名与产物
+
+签名材料放在仓库根目录（已被 `.gitignore` 排除，**不要提交**）；`storeFile` 相对仓库根目录解析：
+
+`keystore.properties`
+```properties
+storeFile=keystore/upload.jks
+storePassword=…
+keyAlias=upload
+keyPassword=…
+```
+
+首次生成（由你保管，丢失后无法更新已发布应用）：
+
+```powershell
+keytool -genkeypair -keystore keystore\upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
+```
+
+构建与验证：
+
+```powershell
+cd android-app
+.\gradlew :app:assembleRelease
+# 产物：仓库根 build\WorkshopManager-release.apk
+apksigner verify --print-certs ..\build\WorkshopManager-release.apk
+adb install -r ..\build\WorkshopManager-release.apk
+```
+
+没有 `keystore.properties` 时 `assembleRelease` 仍会产出未签名 APK，**不能分发**。
+
+## 3. 桌面端
+
+```powershell
+cd android-app
+.\gradlew :desktop:packageInstaller     # 需要 tools\libmpv\libmpv-2.dll 与 Inno Setup 6+
+```
+
+- 产物：`build\WorkshopManager-<version>-setup.exe`、免安装版 `build\Workshop Manager\`。
+- 安装包**没有 Authenticode 签名**，需要你提供证书；未签名分发需接受 SmartScreen 拦截。
+- 许可证随包：APK `assets/`、免安装版 `licenses/`、安装后 `{app}\licenses\`（LICENSE、THIRD_PARTY_NOTICES、LGPL-2.1、mpv 说明）。
+
+## 4. 发布前必须通过
+
+```powershell
+cd android-app
+.\gradlew :core:allTests          # 当前 58 个，0 失败
+.\gradlew :app:assembleDebug      # 回归
+.\gradlew :app:lintDebug          # 当前 0 issues
+cd ..\desktop-app
+..\android-app\gradlew :desktop:test   # 需本机 libmpv；Windows 缺 libmpv-2.dll 时跳过 3 个播放器用例
+```
+
+`desktop-app` 独立根只用于 IDE 导入，正式构建仍走 `android-app`。
+
+## 5. 已落实的安全与合规项（2026-12-28）
+
+- [x] `usesCleartextTraffic=false`（业务地址全部 https；代理地址解析不算明文流量）
+- [x] `org.json` 升级到 `20261213`（修复 GHSA-ghc9-756g-vrcv）
+- [x] 代理字符串进日志前脱敏（`SteamSession`）
+- [x] 许可证与第三方声明随 APK / 免安装版 / 安装包分发
+- [x] Gradle wrapper（9.9.4，腾讯镜像 + SHA-256 校验）
+- [x] `desktop-app` 独立 `settings.gradle.kts`（IDE 可单独导入）
+- [x] 版本单一来源：`android-app/gradle.properties` 的 `wm.versionCode` / `wm.versionName`（`desktop-app` 独立根镜像同值）
+- [x] 崩溃落盘：双端 `UncaughtExceptionHandler` 写 `crash/crash-*.txt`，下次启动在运行日志中提示；日志页支持复制
+- [x] 下载/登录/游戏库错误文案映射与本地化（新增键已补齐 12 种语言）
+
+## 6. 仍需人工决定
+
+- [ ] 生成并保管 Android upload key；决定是否用 Play App Signing
+- [ ] 桌面安装包是否购买代码签名证书
+- [ ] `release` 是否开启 minify/资源裁剪（当前关闭，保持与 debug 行为一致）
+- [ ] 版本号节奏与产物命名（当前 `WorkshopManager-<version>-setup.exe`）
+- [ ] CI：当前无配置；自托管构建需 JDK 25、Android SDK 37.2、JavaSteam fork 进 mavenLocal；可选用 GitHub Actions + 自建 Maven 仓库
+- [ ] 第三方许可版本核对（每次依赖升级后重跑）
+- [ ] 第三方许可证合规检查：核对 `THIRD_PARTY_NOTICES.md` 与实际依赖、版本及许可证一致；确认 libmpv 的具体构建版本及 LGPL-2.1 适用范围；随发布包提供许可证全文、版权声明及对应源码获取方式，并确认 Android 分发方式满足 LGPL-2.1 第 6 条的适用要求。记录审核结果及所采用的合规方案。

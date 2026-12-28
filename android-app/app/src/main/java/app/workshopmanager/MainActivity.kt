@@ -18,6 +18,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import app.workshopmanager.download.DownloadService
+import app.workshopmanager.i18n.t
 import app.workshopmanager.platform.AndroidPlatformUi
 import app.workshopmanager.ui.LocalPlatformUi
 import app.workshopmanager.ui.nav.AppRoot
@@ -83,12 +85,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handle(intent: Intent) {
+        // A tapped download notification opens the queue instead of whatever page was last shown.
+        if (intent.getBooleanExtra(DownloadService.EXTRA_OPEN_DOWNLOADS, false)) {
+            store.openDownloads.value = true
+        }
         val text = when (intent.action) {
             Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
             Intent.ACTION_VIEW -> intent.dataString
             else -> null
         } ?: return
         val id = WorkshopLinks.parseItemId(text)
-        if (id != null) store.pendingLink.value = id else store.message("链接里没有工坊物品 ID")
+        if (id != null) store.pendingLink.value = id else store.message(t("链接里没有工坊物品 ID"))
     }
 }

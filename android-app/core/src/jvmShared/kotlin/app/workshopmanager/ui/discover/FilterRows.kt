@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.workshopmanager.data.Feed
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.components.bounceClick
 import app.workshopmanager.workshop.TagFilter
 import app.workshopmanager.workshop.TagGroup
@@ -54,7 +55,7 @@ internal fun FilterRows(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             WorkshopSort.entries.forEach { sort ->
-                SortPill(sort.label, feed.query.isEmpty() && feed.sort == sort) { onSort(sort) }
+                SortPill(t(sort.label), feed.query.isEmpty() && feed.sort == sort) { onSort(sort) }
             }
         }
     }
@@ -69,17 +70,17 @@ internal fun FilterRows(
         FilterChip(
             selected = !feed.filter.isEmpty,
             onClick = { sheetOpen = true },
-            label = { Text(if (feed.filter.isEmpty) "筛选" else "筛选 ${feed.filter.size}") },
+            label = { Text(if (feed.filter.isEmpty) t("筛选") else t("筛选 {0}", feed.filter.size)) },
             leadingIcon = { Icon(Icons.Rounded.Tune, null) },
             shape = CircleShape,
         )
         (feed.filter.include + feed.filter.exclude).forEach { tag ->
-            val label = labels[tag] ?: tag
+            val label = labels[tag]?.let { t(it) } ?: tag
             InputChip(
                 selected = false,
                 onClick = { onFilter(feed.filter.remove(tag)) },
-                label = { Text(if (tag in feed.filter.exclude) "排除 $label" else label) },
-                trailingIcon = { Icon(Icons.Rounded.Close, "移除") },
+                label = { Text(if (tag in feed.filter.exclude) t("排除 {0}", label) else label) },
+                trailingIcon = { Icon(Icons.Rounded.Close, t("移除")) },
                 shape = CircleShape,
             )
         }

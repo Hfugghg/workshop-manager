@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.workshopmanager.data.AppStore
+import app.workshopmanager.i18n.t
 import app.workshopmanager.workshop.Author
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.CancellationException
@@ -86,13 +87,13 @@ internal fun AuthorRow(store: AppStore, memory: DetailMemory, authorId: Long, ap
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    author?.name ?: "作者",
+                    author?.name ?: t("作者"),
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    count?.let { "本游戏 $it 个作品" } ?: "查看全部作品",
+                    count?.let { t("本游戏 {0} 个作品", it) } ?: t("查看全部作品"),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

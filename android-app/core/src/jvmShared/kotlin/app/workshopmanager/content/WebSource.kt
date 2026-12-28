@@ -1,5 +1,6 @@
 package app.workshopmanager.content
 
+import app.workshopmanager.i18n.t
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -19,7 +20,7 @@ class WebSource(
     override suspend fun download(file: ContentFile, into: File, onProgress: (Float) -> Unit) =
         withContext(Dispatchers.IO) {
             http.newCall(Request.Builder().url(url).build()).execute().use { response ->
-                check(response.isSuccessful) { "下载失败：HTTP ${response.code}" }
+                check(response.isSuccessful) { t("下载失败：HTTP {0}", response.code) }
                 into.outputStream().use { output ->
                     val input = response.body.byteStream()
                     val buffer = ByteArray(64 * 1024)

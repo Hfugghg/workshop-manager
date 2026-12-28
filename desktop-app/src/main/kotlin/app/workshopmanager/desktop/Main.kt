@@ -14,6 +14,8 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.workshopmanager.data.AppStore
+import app.workshopmanager.i18n.t
+import app.workshopmanager.log.CrashLog
 import app.workshopmanager.ui.LocalPlatformUi
 import app.workshopmanager.ui.desktop.DesktopShell
 import app.workshopmanager.ui.nav.AppRoot
@@ -33,13 +35,21 @@ fun main(args: Array<String>) {
     System.setProperty("java.net.useSystemProxies", "true")
     val platform = DesktopPlatform()
     // Two instances would overwrite each other's download queue. Held until the process exits.
-    val lock = RandomAccessFile(File(platform.dataDir, "instance.lock"), "rw").channel.tryLock()
+    val lock = runCatching {
+        RandomAccessFile(File(platform.dataDir, "instance.lock"), "rw").channel.tryLock()
+    }.getOrElse {
+        JOptionPane.showMessageDialog(null, t("无法创建单实例锁文件：{0}", it.message ?: it.javaClass.simpleName))
+        exitProcess(1)
+    }
     if (lock == null) {
-        JOptionPane.showMessageDialog(null, "Workshop Manager 已经在运行。")
+        JOptionPane.showMessageDialog(null, t("Workshop Manager 已经在运行。"))
         exitProcess(0)
     }
 
     val store = AppStore(platform)
+    // A crash otherwise leaves no trace: the process just disappears.
+    CrashLog.install(platform.dataDir, "desktop", recent = { store.session.log.lines.value })
+    CrashLog.latest(platform.dataDir)?.let { store.session.log.add(t("上次崩溃日志：{0}", it.name)) }
     SingletonImageLoader.setSafe { context ->
         newImageLoader(context, listOf(GifDecoderFactory())) { store.session.httpClient }
     }
@@ -49,7 +59,13 @@ fun main(args: Array<String>) {
     application {
         val window = rememberWindowState(size = DpSize(1280.dp, 840.dp))
         val ui = remember { DesktopPlatformUi(platform.paths, window) }
-        val shell = remember { DesktopShell { reveal(it) } }
+        val shell = remember {
+            DesktopShell { file ->
+                // explorer.exe/xdg-open can fail (missing, locked, sandboxed); never crash on a click.
+                runCatching { reveal(file) }
+                    .onFailure { store.message(t("无法在文件夹中显示：{0}", it.message ?: it.javaClass.simpleName)) }
+            }
+        }
         Window(
             onCloseRequest = ::exitApplication,
             title = "Workshop Manager",

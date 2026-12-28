@@ -1,5 +1,6 @@
 package app.workshopmanager.download
 
+import app.workshopmanager.i18n.t
 import `in`.dragonbra.javasteam.depotdownloader.DepotDownloader
 import `in`.dragonbra.javasteam.depotdownloader.IDownloadListener
 import `in`.dragonbra.javasteam.depotdownloader.data.DownloadItem
@@ -31,6 +32,10 @@ class DownloadJob(
     var verifiedFiles: Int? = null
         private set
 
+    /** Number of files written, set by [run]. */
+    var fileCount = 0
+        private set
+
     /** Blocks until downloaded and verified; returns the size in bytes or throws. */
     fun run(client: SteamClient, licenses: List<License>): Long {
         download(client, licenses)
@@ -41,13 +46,15 @@ class DownloadJob(
             result = verify()
         }
         val broken = result?.mismatched.orEmpty()
-        check(broken.isEmpty()) { "校验失败：${broken.size} 个文件与清单不一致（${broken.first()}）" }
+        check(broken.isEmpty()) { t("校验失败：{0} 个文件与清单不一致（{1}）", broken.size, broken.first()) }
         verifiedFiles = result?.checked
 
-        val size = outDir.walkTopDown().onEnter { it.name != ".DepotDownloader" }
-            .filter { it.isFile }.sumOf { it.length() }
-        check(size > 0) { "没有下载到任何文件" }
-        return size
+        val files = outDir.walkTopDown().onEnter { it.name != ".DepotDownloader" }
+            .filter { it.isFile }.toList()
+        fileCount = files.size
+        // An empty manifest leaves nothing to show; files that exist but are all 0 bytes are still valid.
+        check(verifiedFiles != 0 && fileCount > 0) { t("没有下载到任何文件") }
+        return files.sumOf { it.length() }
     }
 
     private fun verify(): ContentVerifier.Result? {

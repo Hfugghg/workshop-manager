@@ -23,6 +23,7 @@ import androidx.palette.graphics.Palette
 import app.workshopmanager.content.ContentFile
 import app.workshopmanager.content.ContentSource
 import app.workshopmanager.content.Exporter
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.FileAction
 import app.workshopmanager.ui.PlatformUi
 import app.workshopmanager.ui.preview.AndroidFullscreen
@@ -36,7 +37,7 @@ import java.io.File
 
 /** [activity] starts choosers and settings screens. */
 class AndroidPlatformUi(private val activity: Activity) : PlatformUi {
-    override val deviceName = "手机"
+    override val deviceName get() = t("手机")
     override val hasMeteredNetworks = true
     override val canPullToRefresh = true
 
@@ -75,10 +76,10 @@ class AndroidPlatformUi(private val activity: Activity) : PlatformUi {
     }
 
     // getAllocatableBytes includes cache the system can clear, unlike usableSpace.
-    override fun freeSpace(): Long = runCatching {
+    override fun freeSpace(): Long? = runCatching {
         val storage = activity.getSystemService(Context.STORAGE_SERVICE) as StorageManager
         storage.getAllocatableBytes(storage.getUuidForPath(Environment.getExternalStorageDirectory()))
-    }.getOrDefault(0L)
+    }.getOrNull()
 
     override val canSaveToDownloads = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 
@@ -86,13 +87,13 @@ class AndroidPlatformUi(private val activity: Activity) : PlatformUi {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             Exporter.saveToDownloads(activity.applicationContext, source, folder, path)
         } else {
-            error("系统版本不支持")
+            error(t("系统版本不支持"))
         }
     }
 
-    override val fileActions = listOf(
-        FileAction("分享", Icons.Rounded.Share) { Exporter.share(activity, it) },
-        FileAction("其他应用打开", Icons.AutoMirrored.Rounded.OpenInNew) { Exporter.openWith(activity, it) },
+    override val fileActions get() = listOf(
+        FileAction(t("分享"), Icons.Rounded.Share) { Exporter.share(activity, it) },
+        FileAction(t("其他应用打开"), Icons.AutoMirrored.Rounded.OpenInNew) { Exporter.openWith(activity, it) },
     )
 
     @Composable

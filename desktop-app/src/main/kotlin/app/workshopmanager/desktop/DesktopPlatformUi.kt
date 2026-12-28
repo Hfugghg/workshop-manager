@@ -27,6 +27,7 @@ import app.workshopmanager.content.ContentFile
 import app.workshopmanager.content.ContentSource
 import app.workshopmanager.content.safeFileName
 import app.workshopmanager.content.safeName
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.FileAction
 import app.workshopmanager.ui.PlatformUi
 import app.workshopmanager.ui.components.EmptyState
@@ -41,6 +42,7 @@ import me.saket.telephoto.zoomable.zoomable
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
 import java.io.File
+import javax.swing.JOptionPane
 
 class DesktopPlatformUi(private val paths: DesktopPaths, private val window: WindowState) : PlatformUi {
     private class Back(var enabled: Boolean, var action: () -> Unit)
@@ -57,7 +59,7 @@ class DesktopPlatformUi(private val paths: DesktopPaths, private val window: Win
         return true
     }
 
-    override val deviceName = "电脑"
+    override val deviceName get() = t("电脑")
     override val hasMeteredNetworks = false
     override val canPullToRefresh = false
     override val openNotificationSettings: (() -> Unit)? = null
@@ -94,27 +96,50 @@ class DesktopPlatformUi(private val paths: DesktopPaths, private val window: Win
 
     override fun shareLink(url: String, title: String): String {
         copyText(title, url)
-        return "链接已复制"
+        return t("链接已复制")
     }
 
-    override fun freeSpace(): Long {
+    override fun freeSpace(): Long? = runCatching {
         // The download folder may not exist yet.
-        return generateSequence(paths.downloads) { it.parentFile }.firstOrNull { it.exists() }?.usableSpace ?: 0L
-    }
+        generateSequence(paths.downloads) { it.parentFile }.firstOrNull { it.exists() }?.usableSpace
+    }.getOrNull()
 
     override val canSaveToDownloads = true
 
     override fun saveToDownloads(source: File, folder: String, path: String) {
         val parts = path.split('/').map(::safeFileName)
-        val target = parts.fold(File(paths.downloads, safeName(folder)), ::File)
+        val target = uniqueTarget(parts.fold(File(paths.downloads, safeName(folder)), ::File))
         target.parentFile.mkdirs()
-        source.copyTo(target, overwrite = true)
+        source.copyTo(target, overwrite = false)
     }
 
-    override val fileActions = listOf(
-        FileAction("打开", Icons.AutoMirrored.Rounded.OpenInNew, ::open),
-        FileAction("在文件夹中显示", Icons.Rounded.FolderOpen) { reveal(it) },
+    /** Android never replaces a file in Downloads; the desktop side keeps the same rule. */
+    private fun uniqueTarget(file: File): File {
+        if (!file.exists()) return file
+        val stem = file.name.substringBeforeLast('.', file.name)
+        val ext = file.extension.takeIf { it.isNotEmpty() }?.let { ".$it" }.orEmpty()
+        return generateSequence(1) { it + 1 }
+            .map { File(file.parentFile, "$stem ($it)$ext") }
+            .first { !it.exists() }
+    }
+
+    override val fileActions get() = listOf(
+        FileAction(t("打开"), Icons.AutoMirrored.Rounded.OpenInNew) { file ->
+            runCatching { open(file) }.onFailure { showFailure("无法打开文件：{0}", it) }
+        },
+        FileAction(t("在文件夹中显示"), Icons.Rounded.FolderOpen) { file ->
+            runCatching { reveal(file) }.onFailure { showFailure("无法在文件夹中显示：{0}", it) }
+        },
     )
+
+    private fun showFailure(source: String, error: Throwable) {
+        JOptionPane.showMessageDialog(
+            null,
+            t(source, error.message ?: error.javaClass.simpleName),
+            t("操作失败"),
+            JOptionPane.WARNING_MESSAGE,
+        )
+    }
 
     @Composable
     override fun ZoomableImage(model: Any, description: String, onError: () -> Unit) {
@@ -180,14 +205,14 @@ class DesktopPlatformUi(private val paths: DesktopPaths, private val window: Win
                         is Media.Streaming -> {
                             loading = true
                             media.file.loadAll()
-                            checkNotNull(media.file.complete.value) { "文件未能写入缓存" }
+                            checkNotNull(media.file.complete.value) { t("文件未能写入缓存") }
                         }
                     }
                     open(file)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    error = e.message ?: "无法播放"
+                    error = e.message ?: t("无法播放")
                 } finally {
                     loading = false
                 }
@@ -197,14 +222,14 @@ class DesktopPlatformUi(private val paths: DesktopPaths, private val window: Win
         if (loading) {
             CircularProgressIndicator()
         } else {
-            val detail = error ?: "内置播放器无法播放：$reason"
-            EmptyState(icon, name, detail = detail, action = "用系统播放器打开", onAction = ::play)
+            val detail = error ?: t("内置播放器无法播放：{0}", reason)
+            EmptyState(icon, name, detail = detail, action = t("用系统播放器打开"), onAction = ::play)
         }
     }
 
     /** Pages from the item are untrusted and there is no sandboxed web view yet, so none is run. */
     @Composable
     override fun WebPreview(source: ContentSource, page: ContentFile) {
-        EmptyState(Icons.Rounded.Language, "桌面版暂不支持网页预览", detail = page.path)
+        EmptyState(Icons.Rounded.Language, t("桌面版暂不支持网页预览"), detail = page.path)
     }
 }

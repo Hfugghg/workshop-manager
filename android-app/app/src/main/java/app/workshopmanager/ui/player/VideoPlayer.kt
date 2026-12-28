@@ -43,6 +43,7 @@ import androidx.media3.common.Player
 import androidx.media3.ui.PlayerView
 import app.workshopmanager.R
 import app.workshopmanager.content.StreamStats
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.preview.BufferingIndicator
 import kotlinx.coroutines.delay
 
@@ -109,7 +110,7 @@ internal fun VideoPlayer(
                     Modifier.padding(start = 24.dp).background(Color.Black.copy(alpha = 0.5f), CircleShape),
                 ) {
                     val icon = if (locked) Icons.Rounded.Lock else Icons.Rounded.LockOpen
-                    Icon(icon, if (locked) "解锁" else "锁定", tint = Color.White)
+                    Icon(icon, if (locked) t("解锁") else t("锁定"), tint = Color.White)
                 }
             }
         }
@@ -141,7 +142,7 @@ internal fun VideoPlayer(
 @Composable
 private fun GestureHint(hint: Hint, modifier: Modifier) {
     val (icon, text) = when (hint) {
-        Hint.Boost -> Icons.Rounded.FastForward to "${BOOST_SPEED.toInt()} 倍速播放中"
+        Hint.Boost -> Icons.Rounded.FastForward to t("{0} 倍速播放中", BOOST_SPEED.toInt())
         is Hint.Seek -> null to "${formatTime(hint.target)} / ${formatTime(hint.duration)}"
         is Hint.Brightness -> Icons.Rounded.BrightnessMedium to "${(hint.level * 100).toInt()}%"
         is Hint.Volume -> Icons.AutoMirrored.Rounded.VolumeUp to "${(hint.level * 100).toInt()}%"

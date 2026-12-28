@@ -1,10 +1,12 @@
 package app.workshopmanager.data
 
 import app.workshopmanager.content.ContentRepository
+import app.workshopmanager.i18n.I18n
 import app.workshopmanager.download.DownloadManager
 import app.workshopmanager.platform.AppPlatform
 import app.workshopmanager.steam.OwnedGame
 import app.workshopmanager.steam.SteamSession
+import app.workshopmanager.steam.messageText
 import app.workshopmanager.workshop.GameSearch
 import app.workshopmanager.workshop.TagCatalog
 import app.workshopmanager.workshop.WorkshopApi
@@ -36,6 +38,7 @@ class AppStore(platform: AppPlatform) {
         api = api,
         settings = preferences.settings,
         tags = tagCatalog,
+        languageTag = { I18n.resolved.tag },
         log = session.log::add,
     )
     val subscriptions = SubscriptionsController(
@@ -56,7 +59,11 @@ class AppStore(platform: AppPlatform) {
     /** Set when a Workshop link is shared into the app. */
     val pendingLink = MutableStateFlow<Long?>(null)
 
+    /** Set when a download notification is tapped; the download page consumes it. */
+    val openDownloads = MutableStateFlow(false)
+
     init {
+        I18n.set(settings.value.language)
         val proxy = settings.value.proxy
         session.setProxy(proxy)
         if (session.hasSavedToken()) session.login(proxy)
@@ -67,7 +74,7 @@ class AppStore(platform: AppPlatform) {
         }
         scope.launch {
             session.state.map { it.replaced }.distinctUntilChanged().collect { replaced ->
-                if (replaced) message(session.state.value.message)
+                if (replaced) message(session.state.value.messageText)
             }
         }
         scope.launch {
@@ -100,6 +107,10 @@ class AppStore(platform: AppPlatform) {
         preferences.update(change)
         val new = settings.value
         if (old.proxy != new.proxy) session.setProxy(new.proxy)
+        if (old.language != new.language) {
+            I18n.set(new.language)
+            discover.languageChanged()
+        }
         if (old.hideMature != new.hideMature || old.blockedTags != new.blockedTags) discover.refresh()
     }
 

@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.components.bounceClick
 
 /** Unknown states must not look like "not subscribed". */
@@ -52,11 +53,11 @@ internal fun SubscribeButton(state: SubscriptionState, accent: Color, onClick: (
             Icon(icon, null, Modifier.size(22.dp), tint = content)
         }
         val label = when (state) {
-            SubscriptionState.Offline -> "未连接"
-            SubscriptionState.Checking -> "查询中"
-            SubscriptionState.Failed -> "重试"
-            SubscriptionState.Subscribed -> "已订阅"
-            SubscriptionState.NotSubscribed -> "订阅"
+            SubscriptionState.Offline -> t("未连接")
+            SubscriptionState.Checking -> t("查询中")
+            SubscriptionState.Failed -> t("重试")
+            SubscriptionState.Subscribed -> t("已订阅")
+            SubscriptionState.NotSubscribed -> t("订阅")
         }
         Text(label, style = MaterialTheme.typography.labelSmall, color = content)
     }

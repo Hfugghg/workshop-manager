@@ -1,5 +1,6 @@
 package app.workshopmanager.desktop
 
+import app.workshopmanager.i18n.t
 import java.awt.Desktop
 import java.io.File
 
@@ -18,7 +19,7 @@ private val SAFE_TO_OPEN = setOf(
 fun canOpen(file: File) = file.extension.lowercase() in SAFE_TO_OPEN
 
 fun open(file: File) {
-    check(canOpen(file)) { "出于安全考虑，这类文件请在文件夹中自行查看" }
+    check(canOpen(file)) { t("出于安全考虑，这类文件请在文件夹中自行查看") }
     Desktop.getDesktop().open(file)
 }
 

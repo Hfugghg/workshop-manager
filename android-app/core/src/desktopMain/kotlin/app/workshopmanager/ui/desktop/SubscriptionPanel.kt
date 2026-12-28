@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.components.NetworkImage
 import app.workshopmanager.ui.components.THUMB_CARD
 import app.workshopmanager.ui.components.thumbnailUrl
@@ -59,7 +60,7 @@ internal fun SubscriptionPanel(
         Row(verticalAlignment = Alignment.CenterVertically) {
             val status = subscription.status()
             Text(status.first, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = status.second)
-            IconButton(onClose) { Icon(Icons.Rounded.Close, "关闭") }
+            IconButton(onClose) { Icon(Icons.Rounded.Close, t("关闭")) }
         }
         NetworkImage(
             thumbnailUrl(item.previewUrl, THUMB_CARD),
@@ -68,38 +69,38 @@ internal fun SubscriptionPanel(
         Text(item.title, style = MaterialTheme.typography.titleMedium)
 
         when {
-            subscription.active -> Button(onPause, Modifier.fillMaxWidth(), shape = ButtonShape) { Text("暂停下载") }
+            subscription.active -> Button(onPause, Modifier.fillMaxWidth(), shape = ButtonShape) { Text(t("暂停下载")) }
             subscription.outdated && item.available ->
-                Button(onDownload, Modifier.fillMaxWidth(), shape = ButtonShape) { Text("更新") }
+                Button(onDownload, Modifier.fillMaxWidth(), shape = ButtonShape) { Text(t("更新")) }
             subscription.missing ->
-                Button(onDownload, Modifier.fillMaxWidth(), shape = ButtonShape) { Text("下载") }
+                Button(onDownload, Modifier.fillMaxWidth(), shape = ButtonShape) { Text(t("下载")) }
         }
         if (item.available) {
-            OutlinedButton(onOpen, Modifier.fillMaxWidth(), shape = ButtonShape) { Text("查看详情") }
-            OutlinedButton(onBrowse, Modifier.fillMaxWidth(), shape = ButtonShape) { Text("浏览文件") }
+            OutlinedButton(onOpen, Modifier.fillMaxWidth(), shape = ButtonShape) { Text(t("查看详情")) }
+            OutlinedButton(onBrowse, Modifier.fillMaxWidth(), shape = ButtonShape) { Text(t("浏览文件")) }
         }
         if (directory != null) {
             OutlinedButton({ onReveal(directory) }, Modifier.fillMaxWidth(), shape = ButtonShape) {
-                Text("打开所在文件夹")
+                Text(t("打开所在文件夹"))
             }
         }
 
         Text(
             listOfNotNull(
-                if (item.available) "大小 ${formatBytes(item.fileSize)}" else "作者删除或隐藏了它",
-                item.timeSubscribed.takeIf { it > 0 }?.let { "订阅于 ${formatDate(it)}" },
-                item.timeUpdated.takeIf { it > 0 }?.let { "更新于 ${formatDate(it)}" },
-                item.score.takeIf { it > 0f }?.let { "评分 ${"%.1f".format(it * 5)}" },
+                if (item.available) t("大小 {0}", formatBytes(item.fileSize)) else t("作者删除或隐藏了它"),
+                item.timeSubscribed.takeIf { it > 0 }?.let { t("订阅于 {0}", formatDate(it)) },
+                item.timeUpdated.takeIf { it > 0 }?.let { t("更新于 {0}", formatDate(it)) },
+                item.score.takeIf { it > 0f }?.let { t("评分 {0}", "%.1f".format(it * 5)) },
             ).joinToString("\n"),
             Modifier.padding(vertical = 4.dp),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        TextButton(onCopyLink) { Text("复制链接") }
+        TextButton(onCopyLink) { Text(t("复制链接")) }
         if (subscription.task != null && !subscription.active) {
-            TextButton(onDeleteLocal) { Text("删除本地文件") }
+            TextButton(onDeleteLocal) { Text(t("删除本地文件")) }
         }
-        TextButton(onUnsubscribe) { Text("取消订阅", color = MaterialTheme.colorScheme.error) }
+        TextButton(onUnsubscribe) { Text(t("取消订阅"), color = MaterialTheme.colorScheme.error) }
     }
 }

@@ -14,4 +14,6 @@ data class Settings(
     val downloadThreads: Int = 8,
     /** Tags the user never wants to see while browsing, per game. */
     val blockedTags: Map<Int, Set<String>> = emptyMap(),
+    /** UI language tag, empty to follow the system (see AppLanguage). */
+    val language: String = "",
 )

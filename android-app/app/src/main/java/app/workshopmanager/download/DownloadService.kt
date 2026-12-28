@@ -13,6 +13,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import app.workshopmanager.App
 import app.workshopmanager.MainActivity
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.components.formatBytes
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -41,10 +42,10 @@ class DownloadService : Service() {
     override fun onCreate() {
         super.onCreate()
         manager.createNotificationChannel(
-            NotificationChannel(PROGRESS_CHANNEL, "下载进度", NotificationManager.IMPORTANCE_LOW)
+            NotificationChannel(PROGRESS_CHANNEL, t("下载进度"), NotificationManager.IMPORTANCE_LOW)
         )
         manager.createNotificationChannel(
-            NotificationChannel(RESULT_CHANNEL, "下载结果", NotificationManager.IMPORTANCE_DEFAULT)
+            NotificationChannel(RESULT_CHANNEL, t("下载结果"), NotificationManager.IMPORTANCE_DEFAULT)
         )
     }
 
@@ -57,7 +58,11 @@ class DownloadService : Service() {
                 startForeground(PROGRESS_ID, notification)
             }
         } catch (e: Exception) {
-            // The system may refuse when it restarts the service in the background.
+            // The system may refuse when it restarts the service in the background. Downloads now
+            // stop silently unless the user is told why.
+            val text = t("后台下载受限，请保持应用在前台")
+            (application as App).store.session.log.add(text)
+            notifyResult(t("下载结果"), text)
             stopSelf()
             return START_NOT_STICKY
         }
@@ -86,17 +91,18 @@ class DownloadService : Service() {
         val done = mine.count { it.status == DownloadStatus.Done }
         val failed = mine.count { it.status == DownloadStatus.Failed }
         if (done + failed > 0) {
-            val title = listOfNotNull(
-                "$done 项下载完成".takeIf { done > 0 },
-                "$failed 项失败".takeIf { failed > 0 },
-            ).joinToString("，")
+            val title = when {
+                done > 0 && failed > 0 -> t("{0} 项下载完成，{1} 项失败", done, failed)
+                done > 0 -> t("{0} 项下载完成", done)
+                else -> t("{0} 项失败", failed)
+            }
             val names = mine.filter { it.status == DownloadStatus.Done || it.status == DownloadStatus.Failed }
-                .joinToString("、") { it.title }
-            manager.notify(
-                RESULT_ID,
-                builder(RESULT_CHANNEL).setContentTitle(title).setContentText(names)
-                    .setSmallIcon(android.R.drawable.stat_sys_download_done).setAutoCancel(true).build(),
-            )
+                .joinToString(t(", ")) { it.title }
+            // A count alone hides why something failed; show the first reason under the titles.
+            val reason = mine.firstOrNull { it.status == DownloadStatus.Failed }
+                ?.error?.lineSequence()?.firstOrNull()?.takeIf { it.isNotBlank() }
+            val text = if (reason == null) names else t("{0} · {1}", names, reason)
+            notifyResult(title, text)
         }
         handled.clear()
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -107,11 +113,18 @@ class DownloadService : Service() {
         val running = tasks.firstOrNull { it.status == DownloadStatus.Running }
         val queued = tasks.count { it.status == DownloadStatus.Queued }
         val text = when {
-            running?.verifying == true -> "校验中"
-            running != null -> "${(running.progress * 100).toInt()}% · ${formatBytes(running.bytesPerSecond)}/s" +
-                if (queued > 0) " · 还有 $queued 项" else ""
-            waitingForWifi -> "等待 Wi-Fi · $queued 项"
-            else -> "等待连接 · $queued 项"
+            running?.verifying == true -> t("校验中")
+            running != null -> {
+                val percent = (running.progress * 100).toInt()
+                val speed = "${formatBytes(running.bytesPerSecond)}/s"
+                if (queued > 0) {
+                    t("{0}% · {1} · 还有 {2} 项", percent, speed, queued)
+                } else {
+                    t("{0}% · {1}", percent, speed)
+                }
+            }
+            waitingForWifi -> t("等待 Wi-Fi · {0} 项", queued)
+            else -> t("等待连接 · {0} 项", queued)
         }
         val pause = PendingIntent.getService(
             this, 0, Intent(this, DownloadService::class.java).setAction(ACTION_PAUSE),
@@ -119,18 +132,30 @@ class DownloadService : Service() {
         )
         return builder(PROGRESS_CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle(running?.title ?: "下载队列")
+            .setContentTitle(running?.title ?: t("下载队列"))
             .setContentText(text)
             .setProgress(100, ((running?.progress ?: 0f) * 100).toInt(), running == null || running.verifying)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .addAction(Notification.Action.Builder(null, "全部暂停", pause).build())
+            .addAction(Notification.Action.Builder(null, t("全部暂停"), pause).build())
             .build()
     }
 
     private fun builder(channel: String) = Notification.Builder(this, channel).setContentIntent(
-        PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        PendingIntent.getActivity(
+            this, 0,
+            Intent(this, MainActivity::class.java).putExtra(EXTRA_OPEN_DOWNLOADS, true),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
     )
+
+    private fun notifyResult(title: String, text: String) {
+        manager.notify(
+            RESULT_ID,
+            builder(RESULT_CHANNEL).setContentTitle(title).setContentText(text)
+                .setSmallIcon(android.R.drawable.stat_sys_download_done).setAutoCancel(true).build(),
+        )
+    }
 
     // Held only while a task is running and released in onDestroy; the release is paired across
     // watch() and onDestroy(), which the lint heuristic cannot see.
@@ -143,6 +168,10 @@ class DownloadService : Service() {
     /** Android 15+ limits how long a data sync service may run in the background. */
     override fun onTimeout(startId: Int, fgsType: Int) {
         downloads.pauseAll()
+        // Pausing every task without a word looks like the download just vanished.
+        val text = t("后台下载受限，请保持应用在前台")
+        (application as App).store.session.log.add(text)
+        notifyResult(t("下载结果"), text)
         stopSelf()
     }
 
@@ -152,11 +181,12 @@ class DownloadService : Service() {
         super.onDestroy()
     }
 
-    private companion object {
-        const val PROGRESS_CHANNEL = "download-progress"
-        const val RESULT_CHANNEL = "download-result"
-        const val PROGRESS_ID = 1
-        const val RESULT_ID = 2
-        const val ACTION_PAUSE = "app.workshopmanager.PAUSE_DOWNLOADS"
+    companion object {
+        const val EXTRA_OPEN_DOWNLOADS = "app.workshopmanager.OPEN_DOWNLOADS"
+        private const val PROGRESS_CHANNEL = "download-progress"
+        private const val RESULT_CHANNEL = "download-result"
+        private const val PROGRESS_ID = 1
+        private const val RESULT_ID = 2
+        private const val ACTION_PAUSE = "app.workshopmanager.PAUSE_DOWNLOADS"
     }
 }

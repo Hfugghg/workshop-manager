@@ -43,6 +43,7 @@ import app.workshopmanager.content.FileKind
 import app.workshopmanager.content.LocalSource
 import app.workshopmanager.content.StreamingFile
 import app.workshopmanager.data.AppStore
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.LocalPlatformUi
 import app.workshopmanager.ui.browse.icon
 import app.workshopmanager.ui.components.TopBar
@@ -70,20 +71,26 @@ internal fun PreviewScreen(
     val scope = rememberCoroutineScope()
     val named = FileKind.of(file.name)
     val playable = named == FileKind.Video || named == FileKind.Audio
-    val stream = remember(file.path) {
-        if (playable && source.cached(file) == null) source.stream(file) else null
+    // Streaming builds a temp file, so it can fail (cache full, read-only storage) while composing.
+    val attempt = remember(file.path) {
+        runCatching { if (playable && source.cached(file) == null) source.stream(file) else null }
     }
+    val stream = attempt.getOrNull()
     var local by remember(file.path) { mutableStateOf(source.cached(file)) }
     var wanted by remember(file.path) { mutableStateOf(file.size <= AUTO_FETCH_LIMIT) }
     var progress by remember(file.path) { mutableFloatStateOf(0f) }
-    var error by remember(file.path) { mutableStateOf<String?>(null) }
+    var error by remember(file.path) {
+        mutableStateOf(attempt.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName })
+    }
     var completing by remember(file.path) { mutableStateOf(false) }
+    var saveError by remember(file.path) { mutableStateOf(false) }
     var fullscreen by remember(file.path) { mutableStateOf(false) }
     var landscape by remember(file.path) { mutableStateOf(true) }
 
     if (stream != null) {
         DisposableEffect(stream) { onDispose { stream.close() } }
         LaunchedEffect(stream) { stream.complete.collect { if (it != null) local = it } }
+        LaunchedEffect(stream) { stream.error.collect { saveError = it != null } }
     } else {
         LaunchedEffect(file.path, wanted) {
             if (!wanted || local != null) return@LaunchedEffect
@@ -103,7 +110,7 @@ internal fun PreviewScreen(
         try {
             action()
         } catch (e: Exception) {
-            store.message(e.message ?: "无法打开")
+            store.message(e.message ?: t("无法打开"))
         }
     }
 
@@ -114,7 +121,7 @@ internal fun PreviewScreen(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                store.message(e.message ?: "加载失败")
+                store.message(e.message ?: t("加载失败"))
             } finally {
                 completing = false
             }
@@ -126,7 +133,7 @@ internal fun PreviewScreen(
     val media = stream?.let { remember(it) { Media.Streaming(it) } }
     LaunchedEffect(media) { media?.watch() }
     val arrived by (stream?.fraction ?: remember { MutableStateFlow(0f) }).collectAsState()
-    val fetching = "正在下载完整文件 ${(arrived * 100).toInt()}%"
+    val fetching = t("正在下载完整文件 {0}%", (arrived * 100).toInt())
 
     Column(Modifier.fillMaxSize()) {
         if (!fullscreen) TopBar(file.name, onBack)
@@ -146,7 +153,7 @@ internal fun PreviewScreen(
                 wanted -> Column(Modifier.padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     LinearProgressIndicator({ progress }, Modifier.fillMaxWidth())
                     Spacer(Modifier.height(12.dp))
-                    Text("正在加载预览 ${(progress * 100).toInt()}% · ${formatBytes(file.size)}")
+                    Text(t("正在加载预览 {0}% · {1}", (progress * 100).toInt(), formatBytes(file.size)))
                 }
                 else -> Column(Modifier.padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     // Say so before the user spends data; loading is still the way to save or share it.
@@ -160,8 +167,8 @@ internal fun PreviewScreen(
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     Button({ wanted = true }) {
                         Icon(Icons.Rounded.Download, null)
-                        val action = if (unsupported) "加载文件以便打开" else "加载预览"
-                        Text("  $action（${formatBytes(file.size)}）")
+                        val action = if (unsupported) t("加载文件以便打开") else t("加载预览")
+                        Text("  " + t("{0}（{1}）", action, formatBytes(file.size)))
                     }
                 }
             }
@@ -180,12 +187,14 @@ internal fun PreviewScreen(
             val stats = media.stats
             Text(
                 if (arrived >= 1f) {
-                    "已全部缓冲"
+                    t("已全部缓冲")
                 } else if (stats.connections == 0) {
-                    "缓冲已暂停 · 已缓冲 ${(arrived * 100).toInt()}%"
+                    t("缓冲已暂停 · 已缓冲 {0}%", (arrived * 100).toInt())
                 } else {
-                    "${stats.connections} 线程下载中 · ${formatBytes(stats.bytesPerSecond)}/s · " +
-                        "已缓冲 ${(arrived * 100).toInt()}%"
+                    t(
+                        "{0} 线程下载中 · {1}/s · 已缓冲 {2}%",
+                        stats.connections, formatBytes(stats.bytesPerSecond), (arrived * 100).toInt(),
+                    )
                 },
                 Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp),
                 style = MaterialTheme.typography.labelMedium,
@@ -193,11 +202,19 @@ internal fun PreviewScreen(
             )
             if (arrived < 1f) BlockStrip(stats.window, Modifier.padding(start = 16.dp, top = 6.dp, end = 16.dp))
         }
+        if (saveError) {
+            Text(
+                t("文件收尾失败，无法保存"),
+                Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
         Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(8.dp), Arrangement.SpaceEvenly) {
             if (ready != null) {
                 val inDownloads = (source as? LocalSource)?.public == true
                 if (platform.canSaveToDownloads && !inDownloads) {
-                    Action(Icons.Rounded.SaveAlt, "保存") {
+                    Action(Icons.Rounded.SaveAlt, t("保存")) {
                         scope.launch {
                             val result = runCatching {
                                 withContext(Dispatchers.IO) {
@@ -205,7 +222,7 @@ internal fun PreviewScreen(
                                 }
                             }
                             store.message(
-                                result.fold({ "已保存到 下载/WorkshopManager" }, { it.message ?: "保存失败" }),
+                                result.fold({ t("已保存到 下载/WorkshopManager") }, { it.message ?: t("保存失败") }),
                             )
                         }
                     }
@@ -215,8 +232,8 @@ internal fun PreviewScreen(
                 }
             } else if (stream != null) {
                 TextButton({ complete(stream) }, enabled = !completing) {
-                    val label = if (completing) fetching else "加载完整文件后可保存、分享"
-                    Text("$label（${formatBytes(file.size)}）")
+                    val label = if (completing) fetching else t("加载完整文件后可保存、分享")
+                    Text(t("{0}（{1}）", label, formatBytes(file.size)))
                 }
             }
         }
@@ -236,11 +253,13 @@ private fun SlowNetworkHint(
         color = MaterialTheme.colorScheme.inverseSurface,
     ) {
         Column(Modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 4.dp)) {
-            Text("网络较慢，播放不流畅。建议下载完整文件后再看。", Modifier.padding(end = 8.dp))
+            Text(t("网络较慢，播放不流畅。建议下载完整文件后再看。"), Modifier.padding(end = 8.dp))
             Row(Modifier.align(Alignment.End)) {
                 val colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary)
-                TextButton(onDismiss, colors = colors) { Text("继续观看") }
-                TextButton(onDownload, enabled = status == null, colors = colors) { Text(status ?: "下载完整文件") }
+                TextButton(onDismiss, colors = colors) { Text(t("继续观看")) }
+                TextButton(onDownload, enabled = status == null, colors = colors) {
+                    Text(status ?: t("下载完整文件"))
+                }
             }
         }
     }

@@ -30,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.workshopmanager.data.AppStore
+import app.workshopmanager.i18n.t
+import app.workshopmanager.steam.messageText
 import app.workshopmanager.ui.BackHandler
 import app.workshopmanager.ui.LocalPlatformUi
 import app.workshopmanager.ui.components.EmptyState
@@ -152,7 +154,7 @@ fun SubscriptionsScreen(
         StatusTabs(all, criteria.status) { criteria = criteria.copy(status = it) }
         SubscriptionToolbar(criteria, { criteria = it }, groups, feed.sectionsLoading, all, shown, ::download)
         if (state.removing > 0) {
-            Text("正在取消订阅，剩余 ${state.removing} 项…", Modifier.padding(horizontal = Edge, vertical = 4.dp))
+            Text(t("正在取消订阅，剩余 {0} 项…", state.removing), Modifier.padding(horizontal = Edge, vertical = 4.dp))
         }
 
         val covered = if (selecting) barHeight() else LocalBarPadding.current
@@ -188,14 +190,15 @@ fun SubscriptionsScreen(
                 item {
                     when {
                         appId == 0 -> EmptyState(
-                            Icons.Rounded.BookmarkBorder, "先选择一个游戏", action = "去游戏库", onAction = onPickGame,
+                            Icons.Rounded.BookmarkBorder, t("先选择一个游戏"), action = t("去游戏库"),
+                            onAction = onPickGame,
                         )
                         !session.online && session.active ->
-                            EmptyState(Icons.Rounded.BookmarkBorder, "正在连接 Steam…")
+                            EmptyState(Icons.Rounded.BookmarkBorder, t("正在连接 Steam…"))
                         !session.online -> EmptyState(
                             Icons.Rounded.BookmarkBorder,
-                            if (session.replaced) session.message else "登录后管理订阅",
-                            action = if (session.replaced) "重新连接" else "登录",
+                            if (session.replaced) session.messageText else t("登录后管理订阅"),
+                            action = if (session.replaced) t("重新连接") else t("登录"),
                             onAction = onLogin,
                         )
                         state.loading && all.isEmpty() ->
@@ -203,11 +206,11 @@ fun SubscriptionsScreen(
                                 CircularProgressIndicator()
                             }
                         state.error != null -> EmptyState(
-                            Icons.Rounded.BookmarkBorder, "读取失败", detail = state.error.orEmpty(),
-                            action = "重试", onAction = { refresh() },
+                            Icons.Rounded.BookmarkBorder, t("读取失败"), detail = state.error.orEmpty(),
+                            action = t("重试"), onAction = { refresh() },
                         )
-                        all.isEmpty() -> EmptyState(Icons.Rounded.BookmarkBorder, "这个游戏还没有订阅内容")
-                        shown.isEmpty() -> EmptyState(Icons.Rounded.BookmarkBorder, "没有符合条件的订阅")
+                        all.isEmpty() -> EmptyState(Icons.Rounded.BookmarkBorder, t("这个游戏还没有订阅内容"))
+                        shown.isEmpty() -> EmptyState(Icons.Rounded.BookmarkBorder, t("没有符合条件的订阅"))
                     }
                 }
             }

@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
+import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.components.TopBar
 
 private class SteamPage(val icon: ImageVector, val title: String, val detail: String, val url: String)
@@ -55,18 +56,18 @@ fun SteamSettingsScreen(onBack: () -> Unit) {
     val browser = LocalUriHandler.current
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
-        TopBar("Steam 账号设置", onBack)
+        TopBar(t("Steam 账号设置"), onBack)
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                "在浏览器打开 Steam 网页修改，请在网页上登录同一账号。",
+                t("在浏览器打开 Steam 网页修改，请在网页上登录同一账号。"),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             sections.forEach { (title, pages) ->
-                SectionTitle(title)
+                SectionTitle(t(title))
                 SettingsGroup {
                     pages.forEach { page ->
-                        LinkRow(page.icon, page.title, page.detail) { browser.openUri(page.url) }
+                        LinkRow(page.icon, t(page.title), t(page.detail)) { browser.openUri(page.url) }
                     }
                 }
             }
