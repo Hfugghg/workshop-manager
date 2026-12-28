@@ -51,11 +51,11 @@ jobs:
             exit 1
           fi
           mkdir -p release
-          if [ "$ANDROID_SIGNED" = "true" ]; then
-            cp dist/android/WorkshopManager-release.apk "release/WorkshopManager-${version}.apk"
-          else
-            echo "::warning::Android release APK is unsigned because no signing secrets are configured; it is not attached to the release."
+          if [ "$ANDROID_SIGNED" != "true" ]; then
+            echo "::error::A signed Android APK is required to publish this release."
+            exit 1
           fi
+          cp dist/android/WorkshopManager-release.apk "release/WorkshopManager-${version}.apk"
           cp dist/windows/WorkshopManager-*-setup.exe release/
           cp dist/windows/WorkshopManager-*-windows-x64-portable.zip release/
           ls -l release
@@ -64,9 +64,10 @@ jobs:
           set -euo pipefail
           tag="${GITHUB_REF_NAME}"
           version="${tag#v}"
-          node scripts/release-notes.mjs --tag "$tag" --repo "$GITHUB_REPOSITORY" --output release-notes.md
-          if [ "$ANDROID_SIGNED" != "true" ]; then
-            printf '\n> [!WARNING]\n> Android APK 未附上：仓库还没有配置 Android 签名密钥（`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`）。\n' >> release-notes.md
+          notes="docs/releases/${tag}.md"
+          if [ ! -f "$notes" ]; then
+            notes=release-notes.md
+            node scripts/release-notes.mjs --tag "$tag" --repo "$GITHUB_REPOSITORY" --output "$notes"
           fi
-          cat release-notes.md
-          gh release create "$tag" release/* --title "Workshop Manager ${version}" --notes-file release-notes.md --verify-tag
+          cat "$notes"
+          gh release create "$tag" release/* --title "Workshop Manager ${version}" --notes-file "$notes" --verify-tag
