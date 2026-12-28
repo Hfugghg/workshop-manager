@@ -6,6 +6,7 @@ import org.junit.Assume.assumeTrue
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import javax.sound.sampled.AudioSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -55,9 +56,16 @@ class MpvPlayerTest {
         }
     }
 
+    // Without an output device mpv never advances the playback clock (CI runners have none).
+    private val hasAudioOutput = runCatching {
+        AudioSystem.getMixerInfo().any { info ->
+            AudioSystem.getMixer(info).sourceLineInfo.any { AudioSystem.isLineSupported(it) }
+        }
+    }.getOrDefault(false)
+
     @Test
     fun `plays audio once unpaused`() {
-        assumeTrue(available)
+        assumeTrue(available && hasAudioOutput)
         val file = File.createTempFile("tone", ".wav")
         val samples = 44_100 * 3
         val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
