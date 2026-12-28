@@ -74,7 +74,7 @@ fun UpdateDialog(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    is UpdateDownloadState.Ready -> {
+                    is UpdateDownloadState.Ready -> if (state.needsPermission) {
                         Spacer(Modifier.height(12.dp))
                         Text(
                             t("更新已下载，请允许本应用安装未知应用后返回，再点击安装。"),

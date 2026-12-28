@@ -32,12 +32,14 @@ WINDOWS_PFX_*.txt
 
 # Android / Kotlin build outputs
 android-app/local.properties
+/desktop-app/bin/
 **/.kotlin/
 **/.idea/
 *.iml
 
-# OMC runtime state
+# OMC and OMX runtime state
 .omc/
+/.omx/
 
 # Probe download outputs
 experiments/javasteam-probe/out*/

@@ -298,9 +298,8 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
                 if (found.assetUrl != null) {
                     store.updates.startDownload()
                 } else {
-                    // No package for this platform: open the release page in the browser.
+                    // No verified package for in-app installation: open the release page.
                     runCatching { uriHandler.openUri(found.downloadUrl) }
-                        .onSuccess { store.updates.dismiss() }
                         .onFailure { store.message(t("无法打开下载链接：{0}", it.message ?: it.javaClass.simpleName)) }
                 }
             },

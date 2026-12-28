@@ -24,6 +24,8 @@ data class AppUpdate(
     val assetName: String? = null,
     /** The release page on GitHub, opened when there is nothing to download in the app. */
     val pageUrl: String = "",
+    /** SHA-256 of the release asset reported by GitHub. */
+    val assetSha256: String? = null,
 ) {
     /** What the download button opens: the package itself, or the release page as a fallback. */
     val downloadUrl: String get() = assetUrl ?: pageUrl
@@ -69,6 +71,8 @@ class UpdateChecker(
         }
     }
 
+    private data class ReleaseAsset(val name: String, val url: String, val sha256: String?)
+
     companion object {
         const val REPOSITORY = "Hfugghg/workshop-manager"
 
@@ -94,15 +98,20 @@ class UpdateChecker(
                 val asset = element as? JsonObject ?: return@mapNotNull null
                 val name = asset.string("name")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
                 val url = asset.string("browser_download_url")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                name to url
+                val digest = asset.string("digest")?.takeIf { it.startsWith("sha256:") }
+                    ?.removePrefix("sha256:")?.takeIf(updateSha256Pattern::matches)
+                ReleaseAsset(name, url, digest)
             }
-            val asset = selectAsset(assets, version, target)
+            val selected = selectAsset(assets.map { it.name to it.url }, version, target)
+            val asset = selected?.let { (name, url) -> assets.firstOrNull { it.name == name && it.url == url } }
+                ?.takeIf { it.sha256 != null }
             return AppUpdate(
                 version = version,
                 title = root.string("name")?.takeIf { it.isNotBlank() } ?: tag,
                 notes = root.string("body").orEmpty(),
-                assetUrl = asset?.second,
-                assetName = asset?.first,
+                assetUrl = asset?.url,
+                assetName = asset?.name,
+                assetSha256 = asset?.sha256,
                 pageUrl = pageUrl,
             )
         }

@@ -5,8 +5,11 @@ import app.workshopmanager.i18n.t
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,7 +38,8 @@ sealed interface UpdateDownloadState {
     ) : UpdateDownloadState
 
     /** Downloaded; the app is waiting for the user to allow or retry the install. */
-    data class Ready(override val version: String, val file: File) : UpdateDownloadState
+    data class Ready(override val version: String, val file: File, val needsPermission: Boolean = false) :
+        UpdateDownloadState
 
     data class Failed(override val version: String, val message: String) : UpdateDownloadState
 }
@@ -101,15 +105,21 @@ class UpdateController(
     fun startDownload() {
         val update = _update.value ?: return
         if (_download.value is UpdateDownloadState.Downloading) return
-        downloadJob?.cancel()
+        val previous = downloadJob
+        previous?.cancel()
         val generation = ++downloadGeneration
         _download.value = UpdateDownloadState.Downloading(update.version, 0, 0, 0)
-        val job = scope.launch {
+        val job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
+                // Even if this retry is cancelled, keep waiting for the preceding download to clean up.
+                withContext(NonCancellable) { previous?.join() }
+                ensureActive()
                 val file = downloadFile(update, threads()) { received, total, speed ->
                     // Progress from a cancelled download must not overwrite the current state.
-                    if (generation == downloadGeneration) {
-                        _download.value = UpdateDownloadState.Downloading(update.version, received, total, speed)
+                    scope.launch {
+                        if (generation == downloadGeneration && _download.value is UpdateDownloadState.Downloading) {
+                            _download.value = UpdateDownloadState.Downloading(update.version, received, total, speed)
+                        }
                     }
                 }
                 if (generation != downloadGeneration) return@launch
@@ -136,9 +146,7 @@ class UpdateController(
     /** Stops the download and returns to the prompt so the user can decide again. */
     fun cancelDownload() {
         downloadGeneration++
-        val job = downloadJob
-        downloadJob = null
-        job?.cancel()
+        downloadJob?.cancel()
         _download.value = UpdateDownloadState.Idle
     }
 
@@ -159,12 +167,10 @@ class UpdateController(
             return
         }
         when (result) {
-            UpdateInstallResult.Started -> {
-                downloadJob = null
-                dismiss()
-            }
+            UpdateInstallResult.Started -> _download.value = UpdateDownloadState.Ready(update.version, file)
             // Stay ready: the dialog offers "安装" again once the permission screen is done.
-            UpdateInstallResult.NeedsPermission -> _download.value = UpdateDownloadState.Ready(update.version, file)
+            UpdateInstallResult.NeedsPermission ->
+                _download.value = UpdateDownloadState.Ready(update.version, file, needsPermission = true)
             UpdateInstallResult.Unsupported ->
                 _download.value = UpdateDownloadState.Failed(
                     update.version,
@@ -173,12 +179,10 @@ class UpdateController(
         }
     }
 
-    /** The user chose "not now" (or the install started): hide the prompt and stop offering this version. */
+    /** The user chose "not now": hide the prompt and stop offering this version. */
     fun dismiss() {
         downloadGeneration++
-        val job = downloadJob
-        downloadJob = null
-        job?.cancel()
+        downloadJob?.cancel()
         _download.value = UpdateDownloadState.Idle
         _update.value?.let { ignoreVersion(it.version) }
         _update.value = null

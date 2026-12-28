@@ -32,10 +32,11 @@ class SettingsStore(private val prefs: Preferences, defaultThreads: Int = 8) {
     val settings = _settings.asStateFlow()
 
     /** The last release the user declined; it is not offered again on every check. */
+    // Older builds also saved installer launches as dismissals, so ask once again.
     var ignoredUpdateVersion: String
-        get() = prefs.getString("ignoredUpdateVersion").orEmpty()
+        get() = prefs.getString("dismissedUpdateVersion").orEmpty()
         set(value) {
-            prefs.put(mapOf("ignoredUpdateVersion" to value))
+            prefs.put(mapOf("dismissedUpdateVersion" to value))
         }
 
     fun update(change: (Settings) -> Settings) {

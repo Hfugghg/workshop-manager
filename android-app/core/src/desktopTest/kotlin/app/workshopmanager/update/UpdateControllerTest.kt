@@ -1,17 +1,21 @@
 package app.workshopmanager.update
 
 import app.workshopmanager.data.Settings
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -117,7 +121,7 @@ class UpdateControllerTest {
     }
 
     @Test
-    fun downloadUsesTheThreadSettingThenInstallsAndClosesPrompt() = runTest {
+    fun downloadUsesTheThreadSettingAndCanInstallAgainAfterCancellation() = runTest {
         val settings = MutableStateFlow(settingsWith(true).copy(downloadThreads = 5))
         var ignored = ""
         var usedThreads = 0
@@ -147,9 +151,14 @@ class UpdateControllerTest {
         runCurrent()
         assertEquals(5, usedThreads)
         assertEquals(listOf("app.apk"), installed.map { it.name })
-        assertEquals("0.2.0", ignored)
-        assertNull(controller.update.value)
-        assertEquals(UpdateDownloadState.Idle, controller.download.value)
+        assertEquals("", ignored)
+        assertEquals(newer, controller.update.value)
+        assertFalse(assertIs<UpdateDownloadState.Ready>(controller.download.value).needsPermission)
+
+        controller.installReady()
+        runCurrent()
+        assertEquals(listOf("app.apk", "app.apk"), installed.map { it.name })
+        assertEquals("", ignored)
     }
 
     @Test
@@ -177,13 +186,16 @@ class UpdateControllerTest {
         runCurrent()
         val ready = assertIs<UpdateDownloadState.Ready>(controller.download.value)
         assertEquals("app.apk", ready.file.name)
+        assertTrue(ready.needsPermission)
         assertEquals(newer, controller.update.value)
         assertEquals("", ignored)
 
         controller.installReady()
+        runCurrent()
         assertEquals(2, installs)
-        assertNull(controller.update.value)
-        assertEquals("0.2.0", ignored)
+        assertEquals(newer, controller.update.value)
+        assertFalse(assertIs<UpdateDownloadState.Ready>(controller.download.value).needsPermission)
+        assertEquals("", ignored)
     }
 
     @Test
@@ -224,6 +236,56 @@ class UpdateControllerTest {
         controller.startDownload()
         runCurrent()
         assertTrue(attempts == 3)
+        assertIs<UpdateDownloadState.Ready>(controller.download.value)
+    }
+
+    @Test
+    fun immediateRetryWaitsForCancelledDownloadCleanup() = runTest {
+        val finishCleanup = CompletableDeferred<Unit>()
+        var attempts = 0
+        var installs = 0
+        val controller = UpdateController(
+            scope = backgroundScope,
+            settings = MutableStateFlow(settingsWith(true)),
+            check = { newer },
+            ignoredVersion = { "" },
+            ignoreVersion = {},
+            startDelayMillis = 0,
+            intervalMillis = 60_000,
+            ioDispatcher = StandardTestDispatcher(testScheduler),
+            downloadFile = { update, _, _ ->
+                attempts++
+                if (attempts == 1) {
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        withContext(NonCancellable) { finishCleanup.await() }
+                    }
+                }
+                File("updates/${update.version}/app.apk")
+            },
+            install = { installs++; UpdateInstallResult.Started },
+        )
+        controller.start()
+        runCurrent()
+        controller.startDownload()
+        runCurrent()
+        controller.cancelDownload()
+        controller.startDownload()
+        controller.cancelDownload()
+        controller.startDownload()
+
+        try {
+            runCurrent()
+            assertEquals(1, attempts)
+            assertEquals(0, installs)
+            assertIs<UpdateDownloadState.Downloading>(controller.download.value)
+        } finally {
+            finishCleanup.complete(Unit)
+        }
+        runCurrent()
+        assertEquals(2, attempts)
+        assertEquals(1, installs)
         assertIs<UpdateDownloadState.Ready>(controller.download.value)
     }
 }

@@ -6,6 +6,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class UpdateCheckerTest {
+    private val apkDigest = "ab".repeat(32)
+    private val exeDigest = "cd".repeat(32)
+
     private val releaseJson = """
         {
           "tag_name": "v0.2.0",
@@ -15,8 +18,8 @@ class UpdateCheckerTest {
           "draft": false,
           "prerelease": false,
           "assets": [
-            {"name": "WorkshopManager-0.2.0.apk", "browser_download_url": "https://example.com/workshop-0.2.0.apk"},
-            {"name": "WorkshopManager-0.2.0-setup.exe", "browser_download_url": "https://example.com/workshop-0.2.0-setup.exe"},
+            {"name": "WorkshopManager-0.2.0.apk", "browser_download_url": "https://example.com/workshop-0.2.0.apk", "digest": "sha256:$apkDigest"},
+            {"name": "WorkshopManager-0.2.0-setup.exe", "browser_download_url": "https://example.com/workshop-0.2.0-setup.exe", "digest": "sha256:$exeDigest"},
             {"name": "WorkshopManager-0.2.0-windows-x64-portable.zip", "browser_download_url": "https://example.com/portable.zip"}
           ]
         }
@@ -31,14 +34,35 @@ class UpdateCheckerTest {
         assertEquals("## What's Changed\n* Fix things", android.notes)
         assertEquals("https://example.com/workshop-0.2.0.apk", android.downloadUrl)
         assertEquals("WorkshopManager-0.2.0.apk", android.assetName)
+        assertEquals(apkDigest, android.assetSha256)
 
         val windows = UpdateChecker.parseRelease(releaseJson, "0.1.0", UpdateTarget.WINDOWS)
         assertEquals("https://example.com/workshop-0.2.0-setup.exe", windows?.downloadUrl)
+        assertEquals(exeDigest, windows?.assetSha256)
 
         // No Linux package is published yet, so only the release page is available.
         val linux = UpdateChecker.parseRelease(releaseJson, "0.1.0", UpdateTarget.LINUX)
         assertNull(linux?.assetUrl)
         assertEquals("https://github.com/Hfugghg/workshop-manager/releases/tag/v0.2.0", linux?.downloadUrl)
+    }
+
+    @Test
+    fun missingOrMalformedDigestFallsBackToReleasePage() {
+        val missing = releaseJson
+            .replace(", \"digest\": \"sha256:$apkDigest\"", "")
+            .replace(
+                "\"assets\": [",
+                """"assets": [{"name":"WorkshopManager-0.1.0.apk","browser_download_url":"https://example.com/old.apk","digest":"sha256:$apkDigest"},""",
+            )
+        val malformed = releaseJson.replace("sha256:$exeDigest", "sha256:invalid")
+        val releases = listOf(missing to UpdateTarget.ANDROID, malformed to UpdateTarget.WINDOWS)
+        for ((body, target) in releases) {
+            val update = assertNotNull(UpdateChecker.parseRelease(body, "0.1.0", target))
+            assertNull(update.assetUrl)
+            assertNull(update.assetName)
+            assertNull(update.assetSha256)
+            assertEquals("https://github.com/Hfugghg/workshop-manager/releases/tag/v0.2.0", update.downloadUrl)
+        }
     }
 
     @Test

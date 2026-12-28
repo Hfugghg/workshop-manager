@@ -4,12 +4,15 @@ import app.workshopmanager.content.safeFileName
 import app.workshopmanager.i18n.t
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
@@ -17,11 +20,14 @@ import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.file.StandardOpenOption
+import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.coroutineContext
 
 /** Tries per chunk before the whole download is given up. */
 private const val MAX_ATTEMPTS = 3
+internal val updateSha256Pattern = Regex("[0-9a-fA-F]{64}")
+private val probeRangePattern = Regex("bytes 0-0/([1-9][0-9]*)")
 
 /**
  * Downloads a release asset into the app's cache in parallel byte ranges. The number of connections
@@ -49,11 +55,12 @@ class UpdateDownloader(
         onProgress: (received: Long, total: Long, bytesPerSecond: Long) -> Unit,
     ): File = withContext(Dispatchers.IO) {
         val url = update.assetUrl ?: error(t("下载失败：{0}", "no package for this platform"))
+        val sha256 = update.assetSha256?.takeIf(updateSha256Pattern::matches)
+            ?: error(t("下载失败：{0}", "missing SHA-256"))
         val target = target(update)
         target.parentFile?.mkdirs()
-        val part = File(target.parentFile, target.name + ".part")
-        part.delete()
         val http = client()
+        val part = File.createTempFile("update-", ".part", target.parentFile)
         val workers = threads.coerceIn(1, 32)
         val started = System.currentTimeMillis()
         val received = AtomicLong(0)
@@ -78,15 +85,16 @@ class UpdateDownloader(
             report()
         }
 
-        var complete = false
         try {
             val probe = http.newCall(request(url, "bytes=0-0"))
-            val cancellation = coroutineContext[Job]?.invokeOnCompletion { if (it != null) probe.cancel() }
+            val cancellation = CoroutineScope(coroutineContext).cancelCallOnCancellation(probe)
             try {
                 probe.execute().use { response ->
                     when {
                         response.code == 206 -> {
-                            total = parseTotal(response.header("Content-Range"))
+                            total = probeRangePattern.matchEntire(response.header("Content-Range").orEmpty())
+                                ?.groupValues?.get(1)?.toLongOrNull()
+                                ?: error(t("下载失败：{0}", "invalid Content-Range"))
                         }
                         // Range was ignored: this response already carries the whole file.
                         response.code == 200 -> {
@@ -106,8 +114,8 @@ class UpdateDownloader(
                                 }
                             }
                             if (total < 0) total = received.get()
+                            verifyPackage(part, sha256)
                             moveIntoPlace(part, target)
-                            complete = true
                             report(force = true)
                             return@withContext target
                         }
@@ -115,26 +123,21 @@ class UpdateDownloader(
                     }
                 }
             } finally {
-                cancellation?.dispose()
+                cancellation.cancel()
             }
 
-            if (total < 0) error(t("下载失败：{0}", "Content-Range"))
             val free = target.parentFile?.usableSpace
             if (total > 0 && free != null && free in 1 until total) {
                 error(t("存储空间不足，请清理后重试"))
             }
-            if (total == 0L) {
-                part.writeBytes(ByteArray(0))
-            } else {
-                downloadRanges(http, url, part, total, workers) { receive(it) }
-            }
+            downloadRanges(http, url, part, total, workers) { receive(it) }
             check(received.get() == total) { t("下载失败：{0}", "size mismatch") }
+            verifyPackage(part, sha256)
             moveIntoPlace(part, target)
-            complete = true
             report(force = true)
             target
         } finally {
-            if (!complete) part.delete()
+            part.delete()
         }
     }
 
@@ -160,7 +163,7 @@ class UpdateDownloader(
                             val start = cursor.getAndAdd(chunkSize)
                             if (start >= total) break
                             val end = minOf(start + chunkSize, total) - 1
-                            fetchRange(http, url, start, end, channel, onBytes)
+                            fetchRange(http, url, start, end, total, channel, onBytes)
                         }
                     }
                 }
@@ -173,6 +176,7 @@ class UpdateDownloader(
         url: String,
         start: Long,
         end: Long,
+        total: Long,
         channel: FileChannel,
         onBytes: (Int) -> Unit,
     ) {
@@ -180,11 +184,14 @@ class UpdateDownloader(
         while (true) {
             coroutineContext.ensureActive()
             val call = http.newCall(request(url, "bytes=$start-$end"))
-            val cancellation = coroutineContext[Job]?.invokeOnCompletion { if (it != null) call.cancel() }
+            val cancellation = CoroutineScope(coroutineContext).cancelCallOnCancellation(call)
             var counted = 0
             try {
                 call.execute().use { response ->
                     if (response.code != 206) error(t("下载失败：HTTP {0}", response.code))
+                    check(response.header("Content-Range") == "bytes $start-$end/$total") {
+                        t("下载失败：{0}", "invalid Content-Range")
+                    }
                     val input = response.body.byteStream()
                     var position = start
                     var remaining = end - start + 1
@@ -205,7 +212,7 @@ class UpdateDownloader(
                         onBytes(read)
                         counted += read
                     }
-                    check(remaining == 0L) { t("下载失败：{0}", "range incomplete") }
+                    check(input.read() == -1) { t("下载失败：{0}", "range too long") }
                     return
                 }
             } catch (e: CancellationException) {
@@ -218,7 +225,7 @@ class UpdateDownloader(
                 if (attempt >= MAX_ATTEMPTS) throw e
                 delay(500L * attempt)
             } finally {
-                cancellation?.dispose()
+                cancellation.cancel()
             }
         }
     }
@@ -232,8 +239,33 @@ class UpdateDownloader(
         .header("Range", range)
         .build()
 
-    private fun parseTotal(header: String?): Long =
-        header?.substringAfterLast('/', "")?.trim()?.toLongOrNull() ?: -1L
+    // Cancel the socket even while the download worker is blocked in a read.
+    private fun CoroutineScope.cancelCallOnCancellation(call: Call) =
+        launch(Dispatchers.Default, start = CoroutineStart.UNDISPATCHED) {
+            try {
+                awaitCancellation()
+            } finally {
+                call.cancel()
+            }
+        }
+
+    private suspend fun verifyPackage(file: File, expectedSha256: String) {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                coroutineContext.ensureActive()
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        val actual = digest.digest().joinToString("") { "%02x".format(it) }
+        check(actual.equals(expectedSha256, ignoreCase = true)) {
+            t("下载失败：{0}", "SHA-256 mismatch")
+        }
+        coroutineContext.ensureActive()
+    }
 
     private fun moveIntoPlace(part: File, target: File) {
         if (target.exists()) target.delete()
