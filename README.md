@@ -31,6 +31,18 @@ Workshop Manager 是一个面向 Steam Workshop 的第三方客户端，提供�
 - 管理本地已下载资源。
 - 目标：在 Android、Windows 与 Linux 上提供一致的使用体验。
 
+### 界面预览
+
+**Android** · 模拟器实拍，使用未登录且未选择游戏的初始界面。
+
+| 发现 | 下载 | 设置 |
+| :---: | :---: | :---: |
+| <img src="docs/ui/android-discover.png" width="240" alt="Android 发现页，中央可打开游戏库，底部可切换页面"> | <img src="docs/ui/android-downloads.png" width="240" alt="Android 下载页，顶部可在下载队列和已下载内容之间切换"> | <img src="docs/ui/android-settings.png" width="240" alt="Android 设置页，外观区可选择跟随系统、白天或黑夜模式"> |
+
+**Windows** · 宽窗口下的订阅管理结构示意。左侧切换游戏和页面，中间筛选或多选订阅，选中条目后在右侧查看预览和操作。图中使用虚构条目及占位图。
+
+![Windows 订阅管理结构图，左侧导航、中间订阅列表、右侧所选物品详情](docs/ui/windows-subscriptions.svg)
+
 ### Android 端现有功能
 
 **账号与游戏库**

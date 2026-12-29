@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 548" role="img" aria-labelledby="title desc">
+  <title id="title">Workshop Manager Windows 订阅管理结构图</title>
+  <desc id="desc">左侧为游戏选择和导航，中间为筛选、批量操作和订阅列表，右侧为选中物品的预览和操作。</desc>
+  <defs>
+    <clipPath id="window"><rect x="10" y="10" width="980" height="528" rx="18"/></clipPath>
+  </defs>
+  <g font-family="Microsoft YaHei UI, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#231e30" font-size="17">
+    <g clip-path="url(#window)">
+      <rect x="10" y="10" width="980" height="528" fill="#fffbff"/>
+      <rect x="10" y="10" width="980" height="48" fill="#231e30"/>
+      <text x="30" y="40" fill="#fff" font-size="16" font-weight="bold">Workshop Manager</text>
+      <path d="M891 34h12m17-6h12v12h-12zm29 0 12 12m0-12-12 12" fill="none" stroke="#e8e0f5" stroke-width="1.5"/>
+
+      <rect x="10" y="58" width="174" height="480" fill="#f2edf7"/>
+      <path d="M184 58v480" stroke="#ded5e7"/>
+      <rect x="24" y="76" width="146" height="66" rx="12" fill="#e7dfef"/>
+      <text x="39" y="102" font-size="13" fill="#514762">当前游戏</text>
+      <text x="39" y="126" font-weight="bold">示例应用</text>
+      <path d="m146 104 5-5 5 5m-10 8 5 5 5-5" fill="none" stroke="#514762" stroke-width="1.5"/>
+      <rect x="24" y="247" width="146" height="43" rx="11" fill="#ddd1fb"/>
+      <g font-size="16">
+        <text x="58" y="184">发现</text>
+        <text x="58" y="231">游戏库</text>
+        <text x="58" y="274" font-weight="bold">订阅</text>
+        <text x="58" y="321">下载</text>
+        <text x="58" y="456">设置</text>
+        <text x="58" y="505">我的</text>
+      </g>
+      <g fill="none" stroke="#574875" stroke-width="1.8" stroke-linejoin="round">
+        <circle cx="40" cy="178" r="7"/><path d="m38 180 1-4 4-1-1 4z"/>
+        <rect x="33" y="219" width="14" height="11" rx="3"/><path d="M36 224h4m-2-2v4m5-2h1"/>
+        <path d="M35 261h10v14l-5-4-5 4z"/>
+        <path d="M40 308v10m-4-4 4 4 4-4m-10 7h12"/>
+        <circle cx="40" cy="450" r="6"/><circle cx="40" cy="450" r="2"/>
+        <circle cx="40" cy="496" r="4"/><path d="M33 506a7 5 0 0 1 14 0"/>
+      </g>
+
+      <text x="207" y="108" font-size="28" font-weight="bold">我的订阅</text>
+      <rect x="207" y="127" width="524" height="38" rx="11" fill="#f2edf7"/>
+      <rect x="211" y="131" width="121" height="30" rx="8" fill="#ddd1fb"/>
+      <g font-size="15" text-anchor="middle">
+        <text x="271" y="152" font-weight="bold">全部</text>
+        <text x="399" y="152">未下载</text>
+        <text x="531" y="152">已下载</text>
+        <text x="663" y="152">可更新</text>
+      </g>
+      <g fill="none" stroke="#bfb4cc">
+        <rect x="207" y="178" width="321" height="39" rx="10"/>
+        <rect x="537" y="178" width="91" height="39" rx="10"/>
+        <rect x="637" y="178" width="94" height="39" rx="10"/>
+      </g>
+      <g font-size="15" fill="#514762">
+        <text x="224" y="203">搜索订阅</text><text x="555" y="203">筛选</text><text x="655" y="203">排序</text>
+        <text x="233" y="250">全选</text><text x="644" y="250" fill="#594489">批量下载</text>
+      </g>
+      <rect x="209" y="237" width="13" height="13" rx="2" fill="none" stroke="#786b88" stroke-width="1.5"/>
+      <rect x="207" y="270" width="524" height="66" rx="10" fill="#e6dcfa"/>
+      <rect x="207" y="343" width="524" height="66" rx="10" fill="#f4eff7"/>
+      <rect x="207" y="416" width="524" height="66" rx="10" fill="#f4eff7"/>
+      <g fill="none" stroke="#786b88" stroke-width="1.5">
+        <rect x="224" y="296" width="14" height="14" rx="2"/>
+        <rect x="224" y="369" width="14" height="14" rx="2"/>
+        <rect x="224" y="442" width="14" height="14" rx="2"/>
+      </g>
+      <g fill="#cbbce7">
+        <rect x="251" y="281" width="44" height="44" rx="8"/>
+        <rect x="251" y="354" width="44" height="44" rx="8"/>
+        <rect x="251" y="427" width="44" height="44" rx="8"/>
+      </g>
+      <text x="310" y="309" font-weight="bold">示例物品 A</text>
+      <text x="310" y="382">示例物品 B</text>
+      <text x="310" y="455">示例物品 C</text>
+      <g font-size="14" fill="#514762">
+        <text x="598" y="309">未下载</text><text x="658" y="309">18 MB</text>
+        <text x="598" y="382">已下载</text><text x="658" y="382">32 MB</text>
+        <text x="598" y="455">可更新</text><text x="658" y="455">25 MB</text>
+      </g>
+
+      <rect x="751" y="58" width="239" height="480" fill="#f2edf7"/>
+      <path d="M751 58v480" stroke="#ded5e7"/>
+      <text x="771" y="103" fill="#514762" font-size="15">未下载</text>
+      <path d="m949 91 12 12m0-12-12 12" fill="none" stroke="#514762" stroke-width="1.8"/>
+      <rect x="771" y="121" width="199" height="199" rx="13" fill="#e1d6f3"/>
+      <rect x="848" y="174" width="46" height="39" rx="6" fill="none" stroke="#75648e" stroke-width="2"/>
+      <circle cx="861" cy="187" r="3" fill="#75648e"/>
+      <path d="m851 207 10-10 7 6 10-12 13 16" fill="none" stroke="#75648e" stroke-width="2"/>
+      <text x="871" y="246" text-anchor="middle" fill="#514762" font-size="14">预览占位图</text>
+      <text x="771" y="350" font-size="19" font-weight="bold">示例物品 A</text>
+      <rect x="771" y="367" width="199" height="35" rx="9" fill="#594489"/>
+      <g font-size="15" text-anchor="middle">
+        <text x="871" y="390" fill="#fff">下载</text>
+        <rect x="771" y="411" width="199" height="35" rx="9" fill="none" stroke="#bfb4cc"/>
+        <text x="871" y="434" fill="#594489">查看详情</text>
+        <rect x="771" y="455" width="199" height="35" rx="9" fill="none" stroke="#bfb4cc"/>
+        <text x="871" y="478" fill="#594489">浏览文件</text>
+      </g>
+    </g>
+    <rect x="10" y="10" width="980" height="528" rx="18" fill="none" stroke="#cfc3dd"/>
+  </g>
+</svg>
