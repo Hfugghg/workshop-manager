@@ -45,7 +45,7 @@
           │                                │                                │
   JavaSteamAdapter（唯一后端）       RemoteAdapter（P2 可选）
   JVM/Android 通用                   连接另一台设备（默认关闭）
-  in.dragonbra:javasteam:1.8.0-wm2   不得作为 Android 必需项
+  in.dragonbra:javasteam:1.8.0-wm3   不得作为 Android 必需项
   + javasteam-depotdownloader
           │
           ▼
@@ -70,7 +70,7 @@ interface DownloadBackend {
 
 ### 3.1 JavaSteamAdapter（主实现，Android + Windows + Linux）
 
-- 依赖：本地 fork `in.dragonbra:javasteam:1.8.0-wm2` 与 `in.dragonbra:javasteam-depotdownloader:1.8.0-wm2`（源码 `third_party/JavaSteam`，单独仓库 <https://github.com/Hfugghg/JavaSteam>，MIT，基于上游 1.8.0）；另需 BouncyCastle `bcprov-jdk18on`、`protobuf-java`、XZ For Java、`zstd-jni`（Android 用 aar）、OkHttp、Ktor（CM WebSocket）。
+- 依赖：本地 fork `in.dragonbra:javasteam:1.8.0-wm3` 与 `in.dragonbra:javasteam-depotdownloader:1.8.0-wm3`（源码 `third_party/JavaSteam`，单独仓库 <https://github.com/Hfugghg/JavaSteam>，MIT，基于上游 1.8.0）；另需 BouncyCastle `bcprov-jdk18on`、`protobuf-java`、XZ For Java、`zstd-jni`（Android 用 aar）、OkHttp、Ktor（CM WebSocket）。
 - fork 修复（必须）：`EWorkshopFileType.First` 加入支持类型；CDN auth token 前导 `?` 剥离；Android 先移除系统 `BC` provider 再注册 BouncyCastle（否则 SHA-1 不可用导致下载失败）。
 - 下载：用 `PubFileItem(appId, pubFileId, installDirectory)`（不用 `UgcItem`），内部流程：`getPublishedFileDetails` → 集合类型展开子项 → `hcontentFile` 作为 manifest → `downloadApp(..., isUgc = true)`，与 SteamRE/DepotDownloader 同构。
 - 权限：源码 `accountHasAccess()` 会查账号许可证列表（匿名账号固定查 license 17906），无权限时抛 `App <appId> is not available from this account.` —— 即必须拥有对应 App 的许可证边界。
@@ -160,7 +160,7 @@ interface DownloadBackend {
 - **ADR-001**：Android 独立下载采用 JVM 原生方案（JavaSteam），不采用 steamcmd + 模拟层；`steamcmd-arm64`、Box64、Termux、proot 与独立 DepotDownloader 等候选路线已放弃，仅保留历史记录。
 - **ADR-002**：否决 Steamworks `ISteamUGC` 适配器。
 - **ADR-003**：Remote Adapter 降级为 P2 可选，默认关闭。
-- **ADR-004**：自维护 JavaSteam fork（`1.8.0-wm2`），上游缺陷由 fork 修复，不依赖反射/拦截器绕过。
+- **ADR-004**：自维护 JavaSteam fork（当前 `1.8.0-wm3`），上游缺陷由 fork 修复，不依赖反射/拦截器绕过。
 - 已关闭待定项：JavaSteam Android 真机端到端下载已通过（截止 2026-12-23，详见 [ANDROID_PROBE.md](ANDROID_PROBE.md)）。
 - 已关闭待定项：订阅列表获取方式已确定为账号协议 `PublishedFile.GetUserFiles`（Android 已实现，2026-12-23）。
 - 待定：

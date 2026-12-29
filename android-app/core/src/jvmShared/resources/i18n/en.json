@@ -539,5 +539,19 @@
   "没有符合条件的本地文件": "No matching local files",
   "没有符合条件的已下载游戏": "No matching games with downloads",
   "还有未完成的下载": "Downloads are still pending",
-  "切换账号会暂停正在下载和排队的任务，已下载的内容会保留。": "Switching accounts will pause active and queued downloads. Downloaded content will be kept."
+  "切换账号会暂停正在下载和排队的任务，已下载的内容会保留。": "Switching accounts will pause active and queued downloads. Downloaded content will be kept.",
+  "下载地区": "Download region",
+  "自动": "Automatic",
+  "东京": "Tokyo",
+  "西雅图": "Seattle",
+  "洛杉矶": "Los Angeles",
+  "美国东部": "US East",
+  "伦敦": "London",
+  "法兰克福": "Frankfurt",
+  "悉尼": "Sydney",
+  "圣保罗": "São Paulo",
+  "自定义（{0}）": "Custom ({0})",
+  "自定义 cell ID": "Custom cell ID",
+  "使用": "Use",
+  "自动时由 Steam 按网络位置分配。换地区不一定更快，跨境直连通常更慢；下次打开文件列表或开始下载时生效。": "Automatic lets Steam choose by network location. Another region is not necessarily faster, and direct cross-border connections are usually slower. Applies the next time you open a file list or start a download."
 }

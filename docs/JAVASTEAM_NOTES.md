@@ -1,7 +1,7 @@
 # JavaSteam 1.8.0 实测记录（JAVASTEAM_NOTES）
 
 - 日期：2026-12-22，环境：Windows 11 + Maven 3.10.3（原始记录用系统 Java 26；2026-12-25 起探针统一用 JDK 25 编译和运行），经本机代理
-- 更新：2026-12-23（Android 真机验证、fork `1.8.0-wm2`、PICS 游戏列表实验）；2026-12-24（fork 本地签名配置修复、Android 警告清理与真机安装）；2026-12-25（Android 构建与探针升级到 JDK 25）
+- 更新：2026-12-23（Android 真机验证、fork `1.8.0-wm2`、PICS 游戏列表实验）；2026-12-24（fork 本地签名配置修复、Android 警告清理与真机安装）；2026-12-25（Android 构建与探针升级到 JDK 25）；2026-12-29（fork `1.8.0-wm3`：VZip 缓冲区、下载地区 `cellId`）
 - 验证程序：`experiments/javasteam-probe`（`probe.JavaSteamProbe`）
 - 依赖：`in.dragonbra:javasteam:1.8.0`、`in.dragonbra:javasteam-depotdownloader:1.8.0`、`bcprov-jdk18on:1.86`、`xz:1.12`、`zstd-jni:1.5.7-26`、`okhttp-jvm:5.3.2`、`console-qrcode:1.0.1`
 
@@ -66,12 +66,14 @@ java -cp "target\classes;target\lib\*" probe.JavaSteamProbe --app <appId> --item
 - 补丁（fork 分支 `workshop-manager`）：
   1. `javasteam-depotdownloader/.../DepotDownloader.kt`：`SupportedWorkshopFileTypes` 加入 `EWorkshopFileType.First`。
   2. `src/.../steam/cdn/Client.kt`：`buildCommand` 对 CDN auth token 去掉前导 `?`（并跳过空参数名）。
-  3. 版本号改为 `1.8.0-wm2`，与官方 1.8.0 区分。
+  3. 版本号随 fork 发布递增（wm1、wm2，当前 `1.8.0-wm3`），与官方 1.8.0 区分。
   4. `src/.../util/crypto/CryptoHelper.java`：Android 自带同名 `BC` provider（旧版 BouncyCastle 子集，无 SHA-1 MessageDigest），`Security.insertProviderAt` 对重名无效；改为先 `removeProvider("BC")` 再插入 BouncyCastle，否则清单校验报 `NoSuchAlgorithmException: no such algorithm: SHA-1 for provider BC`。
-- 构建（JDK 17 + Gradle 8.14.3，或 fork 自带的 Gradle wrapper）：
-  `gradle --no-daemon -x test :jar :javasteam-depotdownloader:jar`
-  产物：`build/libs/javasteam-1.8.0-wm2.jar`（约 16 MB）、`javasteam-depotdownloader/build/libs/javasteam-depotdownloader-1.8.0-wm2.jar`。
-- 安装到 Maven 本地仓库：两构件复制到 `~/.m2/repository/in/dragonbra/<name>/1.8.0-wm2/`，POM 由上游 1.8.0 POM 改版本号得到（depotdownloader 对 javasteam 的依赖也指向 `1.8.0-wm2`）。
+  5. `src/.../util/VZipUtil.kt`：去掉按线程保留的 8MB 缓冲。它被当作 `LZMAInputStream` 的第 5 个参数（实为预置字典），没有复用作用，多线程下载时会耗尽 Android 堆。
+  6. `javasteam-depotdownloader/.../DepotDownloader.kt`、`CDNClientPool.kt`：新增可选参数 `cellId`，用于设置里的“下载地区”。
+- 构建与发布（JDK 17 + fork 自带的 Gradle wrapper，当前 JDK 26 会让 dokka 生成 javadoc 失败）：
+  `JAVA_HOME=<JDK 17> ./gradlew --no-daemon -x test :publishToMavenLocal :javasteam-depotdownloader:publishToMavenLocal`
+  产物安装到 `~/.m2/repository/in/dragonbra/<name>/<version>/`（当前 `1.8.0-wm3`），由 Gradle 生成 POM 与 module metadata（depotdownloader 对 javasteam 的依赖指向同版本），与 CI 的 `build.yml` 做法一致。CI 按 `.github/workflows/build.yml` 里固定的 fork commit 自行构建，改 fork 后必须推送新 commit 并更新该 ref。
+- 验证（2026-12-29，wm3）：`DepotDownloader` 10 参构造函数（末尾 `Integer cellId`）已用 `javap` 核对；探针实测自动地区走国内 CDN，东京（cell 32）只走 `tyo3` 节点，两种方式下载的 mp4 SHA-256 一致。
 - 验证（桌面，wm1）：`experiments/javasteam-probe` 关闭 `%3F` 拦截器并确认 `WorkshopPatch` 走了 "fork already supports First" 分支（未打反射补丁），下载仍成功，SHA-256 与 1.8.0 + 绕过时一致。（桌面 probe 的 `pom.xml` 仍指向 wm1。）
 - 验证（Android 真机，wm2）：`android-app` 下载工坊物品成功，`file_size` 与 Steam Web API 一致（见 `ANDROID_PROBE.md`）。
 - 本地构建 / IDE 兼容（2026-12-24，已在 fork 仓库提交）：

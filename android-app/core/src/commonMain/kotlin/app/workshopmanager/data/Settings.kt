@@ -12,6 +12,8 @@ data class Settings(
     val dataSaver: Boolean = false,
     /** Chunks fetched from Steam's content servers at once. */
     val downloadThreads: Int = 8,
+    /** Steam cell ID whose content servers to download from, 0 to let Steam choose. */
+    val downloadCell: Int = 0,
     /** Tags the user never wants to see while browsing, per game. */
     val blockedTags: Map<Int, Set<String>> = emptyMap(),
     /** UI language tag, empty to follow the system (see AppLanguage). */

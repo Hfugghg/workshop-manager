@@ -202,6 +202,7 @@ class DownloadManager(
             task.appId, task.itemId, directory(task),
             onVerifying = { on -> edit(task.itemId) { it.copy(verifying = on, bytesPerSecond = 0) } },
             threads = settings.value.downloadThreads,
+            cell = settings.value.downloadCell,
         ) { fraction, bytes, speed ->
             edit(task.itemId) { it.copy(progress = fraction, bytes = bytes, bytesPerSecond = speed) }
         }

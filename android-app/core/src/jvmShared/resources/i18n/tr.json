@@ -539,5 +539,19 @@
   "没有符合条件的本地文件": "Eşleşen yerel dosya yok",
   "没有符合条件的已下载游戏": "İndirilmiş içeriği olan eşleşen oyun yok",
   "还有未完成的下载": "Tamamlanmamış indirmeler var",
-  "切换账号会暂停正在下载和排队的任务，已下载的内容会保留。": "Hesap değiştirildiğinde devam eden ve sıradaki indirmeler duraklatılır. İndirilen içerikler korunur."
+  "切换账号会暂停正在下载和排队的任务，已下载的内容会保留。": "Hesap değiştirildiğinde devam eden ve sıradaki indirmeler duraklatılır. İndirilen içerikler korunur.",
+  "下载地区": "İndirme bölgesi",
+  "自动": "Otomatik",
+  "东京": "Tokyo",
+  "西雅图": "Seattle",
+  "洛杉矶": "Los Angeles",
+  "美国东部": "ABD Doğu",
+  "伦敦": "Londra",
+  "法兰克福": "Frankfurt",
+  "悉尼": "Sidney",
+  "圣保罗": "São Paulo",
+  "自定义（{0}）": "Özel ({0})",
+  "自定义 cell ID": "Özel cell ID",
+  "使用": "Kullan",
+  "自动时由 Steam 按网络位置分配。换地区不一定更快，跨境直连通常更慢；下次打开文件列表或开始下载时生效。": "Otomatikte Steam ağ konumuna göre seçer. Başka bir bölge her zaman daha hızlı değildir; yurt dışına doğrudan bağlantılar genellikle daha yavaştır. Bir sonraki dosya listesi açılışında veya indirmede geçerli olur."
 }

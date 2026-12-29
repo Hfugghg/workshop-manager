@@ -57,8 +57,10 @@ internal fun secureCdnUrl(url: HttpUrl): HttpUrl =
     if (url.isHttps) url else url.newBuilder().scheme("https")
         .port(if (url.port == 80) 443 else url.port).build()
 
-internal fun cdnRedirect(url: HttpUrl, httpEndpoints: Set<Pair<String, Int>>): HttpUrl =
-    if (url.isHttps || cdnEndpoint(url) in httpEndpoints) url else secureCdnUrl(url)
+// China CDN nodes are HTTP-only and redirect to other HTTP-only hosts, so upgrading those hops to HTTPS
+// breaks them. Only a request that is already HTTPS must not be downgraded.
+internal fun cdnRedirect(from: HttpUrl, to: HttpUrl, httpEndpoints: Set<Pair<String, Int>>): HttpUrl =
+    if (to.isHttps || !from.isHttps || cdnEndpoint(to) in httpEndpoints) to else secureCdnUrl(to)
 
 private class SteamCdnRedirects(private val httpEndpoints: Set<Pair<String, Int>>) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -66,20 +68,14 @@ private class SteamCdnRedirects(private val httpEndpoints: Set<Pair<String, Int>
         if (!request.url.isHttps && cdnEndpoint(request.url) !in httpEndpoints) {
             throw CleartextContentUnavailable()
         }
-        var response = if (request.url.isHttps) chain.proceed(request) else {
-            val secure = request.newBuilder().url(secureCdnUrl(request.url)).build()
-            try {
-                chain.proceed(secure)
-            } catch (e: IOException) {
-                if (chain.call().isCanceled()) throw e
-                chain.proceed(request)
-            }
-        }
+        // Never try HTTPS first: Steam lists a server as HTTP when it may not serve TLS, and a failed
+        // handshake on every chunk cripples multi-threaded downloads.
+        var response = chain.proceed(request)
         repeat(5) {
             if (response.code !in REDIRECT_CODES) return response
             val target = response.header("Location")?.let(response.request.url::resolve) ?: return response
             response.close()
-            val next = cdnRedirect(target, httpEndpoints)
+            val next = cdnRedirect(response.request.url, target, httpEndpoints)
             request = response.request.newBuilder().url(next).apply {
                 if (cdnEndpoint(next) != cdnEndpoint(response.request.url)) {
                     removeHeader("Authorization")

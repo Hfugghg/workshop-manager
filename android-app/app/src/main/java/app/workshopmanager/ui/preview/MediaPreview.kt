@@ -22,6 +22,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlaybackException
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import app.workshopmanager.i18n.t
@@ -29,6 +30,8 @@ import app.workshopmanager.ui.components.EmptyState
 import app.workshopmanager.ui.player.VideoPlayer
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
+
+private const val STREAM_BUFFER_BYTES = 32 * 1024 * 1024
 
 /** Sets up video or audio playback with Media3. */
 @Composable
@@ -44,7 +47,17 @@ internal fun AndroidMediaPreview(
     var error by remember(media) { mutableStateOf<PlaybackException?>(null) }
     var landscape by remember(media) { mutableStateOf(true) }
     val player = remember(media) {
-        ExoPlayer.Builder(context).build().apply {
+        val builder = ExoPlayer.Builder(context)
+        // A stream already buffers to disk; the default of well over 100 MB more in memory exhausts the heap.
+        if (media is Media.Streaming) {
+            builder.setLoadControl(
+                DefaultLoadControl.Builder()
+                    .setTargetBufferBytes(STREAM_BUFFER_BYTES)
+                    .setPrioritizeTimeOverSizeThresholds(false)
+                    .build(),
+            )
+        }
+        builder.build().apply {
             when (media) {
                 is Media.OnDisk -> setMediaItem(MediaItem.fromUri(Uri.fromFile(media.file)))
                 is Media.Streaming -> setMediaSource(

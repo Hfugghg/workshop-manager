@@ -31,9 +31,11 @@ class AppStore(platform: AppPlatform) {
     val session = SteamSession(platform)
     val api = WorkshopApi(session)
     val downloads = DownloadManager(platform, session, preferences.settings)
-    val content = ContentRepository(platform.cacheDir, session, api, downloads) {
-        preferences.settings.value.downloadThreads
-    }
+    val content = ContentRepository(
+        platform.cacheDir, session, api, downloads,
+        threads = { preferences.settings.value.downloadThreads },
+        cell = { preferences.settings.value.downloadCell },
+    )
     val tagCatalog = TagCatalog(platform.cacheDir, session)
     val discover = FeedController(
         scope,

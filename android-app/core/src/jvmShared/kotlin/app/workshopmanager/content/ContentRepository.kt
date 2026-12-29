@@ -19,12 +19,19 @@ class ContentRepository(
     private val api: WorkshopApi,
     private val downloads: DownloadManager,
     private val threads: () -> Int,
+    private val cell: () -> Int,
 ) {
     private val cacheRoot = File(cacheDir, "preview")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** The file list of the last item looked at, possibly still loading. */
-    private class Remote(val itemId: Long, val revision: Long, val client: Any?, val source: Deferred<ContentSource>)
+    private class Remote(
+        val itemId: Long,
+        val revision: Long,
+        val client: Any?,
+        val cell: Int,
+        val source: Deferred<ContentSource>,
+    )
 
     private var last: Remote? = null
 
@@ -46,16 +53,18 @@ class ContentRepository(
             localFolder(itemId)?.let { LocalSource(it, downloads.folders.isPublic(it)) }
         } ?: remote(itemId, revision).await()
 
-    /** Reuses the last request unless it failed, the item changed or Steam has reconnected since. */
+    /** Reuses the last request unless it failed, the item or region changed or Steam has reconnected since. */
     @Synchronized
     private fun remote(itemId: Long, revision: Long): Deferred<ContentSource> {
+        val region = cell()
         last?.let {
-            val same = it.itemId == itemId && it.revision == revision && it.client === session.client
+            val same = it.itemId == itemId && it.revision == revision && it.client === session.client &&
+                it.cell == region
             if (same) return it.source
             it.source.cancel()
         }
-        val source = scope.async { openRemote(itemId) }
-        val entry = Remote(itemId, revision, session.client, source)
+        val source = scope.async { openRemote(itemId, region) }
+        val entry = Remote(itemId, revision, session.client, region, source)
         last = entry
         // A failed request must not be reused, or "retry" would keep returning the same error.
         source.invokeOnCompletion { cause ->
@@ -64,7 +73,7 @@ class ContentRepository(
         return source
     }
 
-    private suspend fun openRemote(itemId: Long): ContentSource {
+    private suspend fun openRemote(itemId: Long, region: Int): ContentSource {
         val ref = api.contentRef(itemId)
         // Keyed by revision, so an updated item never shows stale files.
         val cacheDir = File(cacheRoot, "${itemId}_${ref.manifestId}")
@@ -76,7 +85,7 @@ class ContentRepository(
                 val file = ContentFile(ref.fileName.substringAfterLast('/').ifEmpty { "$itemId" }, ref.fileSize)
                 WebSource(cacheDir, session.httpClient, ref.fileUrl, file)
             }
-            ref.manifestId != 0L -> DepotSource.open(session, ref.appId, ref.manifestId, cacheDir, threads)
+            ref.manifestId != 0L -> DepotSource.open(session, ref.appId, ref.manifestId, cacheDir, threads, region)
             else -> error("这个物品没有可浏览的文件")
         }
     }

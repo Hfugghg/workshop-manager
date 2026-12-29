@@ -48,8 +48,8 @@ kotlin {
             dependsOn(commonMain.get())
             dependencies {
                 // Workshop Manager fork of JavaSteam 1.8.0 (see third_party/JavaSteam, published to mavenLocal).
-                api("in.dragonbra:javasteam:1.8.0-wm2")
-                api("in.dragonbra:javasteam-depotdownloader:1.8.0-wm2")
+                api("in.dragonbra:javasteam:1.8.0-wm3")
+                api("in.dragonbra:javasteam-depotdownloader:1.8.0-wm3")
 
                 // Explicit transitives (the locally installed fork POM has no dependency list).
                 implementation("org.bouncycastle:bcprov-jdk18on:1.86")

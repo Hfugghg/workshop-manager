@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
@@ -48,6 +49,15 @@ fun SettingsScreen(store: AppStore, onBack: () -> Unit) {
     val blocked = settings.blockedTags[settings.appId].orEmpty()
     var picking by rememberSaveable { mutableStateOf(false) }
     var languagePick by rememberSaveable { mutableStateOf(false) }
+    var regionPick by rememberSaveable { mutableStateOf(false) }
+
+    if (regionPick) {
+        DownloadRegionSheet(
+            settings.downloadCell,
+            onPick = { cell -> store.updateSettings { it.copy(downloadCell = cell) } },
+            onDismiss = { regionPick = false },
+        )
+    }
 
     if (languagePick) {
         LanguageSheet(
@@ -116,6 +126,7 @@ fun SettingsScreen(store: AppStore, onBack: () -> Unit) {
                     1..32,
                     settings.downloadThreads,
                 ) { n -> store.updateSettings { it.copy(downloadThreads = n) } }
+                LinkRow(Icons.Rounded.Public, t("下载地区"), regionName(settings.downloadCell)) { regionPick = true }
                 if (platform.hasMeteredNetworks) {
                     SwitchRow(t("仅 Wi-Fi 下载"), t("使用移动数据时下载任务暂停排队"), settings.wifiOnly) { on ->
                         store.updateSettings { it.copy(wifiOnly = on) }

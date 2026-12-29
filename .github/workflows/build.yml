@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 jobs:
-  # The app depends on the JavaSteam fork (1.8.0-wm2), which only exists in the fork's own
+  # The app depends on the JavaSteam fork (1.8.0-wm3), which only exists in the fork's own
   # repository. Build it with its own wrapper and hand mavenLocal artifacts to the other jobs.
   javasteam:
     name: JavaSteam fork
@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: Hfugghg/JavaSteam
-          ref: 9fa4c1239842ca190f77871801325e97e5606bd2 # workshop-manager, 1.8.0-wm2
+          ref: f4011eefa30cb0d9a0ad2fa7554fd452726c0a38 # workshop-manager, 1.8.0-wm3
           path: javasteam
       - uses: actions/setup-java@v6
         with:

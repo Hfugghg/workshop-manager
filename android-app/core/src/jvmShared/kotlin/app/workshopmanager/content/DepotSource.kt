@@ -93,16 +93,18 @@ class DepotSource private constructor(
         private val servers: List<Server>,
     ) {
         private val tokens = ConcurrentHashMap<String, String>()
+        private val ranking = ServerRanking(servers.take(MAX_SERVERS))
+        private val chunksDone = AtomicLong()
 
-        /** Runs [block] against successive servers, starting [skip] down the list, until one succeeds. */
+        /** Runs [block] against successive servers, starting [skip] down the ranking, until one succeeds. */
         suspend fun <T : Any> onServer(
             skip: Int = 0,
             attemptTimeoutMs: Long? = null,
             block: suspend (Server, String?) -> T,
         ): T = coroutineScope {
             var failure: Exception? = null
-            val first = servers.take(MAX_SERVERS)
-            for (server in first.indices.map { first[(it + skip) % first.size] }) {
+            val ranked = ranking.order()
+            for (server in ranked.indices.map { ranked[(it + skip) % ranked.size] }) {
                 val host = server.host.orEmpty()
                 try {
                     val request: suspend CoroutineScope.() -> T = {
@@ -129,6 +131,7 @@ class DepotSource private constructor(
                         cdnLog.warning("Steam CDN cleartext blocked: candidate=${server.vHost ?: host}, destination=$blockedHost")
                     }
                     failure = e
+                    ranking.failed(server)
                 }
             }
             throw failure ?: IllegalStateException(t("没有可用的下载服务器"))
@@ -142,11 +145,20 @@ class DepotSource private constructor(
 
         suspend fun chunk(chunk: ChunkData, skip: Int = 0): ByteArray = onServer(skip) { server, token ->
             val raw = ByteArray(chunk.compressedLength)
+            val began = System.nanoTime()
             client.downloadDepotChunk(depotId, chunk, server, raw, key, cdnAuthToken = token)
+            ranking.record(server, raw.size * 1e9 / (System.nanoTime() - began).coerceAtLeast(1))
+            if (chunksDone.incrementAndGet() % 32 == 0L) logSpeeds()
             val output = ByteArray(chunk.uncompressedLength)
             DepotChunk.process(chunk, raw, output, key)
             output
         }
+
+        private fun logSpeeds() = cdnLog.info(
+            "Steam CDN speed per request: " + servers.take(MAX_SERVERS).joinToString {
+                "${it.vHost ?: it.host}=${ranking.speed(it)?.let { speed -> "%.1f MB/s".format(speed / 1048576) }}"
+            },
+        )
     }
 
     companion object {
@@ -159,6 +171,7 @@ class DepotSource private constructor(
             manifestId: Long,
             cacheDir: File,
             threads: () -> Int,
+            cell: Int = 0,
         ): DepotSource = withContext(Dispatchers.IO) {
           try {
             // The calls below are given the IO scope, not the shorter timeout scope.
@@ -173,11 +186,16 @@ class DepotSource private constructor(
             }
             check(key.result == EResult.OK) { t("无法读取文件，账号可能没有这个游戏（{0}）", key.result) }
 
-            val candidates = withTimeout(METADATA_TIMEOUT_MS) {
-                content.getServersForSteamPipe(client.cellID, MAX_SERVERS * 8, ioScope).await()
+            suspend fun serversIn(cellId: Int?) = withTimeout(METADATA_TIMEOUT_MS) {
+                content.getServersForSteamPipe(cellId, MAX_SERVERS * 8, ioScope).await()
             }
                 .filter { it.type == "SteamCache" || it.type == "CDN" }
                 .filter { it.allowedAppIds.isEmpty() || appId in it.allowedAppIds }
+            val candidates = if (cell > 0) {
+                regionServers(serversIn(cell), serversIn(client.cellID))
+            } else {
+                serversIn(client.cellID)
+            }
             val servers = depotServers(candidates, session.restrictCleartext)
             if (session.restrictCleartext) {
                 val endpoints = candidates.distinctBy { Triple(it.protocol, it.host, it.vHost) }.joinToString {
@@ -219,6 +237,13 @@ class DepotSource private constructor(
 private const val MAX_SERVERS = 5
 private val cdnLog = Logger.getLogger("WorkshopCdn")
 private val HOST_NAME = Regex("[a-zA-Z0-9.:-]+")
+
+/**
+ * A chosen region's list still holds the servers for this network, which usually carry less load
+ * and would be picked first; leave them out unless nothing else is there.
+ */
+internal fun regionServers(region: List<Server>, assigned: List<Server>): List<Server> =
+    region.filter { server -> assigned.none { it.host == server.host } }.ifEmpty { region }
 
 internal fun depotServers(
     candidates: List<Server>,

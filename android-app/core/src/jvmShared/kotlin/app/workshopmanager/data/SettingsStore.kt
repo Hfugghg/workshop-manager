@@ -18,6 +18,7 @@ class SettingsStore(private val prefs: Preferences, defaultThreads: Int = 8) {
             wifiOnly = prefs.getBoolean("wifiOnly", false),
             dataSaver = prefs.getBoolean("dataSaver", false),
             downloadThreads = prefs.getString("downloadThreads")?.toIntOrNull()?.coerceIn(1, 32) ?: defaultThreads,
+            downloadCell = prefs.getString("downloadCell")?.toIntOrNull()?.coerceAtLeast(0) ?: 0,
             // Stored as "appId:tag". A hand-edited or older entry that does not parse is skipped
             // instead of throwing inside the AppStore constructor, which no UI could recover from.
             blockedTags = prefs.getStringSet("blockedTags").mapNotNull { entry ->
@@ -56,6 +57,7 @@ class SettingsStore(private val prefs: Preferences, defaultThreads: Int = 8) {
                 "wifiOnly" to new.wifiOnly,
                 "dataSaver" to new.dataSaver,
                 "downloadThreads" to new.downloadThreads.toString(),
+                "downloadCell" to new.downloadCell.toString(),
                 "blockedTags" to
                     new.blockedTags.flatMap { (appId, tags) -> tags.map { "$appId:$it" } }.toSet(),
                 "language" to new.language,

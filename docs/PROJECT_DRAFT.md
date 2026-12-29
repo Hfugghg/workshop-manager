@@ -22,8 +22,8 @@ Workshop Manager 是 Steam Workshop 第三方客户端，以 Steam 创意工坊�
 | --- | --- | --- |
 | UI | Compose Multiplatform | Android + Desktop JVM |
 | 业务逻辑 | Kotlin | 公共模块 |
-| Steam 通信 | JavaSteam 1.8.0（本地 fork `1.8.0-wm2`） | CM 连接、认证、SteamContent、PICS |
-| 内容下载 | `javasteam-depotdownloader` 1.8.0（fork `1.8.0-wm2`） | `PubFileItem` 走通工坊下载 |
+| Steam 通信 | JavaSteam 1.8.0（本地 fork `1.8.0-wm3`） | CM 连接、认证、SteamContent、PICS |
+| 内容下载 | `javasteam-depotdownloader` 1.8.0（fork `1.8.0-wm3`） | `PubFileItem` 走通工坊下载 |
 | Workshop 适配 | 薄封装 + 补丁 | 见 §2.2 |
 | 数据库 | SQLite（SQLDelight） | 见 [DATA_MODEL.md](DATA_MODEL.md) |
 | 图片加载 | Coil | 预览图 |
@@ -32,10 +32,10 @@ Workshop Manager 是 Steam Workshop 第三方客户端，以 Steam 创意工坊�
 
 ### 2.1 对 JavaSteam 的使用方式
 
-- 依赖本地 fork 构件 `in.dragonbra:javasteam:1.8.0-wm2` 与 `in.dragonbra:javasteam-depotdownloader:1.8.0-wm2`（源码在 `third_party/JavaSteam`，单独仓库 <https://github.com/Hfugghg/JavaSteam>，分支 `workshop-manager`，基于上游 1.8.0）。
-- fork 已修复上游 1.8.0 的缺陷（见 §2.3）；`android-app` 直接依赖 wm2；`experiments/javasteam-probe` 的 `pom.xml` 仍固定 wm1，用于保留桌面基线对照。
+- 依赖本地 fork 构件 `in.dragonbra:javasteam:1.8.0-wm3` 与 `in.dragonbra:javasteam-depotdownloader:1.8.0-wm3`（源码在 `third_party/JavaSteam`，单独仓库 <https://github.com/Hfugghg/JavaSteam>，分支 `workshop-manager`，基于上游 1.8.0）。
+- fork 已修复上游 1.8.0 的缺陷（见 §2.3）；`android-app` 直接依赖 wm3；`experiments/javasteam-probe` 的 `pom.xml` 仍固定 wm1，用于保留桌面基线对照。
 - 上游 1.8.0 之后 master 已有新改动（如 `PubFileItem.Builder`），但 Maven 上 depotdownloader 只有 1.8.0，不要依赖未发布 API。
-- 每次改动 fork 后升版本号（wm1 → wm2 → …），重新 `gradle --no-daemon -x test :jar :javasteam-depotdownloader:jar` 并安装到 `~/.m2`，避免 Gradle 命中旧缓存。
+- 每次改动 fork 后升版本号（wm1 → wm2 → wm3 → …）并推送 fork 分支，重新 `./gradlew --no-daemon -x test :publishToMavenLocal :javasteam-depotdownloader:publishToMavenLocal`（JDK 17），同时更新 `.github/workflows/build.yml` 固定的 fork commit，避免 Gradle 命中旧缓存或 CI 用到旧代码。
 
 ### 2.2 Workshop Adapter 的职责（已按实测收窄）
 

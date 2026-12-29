@@ -6,8 +6,8 @@
 
 | 位置 | 当前值 | 说明 |
 | --- | --- | --- |
-| `android-app/gradle.properties` 的 `wm.versionCode` / `wm.versionName` | 3 / `1.0.0` | 每次发布递增 `wm.versionCode`，并更新 `wm.versionName` |
-| `desktop-app/gradle.properties` 的 `wm.versionCode` / `wm.versionName` | 3 / `1.0.0` | 独立构建时使用，和 `android-app/gradle.properties` 保持一致 |
+| `android-app/gradle.properties` 的 `wm.versionCode` / `wm.versionName` | 4 / `1.0.1` | 每次发布递增 `wm.versionCode`，并更新 `wm.versionName` |
+| `desktop-app/gradle.properties` 的 `wm.versionCode` / `wm.versionName` | 4 / `1.0.1` | 独立构建时使用，和 `android-app/gradle.properties` 保持一致 |
 
 ## 2. Android 签名与产物
 

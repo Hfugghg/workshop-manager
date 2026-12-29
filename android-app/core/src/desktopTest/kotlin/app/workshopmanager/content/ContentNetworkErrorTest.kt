@@ -34,11 +34,44 @@ class ContentNetworkErrorTest {
     }
 
     @Test
+    fun listedHttpServerIsNotProbedOverHttpsFirst() {
+        val firstBytes = java.util.concurrent.LinkedBlockingQueue<Int>()
+        java.net.ServerSocket(0, 10, java.net.InetAddress.getLoopbackAddress()).use { server ->
+            kotlin.concurrent.thread(isDaemon = true) {
+                runCatching {
+                    while (true) server.accept().use { socket ->
+                        val input = socket.getInputStream().bufferedReader()
+                        input.mark(1)
+                        firstBytes.add(input.read())
+                        input.reset()
+                        while (input.readLine().orEmpty().isNotEmpty()) Unit
+                        socket.getOutputStream()
+                            .write("HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
+                    }
+                }
+            }
+            val base = OkHttpClient.Builder().proxy(java.net.Proxy.NO_PROXY).build()
+            val url = "http://127.0.0.1:${server.localPort}/depot/220200/chunk/" + "ab".repeat(20)
+            SteamDownloadHttp(base).newCall(Request.Builder().url(url).build()).execute().close()
+        }
+        assertEquals(listOf('G'.code), firstBytes.toList())
+    }
+
+    @Test
     fun networkFailuresSuggestCheckingTheProxy() {
         val expected = t("无法连接到 Steam 文件服务器，请检查网络、系统代理或应用内的 HTTP 代理设置后重试")
         assertEquals(expected, IOException("Request failed", UnknownHostException()).contentErrorMessage())
         assertEquals(expected, SocketTimeoutException().contentErrorMessage())
         assertEquals("Steam 拒绝访问", IOException("Steam 拒绝访问").contentErrorMessage())
+    }
+
+    @Test
+    fun chosenRegionLeavesOutTheServersSteamAssignsAnyway() {
+        val assigned = listOf(Server.fromHostAndPort("local.example", 80))
+        val tokyo = Server.fromHostAndPort("tokyo.example", 443)
+
+        assertEquals(listOf(tokyo), regionServers(assigned + tokyo, assigned))
+        assertEquals(assigned, regionServers(assigned, assigned))
     }
 
     @Test
@@ -54,15 +87,15 @@ class ContentNetworkErrorTest {
     }
 
     @Test
-    fun redirectOutsideSteamDirectoryRequiresHttps() {
+    fun redirectNeverDowngradesHttpsOutsideListedServers() {
         val endpoints = setOf("steam-edge.example" to 80)
-        val listed = "http://steam-edge.example/depot/1".toHttpUrl()
+        val http = "http://steam-edge.example/depot/1".toHttpUrl()
+        val https = "https://steam-edge.example/depot/1".toHttpUrl()
         val other = "http://other.example/depot/1".toHttpUrl()
 
-        assertEquals(listed, cdnRedirect(listed, endpoints))
-        assertEquals("https://other.example/depot/1", cdnRedirect(other, endpoints).toString())
-        assertEquals("https://steam-edge.example:81/depot/1",
-            cdnRedirect("http://steam-edge.example:81/depot/1".toHttpUrl(), endpoints).toString())
+        assertEquals(other, cdnRedirect(http, other, endpoints))
+        assertEquals(http, cdnRedirect(https, http, endpoints))
+        assertEquals("https://other.example/depot/1", cdnRedirect(https, other, endpoints).toString())
     }
 
     @Test

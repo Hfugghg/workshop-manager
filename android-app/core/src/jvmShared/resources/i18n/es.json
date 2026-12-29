@@ -539,5 +539,19 @@
   "没有符合条件的本地文件": "No hay archivos locales que coincidan",
   "没有符合条件的已下载游戏": "No hay juegos con descargas que coincidan",
   "还有未完成的下载": "Hay descargas pendientes",
-  "切换账号会暂停正在下载和排队的任务，已下载的内容会保留。": "Al cambiar de cuenta, se pausarán las descargas activas y en cola. Se conservará el contenido descargado."
+  "切换账号会暂停正在下载和排队的任务，已下载的内容会保留。": "Al cambiar de cuenta, se pausarán las descargas activas y en cola. Se conservará el contenido descargado.",
+  "下载地区": "Región de descarga",
+  "自动": "Automática",
+  "东京": "Tokio",
+  "西雅图": "Seattle",
+  "洛杉矶": "Los Ángeles",
+  "美国东部": "Este de EE. UU.",
+  "伦敦": "Londres",
+  "法兰克福": "Fráncfort",
+  "悉尼": "Sídney",
+  "圣保罗": "São Paulo",
+  "自定义（{0}）": "Personalizada ({0})",
+  "自定义 cell ID": "Cell ID personalizado",
+  "使用": "Usar",
+  "自动时由 Steam 按网络位置分配。换地区不一定更快，跨境直连通常更慢；下次打开文件列表或开始下载时生效。": "En automático, Steam elige según la ubicación de la red. Otra región no siempre es más rápida, y las conexiones directas al extranjero suelen ser más lentas. Se aplica la próxima vez que abras una lista de archivos o inicies una descarga."
 }
