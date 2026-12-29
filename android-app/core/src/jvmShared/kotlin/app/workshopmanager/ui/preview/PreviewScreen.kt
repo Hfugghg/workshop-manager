@@ -42,6 +42,7 @@ import app.workshopmanager.content.ContentSource
 import app.workshopmanager.content.FileKind
 import app.workshopmanager.content.LocalSource
 import app.workshopmanager.content.StreamingFile
+import app.workshopmanager.content.contentErrorMessage
 import app.workshopmanager.data.AppStore
 import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.LocalPlatformUi
@@ -100,7 +101,7 @@ internal fun PreviewScreen(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                error = e.message ?: e.javaClass.simpleName
+                error = e.contentErrorMessage()
                 wanted = false
             }
         }
@@ -110,7 +111,7 @@ internal fun PreviewScreen(
         try {
             action()
         } catch (e: Exception) {
-            store.message(e.message ?: t("无法打开"))
+            store.message(e.contentErrorMessage(t("无法打开")))
         }
     }
 
@@ -121,7 +122,7 @@ internal fun PreviewScreen(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                store.message(e.message ?: t("加载失败"))
+                store.message(e.contentErrorMessage(t("加载失败")))
             } finally {
                 completing = false
             }

@@ -22,9 +22,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import kotlin.math.roundToInt
 
 @Composable
-internal fun LinkRow(icon: ImageVector, title: String, detail: String, onClick: () -> Unit) {
+internal fun LinkRow(icon: ImageVector, title: String, detail: String? = null, onClick: () -> Unit) {
     ListItem(
-        supportingContent = { Text(detail) },
+        supportingContent = detail?.let { { Text(it) } },
         leadingContent = { Icon(icon, null) },
         trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),

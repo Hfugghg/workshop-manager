@@ -1,6 +1,5 @@
 package app.workshopmanager.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -64,8 +63,7 @@ private val Type = Typography().let {
 }
 
 @Composable
-fun AppTheme(dynamicColor: Boolean, content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
+fun AppTheme(dynamicColor: Boolean, dark: Boolean, content: @Composable () -> Unit) {
     val platform = LocalPlatformUi.current
     val dynamic = if (dynamicColor) platform.dynamicColorScheme(dark) else null
     val colors = dynamic ?: if (dark) Dark else Light

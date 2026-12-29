@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.workshopmanager.content.ContentFile
 import app.workshopmanager.content.ContentSource
+import app.workshopmanager.content.contentErrorMessage
 import app.workshopmanager.content.FileKind
 import app.workshopmanager.content.LocalSource
 import app.workshopmanager.content.listChildren
@@ -73,12 +74,10 @@ fun BrowseScreen(store: AppStore, item: WorkshopItem, onBack: () -> Unit) {
         error = null
         try {
             source = store.content.open(item.id, item.timeUpdated)
-        } catch (e: TimeoutCancellationException) {
-            error = t("请求超时")
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: Exception) {
-            error = e.message ?: e.javaClass.simpleName
+            if (e is CancellationException && e !is TimeoutCancellationException) throw e
+            store.session.log.add("${t("读取文件列表失败")} (${e.javaClass.simpleName})")
+            error = e.contentErrorMessage()
         }
     }
 
@@ -97,7 +96,7 @@ fun BrowseScreen(store: AppStore, item: WorkshopItem, onBack: () -> Unit) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                store.message(e.message ?: t("保存失败"))
+                store.message(e.contentErrorMessage(t("保存失败")))
             } finally {
                 saving = null
             }

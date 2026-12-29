@@ -103,10 +103,15 @@ class AppStore(platform: AppPlatform) {
         }
         scope.launch {
             session.state.map { it.account }.distinctUntilChanged().collect { account ->
-                if (account == null) discover.reset()
+                discover.reset()
                 subscriptions.reset()
             }
         }
+    }
+
+    fun changeSteamSession(change: () -> Unit) {
+        if (session.state.value.active) downloads.pauseAll()
+        change()
     }
 
     fun authorPage(authorId: Long, appId: Int): AuthorController {

@@ -18,4 +18,17 @@ data class Settings(
     val language: String = "",
     /** Checks GitHub Releases in the background and prompts when a newer version exists. */
     val autoUpdateCheck: Boolean = true,
+    val themeMode: ThemeMode = ThemeMode.System,
 )
+
+enum class ThemeMode(val preferenceValue: String) {
+    System("system"),
+    Light("light"),
+    Dark("dark");
+
+    fun isDark(systemDark: Boolean): Boolean = when (this) {
+        System -> systemDark
+        Light -> false
+        Dark -> true
+    }
+}

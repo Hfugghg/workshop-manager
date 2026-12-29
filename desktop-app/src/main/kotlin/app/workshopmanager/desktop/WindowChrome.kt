@@ -1,6 +1,5 @@
 package app.workshopmanager.desktop
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.geometry.CornerRadius
@@ -34,8 +33,7 @@ private const val TEXT_COLOR = 36
  * Windows 10 only knows the dark mode switch; other systems are left alone.
  */
 @Composable
-internal fun ThemedTitleBar(window: Window) {
-    val dark = isSystemInDarkTheme()
+internal fun ThemedTitleBar(window: Window, dark: Boolean) {
     LaunchedEffect(dark) {
         if (!System.getProperty("os.name").startsWith("Windows")) return@LaunchedEffect
         val dwm = Native.load("dwmapi", Dwm::class.java)

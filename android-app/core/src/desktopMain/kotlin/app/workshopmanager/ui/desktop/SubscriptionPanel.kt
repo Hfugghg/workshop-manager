@@ -25,9 +25,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.components.NetworkImage
+import app.workshopmanager.ui.components.THUMB_BANNER
 import app.workshopmanager.ui.components.THUMB_CARD
 import app.workshopmanager.ui.components.thumbnailUrl
 import app.workshopmanager.ui.components.formatBytes
@@ -36,6 +38,8 @@ import app.workshopmanager.ui.subscriptions.Subscription
 import java.io.File
 
 private val ButtonShape = RoundedCornerShape(10.dp)
+private val PanelWidth = 300.dp
+private val PanelPadding = 18.dp
 
 @Composable
 internal fun SubscriptionPanel(
@@ -52,9 +56,11 @@ internal fun SubscriptionPanel(
     onUnsubscribe: () -> Unit,
 ) {
     val item = subscription.item
+    val previewWidth = with(LocalDensity.current) { (PanelWidth - PanelPadding * 2).roundToPx() }
+    val thumbnailSize = if (previewWidth > THUMB_CARD) THUMB_BANNER else THUMB_CARD
     Column(
-        Modifier.width(300.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .verticalScroll(rememberScrollState()).padding(18.dp),
+        Modifier.width(PanelWidth).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .verticalScroll(rememberScrollState()).padding(PanelPadding),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -63,7 +69,7 @@ internal fun SubscriptionPanel(
             IconButton(onClose) { Icon(Icons.Rounded.Close, t("关闭")) }
         }
         NetworkImage(
-            thumbnailUrl(item.previewUrl, THUMB_CARD),
+            thumbnailUrl(item.previewUrl, thumbnailSize),
             Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)),
         )
         Text(item.title, style = MaterialTheme.typography.titleMedium)

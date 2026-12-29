@@ -5,6 +5,7 @@ import app.workshopmanager.download.NetworkState
 import app.workshopmanager.update.UpdateInstallResult
 import app.workshopmanager.update.UpdateTarget
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.json.Json
 import java.io.File
 
 /** What the shared services need from the system they run on. */
@@ -55,10 +56,25 @@ interface Preferences {
 
 /** Keeps the Steam refresh token encrypted by the system. */
 interface SecretStore {
-    /** @return true when the token was persisted for the next launch. */
-    fun save(account: String, token: String): Boolean
+    /** @return true when the account state was persisted for the next launch. */
+    fun save(accounts: StoredSteamAccounts): Boolean
+    fun load(): StoredSteamAccounts
+}
 
-    /** The saved account name and refresh token. */
-    fun load(): Pair<String, String>?
-    fun clear()
+class StoredSteamAccounts(
+    val selected: String? = null,
+    val tokens: Map<String, String> = emptyMap(),
+) {
+    fun encode(): String = Json.encodeToString(tokens + ("" to selected.orEmpty()))
+
+    companion object {
+        fun decode(payload: String, legacyAccount: String?): StoredSteamAccounts {
+            if (!legacyAccount.isNullOrEmpty()) {
+                return StoredSteamAccounts(legacyAccount, mapOf(legacyAccount to payload))
+            }
+            val fields = Json.decodeFromString<Map<String, String>>(payload)
+            val tokens = fields - ""
+            return StoredSteamAccounts(fields[""]?.takeIf(tokens::containsKey), tokens)
+        }
+    }
 }

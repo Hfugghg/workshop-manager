@@ -40,4 +40,8 @@ sealed interface Overlay {
     data object Login : Overlay {
         override val key = "login"
     }
+
+    data object AddAccount : Overlay {
+        override val key = "addAccount"
+    }
 }

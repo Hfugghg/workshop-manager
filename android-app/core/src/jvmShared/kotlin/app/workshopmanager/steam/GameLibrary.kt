@@ -100,9 +100,8 @@ class GameLibrary(private val directory: File, private val log: SessionLog) {
     }
 
     @Synchronized
-    fun clear() {
+    fun reset() {
         cancel()
-        GamesCache.clear(directory)
         currentAccount = null
         complete = false
         _games.value = emptyList()

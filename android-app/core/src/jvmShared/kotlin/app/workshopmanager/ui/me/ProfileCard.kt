@@ -1,6 +1,7 @@
 package app.workshopmanager.ui.me
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,10 +27,12 @@ import app.workshopmanager.ui.components.Avatar
 import app.workshopmanager.ui.theme.AccentBrush
 
 @Composable
-internal fun ProfileCard(session: SessionState, dataSaver: Boolean, onLogin: () -> Unit, onLogout: () -> Unit) {
+internal fun ProfileCard(session: SessionState, dataSaver: Boolean, onManageAccounts: () -> Unit) {
     val name = session.persona ?: session.account ?: if (session.active) t("连接中") else t("未登录")
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(AccentBrush).padding(18.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(AccentBrush)
+            .clickable(onClickLabel = t("Steam 账号管理"), onClick = onManageAccounts)
+            .padding(18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Avatar(
@@ -48,14 +53,6 @@ internal fun ProfileCard(session: SessionState, dataSaver: Boolean, onLogin: () 
                 color = Color.White.copy(alpha = 0.85f),
             )
         }
-        FilledTonalButton(if (session.active) onLogout else onLogin) {
-            Text(
-                when {
-                    session.active -> t("退出")
-                    session.replaced -> t("重新连接")
-                    else -> t("登录")
-                }
-            )
-        }
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Color.White)
     }
 }

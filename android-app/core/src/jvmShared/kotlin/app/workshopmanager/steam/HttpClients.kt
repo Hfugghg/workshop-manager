@@ -1,6 +1,7 @@
 package app.workshopmanager.steam
 
 import okhttp3.ConnectionPool
+import okhttp3.ConnectionSpec
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -20,7 +21,11 @@ object HttpClients {
      * @param proxySpec `host:port` or `http://host:port`; blank means the system's proxy settings.
      * @param onInvalidProxy called once when the spec cannot be parsed; the client then connects directly.
      */
-    fun create(proxySpec: String, onInvalidProxy: (() -> Unit)? = null): OkHttpClient = OkHttpClient.Builder()
+    fun create(
+        proxySpec: String,
+        httpsOnly: Boolean = false,
+        onInvalidProxy: (() -> Unit)? = null,
+    ): OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
@@ -30,6 +35,12 @@ object HttpClients {
         .dispatcher(Dispatcher().apply { maxRequests = 64; maxRequestsPerHost = MAX_THREADS })
         .protocols(listOf(Protocol.HTTP_1_1))
         .connectionPool(ConnectionPool(MAX_THREADS, 1, TimeUnit.MINUTES))
+        .apply {
+            if (httpsOnly) {
+                connectionSpecs(listOf(ConnectionSpec.MODERN_TLS, ConnectionSpec.COMPATIBLE_TLS))
+                followSslRedirects(false)
+            }
+        }
         .apply { parseProxy(proxySpec, onInvalidProxy)?.let { proxy(it) } }
         .build()
 

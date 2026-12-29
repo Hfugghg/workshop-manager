@@ -1,5 +1,6 @@
 package app.workshopmanager.desktop
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -75,10 +76,11 @@ fun main(args: Array<String>) {
         ) {
             this.window.minimumSize = Dimension(420, 600)
             ui.frame = this.window
-            ThemedTitleBar(this.window)
             val settings by store.settings.collectAsStateWithLifecycle()
+            val dark = settings.themeMode.isDark(isSystemInDarkTheme())
+            ThemedTitleBar(this.window, dark)
             CompositionLocalProvider(LocalPlatformUi provides ui) {
-                AppTheme(dynamicColor = false) {
+                AppTheme(dynamicColor = false, dark = dark) {
                     if (settings.noticeAccepted) {
                         AppRoot(store, shell)
                     } else {

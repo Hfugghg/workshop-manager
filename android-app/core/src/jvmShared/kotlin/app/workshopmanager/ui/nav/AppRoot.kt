@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
@@ -83,11 +84,16 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
     val openDownloads by store.openDownloads.collectAsStateWithLifecycle()
     LaunchedEffect(openDownloads) {
         if (openDownloads) {
+            if (desktop != null) {
+                stack.filterIsInstance<Overlay.Author>().forEach { it.controller.close() }
+                stack.clear()
+            }
             tab = Tab.Downloads
             store.openDownloads.value = false
         }
     }
-    val codeRequest by store.session.guard.request.collectAsStateWithLifecycle()
+    val guard by store.session.guard.collectAsStateWithLifecycle()
+    val codeRequest by guard.request.collectAsStateWithLifecycle()
     val update by store.updates.update.collectAsStateWithLifecycle()
     val updateDownload by store.updates.download.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
@@ -134,7 +140,7 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
         if (stack.isNotEmpty()) pop() else tab = Tab.Discover
     }
     LaunchedEffect(Unit) {
-        if (!store.session.hasSavedToken() && !store.session.state.value.active) push(Overlay.Login)
+        if (store.session.accounts.value.isEmpty() && !store.session.state.value.active) push(Overlay.Login)
     }
     LaunchedEffect(Unit) {
         store.messages.collect { snackbar.showSnackbar(it) }
@@ -187,97 +193,105 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
                 onLogs = { push(Overlay.Logs) },
                 onLogin = login,
                 onNotice = { push(Overlay.Notice) },
+                onAddAccount = { push(Overlay.AddAccount) },
+                wideDesktop = desktop != null && LocalWideLayout.current,
             )
         }
     }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         BoxWithConstraints {
-            // Wide windows get a side rail instead of the floating bottom bar.
-            val wide = maxWidth >= 840.dp
-            SharedTransitionLayout {
-                AnimatedContent(
-                    targetState = stack.lastOrNull(),
-                    transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(200)) },
-                    contentKey = { it?.key ?: "tabs" },
-                    label = "screen",
-                ) { overlay ->
-                    CompositionLocalProvider(
-                        LocalWideLayout provides wide,
-                        LocalSharedScope provides this@SharedTransitionLayout,
-                        LocalAnimatedScope provides this@AnimatedContent,
-                    ) {
-                        saved.SaveableStateProvider(overlay?.key ?: "tabs") {
-                            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                                when (overlay) {
-                                    null -> Row {
-                                        if (wide) {
-                                            if (desktop == null) {
-                                                SideRail(tab, pending) { tab = it }
-                                            } else {
-                                                desktop.Sidebar(store, tab, pending, { tab = it }) {
-                                                    push(Overlay.Settings)
-                                                }
-                                            }
-                                        }
-                                        Box(Modifier.weight(1f).fillMaxHeight().nestedScroll(barScroll)) {
-                                            val bar = !wide && !selecting
-                                            AnimatedContent(
-                                                tab,
-                                                Modifier.fillMaxSize().hazeSource(haze)
-                                                    .background(MaterialTheme.colorScheme.background),
-                                                transitionSpec = {
-                                                    fadeIn(tween(220)) togetherWith fadeOut(tween(120))
-                                                },
-                                                label = "tab",
-                                            ) { current ->
-                                                saved.SaveableStateProvider(current.name) {
-                                                    val width = if (desktop != null && current == Tab.Subscriptions) {
-                                                        Dp.Infinity
-                                                    } else {
-                                                        current.maxWidth
-                                                    }
-                                                    CompositionLocalProvider(
-                                                        LocalBarPadding provides if (bar) barHeight() else 0.dp,
-                                                    ) {
-                                                        Box(Modifier.centered(width)) { TabContent(current) }
-                                                    }
-                                                }
-                                            }
-                                            androidx.compose.animation.AnimatedVisibility(
-                                                bar && barScroll.shown,
-                                                Modifier.align(Alignment.BottomCenter),
-                                                enter = slideInVertically { it },
-                                                exit = slideOutVertically { it },
-                                            ) {
-                                                BottomBar(haze, tab, pending, { tab = it })
-                                            }
-                                        }
-                                    }
-                                    is Overlay.Browse -> BrowseScreen(store, overlay.item, ::pop)
-                                    // Constrains its own content, so that the background fills the window.
-                                    Overlay.Login -> LoginScreen(store, ::pop)
-                                    else -> Box(
-                                        Modifier.centered(
-                                            when {
-                                                wide && overlay is Overlay.Author -> 1600.dp
-                                                wide && overlay is Overlay.Detail -> 1200.dp
-                                                else -> 760.dp
-                                            },
-                                        ),
-                                    ) {
+            val desktopSidebar = desktop != null && maxWidth >= 760.dp
+            Row(Modifier.fillMaxSize()) {
+                if (desktopSidebar) {
+                    desktop.Sidebar(store, tab, pending, { selected ->
+                        while (stack.isNotEmpty()) pop()
+                        tab = selected
+                    }) { push(Overlay.Settings) }
+                    VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
+                BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+                    val wide = maxWidth >= 840.dp
+                    SharedTransitionLayout {
+                        AnimatedContent(
+                            targetState = stack.lastOrNull(),
+                            transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(200)) },
+                            contentKey = { it?.key ?: "tabs" },
+                            label = "screen",
+                        ) { overlay ->
+                            CompositionLocalProvider(
+                                LocalWideLayout provides wide,
+                                LocalSharedScope provides this@SharedTransitionLayout,
+                                LocalAnimatedScope provides this@AnimatedContent,
+                            ) {
+                                saved.SaveableStateProvider(overlay?.key ?: "tabs") {
+                                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                                         when (overlay) {
-                                            is Overlay.Detail ->
-                                                DetailScreen(store, overlay.memory, ::pop, browse, ::openAuthor) {
-                                                    images = it
+                                            null -> Row {
+                                                if (wide && desktop == null) {
+                                                    SideRail(tab, pending) { tab = it }
                                                 }
-                                            is Overlay.Author -> AuthorScreen(
-                                                store, overlay.controller, downloaded, ::pop, open, quickDownload,
-                                            )
-                                            Overlay.Settings -> SettingsScreen(store, ::pop)
-                                            Overlay.SteamSettings -> SteamSettingsScreen(::pop)
-                                            Overlay.Logs -> LogsScreen(store, ::pop)
-                                            Overlay.Notice -> NoticeScreen(::pop)
+                                                Box(Modifier.weight(1f).fillMaxHeight().nestedScroll(barScroll)) {
+                                                    val bar = !wide && !desktopSidebar && !selecting
+                                                    AnimatedContent(
+                                                        tab,
+                                                        Modifier.fillMaxSize().hazeSource(haze)
+                                                            .background(MaterialTheme.colorScheme.background),
+                                                        transitionSpec = {
+                                                            fadeIn(tween(220)) togetherWith fadeOut(tween(120))
+                                                        },
+                                                        label = "tab",
+                                                    ) { current ->
+                                                        saved.SaveableStateProvider(current.name) {
+                                                            val width = when {
+                                                                desktop != null && wide && current == Tab.Subscriptions -> Dp.Infinity
+                                                                desktop != null && current == Tab.Downloads -> 1280.dp
+                                                                else -> current.maxWidth
+                                                            }
+                                                            CompositionLocalProvider(
+                                                                LocalBarPadding provides if (bar) barHeight() else 0.dp,
+                                                            ) {
+                                                                Box(Modifier.centered(width)) { TabContent(current) }
+                                                            }
+                                                        }
+                                                    }
+                                                    androidx.compose.animation.AnimatedVisibility(
+                                                        bar && barScroll.shown,
+                                                        Modifier.align(Alignment.BottomCenter),
+                                                        enter = slideInVertically { it },
+                                                        exit = slideOutVertically { it },
+                                                    ) {
+                                                        BottomBar(haze, tab, pending, { tab = it })
+                                                    }
+                                                }
+                                            }
+                                            is Overlay.Browse -> BrowseScreen(store, overlay.item, ::pop)
+                                            // Constrains its own content, so that the background fills the window.
+                                            Overlay.Login -> LoginScreen(store, ::pop)
+                                            Overlay.AddAccount -> LoginScreen(store, ::pop, addingAccount = true)
+                                            else -> Box(
+                                                Modifier.centered(
+                                                    when {
+                                                        wide && overlay is Overlay.Author -> 1600.dp
+                                                        wide && overlay is Overlay.Detail -> 1200.dp
+                                                        else -> 760.dp
+                                                    },
+                                                ),
+                                            ) {
+                                                when (overlay) {
+                                                    is Overlay.Detail ->
+                                                        DetailScreen(store, overlay.memory, ::pop, browse, ::openAuthor) {
+                                                            images = it
+                                                        }
+                                                    is Overlay.Author -> AuthorScreen(
+                                                        store, overlay.controller, downloaded, ::pop, open, quickDownload,
+                                                    )
+                                                    Overlay.Settings -> SettingsScreen(store, ::pop)
+                                                    Overlay.SteamSettings -> SteamSettingsScreen(::pop)
+                                                    Overlay.Logs -> LogsScreen(store, ::pop)
+                                                    Overlay.Notice -> NoticeScreen(::pop)
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -291,11 +305,12 @@ fun AppRoot(store: AppStore, desktop: DesktopPages? = null) {
         Box(Modifier.fillMaxSize()) {
             SnackbarHost(
                 snackbar,
-                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 92.dp),
+                Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                    .padding(bottom = if (desktop != null) 24.dp else 92.dp),
             ) { Snackbar(it) }
         }
     }
-    codeRequest?.let { CodeDialog(it, store.session.guard::answer) }
+    codeRequest?.let { CodeDialog(it, guard::answer) }
     update?.let { found ->
         UpdateDialog(
             update = found,

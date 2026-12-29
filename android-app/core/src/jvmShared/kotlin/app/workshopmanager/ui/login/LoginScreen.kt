@@ -28,6 +28,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -40,10 +43,12 @@ import app.workshopmanager.steam.messageText
 import app.workshopmanager.ui.LocalPlatformUi
 
 @Composable
-fun LoginScreen(store: AppStore, onClose: () -> Unit) {
+fun LoginScreen(store: AppStore, onClose: () -> Unit, addingAccount: Boolean = false) {
     val session by store.session.state.collectAsStateWithLifecycle()
     val settings by store.settings.collectAsStateWithLifecycle()
-    LaunchedEffect(session.online) { if (session.online) onClose() }
+    var started by rememberSaveable { mutableStateOf(false) }
+    val showAttempt = !addingAccount || started
+    LaunchedEffect(showAttempt, session.online) { if (showAttempt && session.online) onClose() }
 
     Box(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
@@ -63,7 +68,7 @@ fun LoginScreen(store: AppStore, onClose: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(28.dp))
-                if (session.active) {
+                if (showAttempt && session.active) {
                     val url = session.qrUrl
                     if (url != null) QrCard(url) else CircularProgressIndicator(Modifier.padding(32.dp).size(48.dp))
                     Spacer(Modifier.height(16.dp))
@@ -71,15 +76,21 @@ fun LoginScreen(store: AppStore, onClose: () -> Unit) {
                     Spacer(Modifier.height(16.dp))
                     OutlinedButton(store.session::cancelLogin) { Text(t("取消")) }
                 } else {
-                    if (session.messageText.isNotEmpty()) {
+                    if (showAttempt && session.messageText.isNotEmpty()) {
                         Text(session.messageText, color = MaterialTheme.colorScheme.error)
                         Spacer(Modifier.height(12.dp))
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         CredentialForm(
-                            onQr = { store.session.login(settings.proxy) },
+                            onQr = {
+                                started = true
+                                store.changeSteamSession { store.session.loginWithQr(settings.proxy) }
+                            },
                             onPassword = { user, password ->
-                                store.session.loginWithCredentials(settings.proxy, user, password)
+                                started = true
+                                store.changeSteamSession {
+                                    store.session.loginWithCredentials(settings.proxy, user, password)
+                                }
                             },
                         )
                         OutlinedTextField(

@@ -65,7 +65,7 @@ internal fun DesktopSidebar(
             if (settings.appId != 0) {
                 NetworkImage(
                     capsuleImage(settings.appId),
-                    Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)),
+                    Modifier.size(width = 48.dp, height = 36.dp).clip(RoundedCornerShape(8.dp)),
                     fallback = settings.appName.take(1),
                 )
                 Spacer(Modifier.width(10.dp))
@@ -133,14 +133,15 @@ internal fun DesktopSidebar(
 
 @Composable
 private fun NavRow(icon: ImageVector, label: String, selected: Boolean, count: String?, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
     val color = if (selected) {
-        MaterialTheme.colorScheme.onPrimaryContainer
+        colors.onPrimaryContainer
     } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
+        colors.onSurface
     }
     Row(
         Modifier.fillMaxWidth().clip(RowShape)
-            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+            .background(if (selected) colors.primaryContainer else Color.Transparent)
             .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

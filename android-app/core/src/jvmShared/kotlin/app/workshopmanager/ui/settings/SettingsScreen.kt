@@ -14,6 +14,9 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.workshopmanager.data.AppStore
+import app.workshopmanager.data.ThemeMode
 import app.workshopmanager.i18n.AppLanguage
 import app.workshopmanager.i18n.t
 import app.workshopmanager.ui.LocalPlatformUi
@@ -80,9 +84,24 @@ fun SettingsScreen(store: AppStore, onBack: () -> Unit) {
                 }
                 LinkRow(Icons.Rounded.Language, t("界面语言"), detail) { languagePick = true }
             }
-            if (platform.supportsDynamicColor) {
-                SectionTitle(t("外观"))
-                SettingsGroup {
+            SectionTitle(t("外观"))
+            SettingsGroup {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    ThemeMode.entries.forEachIndexed { index, mode ->
+                        SegmentedButton(
+                            selected = settings.themeMode == mode,
+                            onClick = { store.updateSettings { it.copy(themeMode = mode) } },
+                            shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size),
+                        ) {
+                            Text(when (mode) {
+                                ThemeMode.System -> t("跟随系统")
+                                ThemeMode.Light -> t("浅色")
+                                ThemeMode.Dark -> t("深色")
+                            })
+                        }
+                    }
+                }
+                if (platform.supportsDynamicColor) {
                     SwitchRow(t("跟随壁纸取色"), t("使用系统动态配色代替默认主题"), settings.dynamicColor) { on ->
                         store.updateSettings { it.copy(dynamicColor = on) }
                     }

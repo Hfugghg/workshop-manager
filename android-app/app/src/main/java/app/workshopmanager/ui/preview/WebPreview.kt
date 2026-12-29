@@ -85,7 +85,8 @@ private class SandboxClient(
     /** Called on a WebView worker thread, so blocking on the fetch is fine. */
     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
         val url = request.url
-        val file = url.takeIf { it.host == HOST }?.path?.removePrefix("/")?.let { files[it.lowercase()] }
+        val file = url.takeIf { it.scheme == "https" && it.host == HOST }
+            ?.path?.removePrefix("/")?.let { files[it.lowercase()] }
             ?: return missing(view)
         return runCatching {
             val onDisk = runBlocking { source.fetch(file) }
@@ -93,7 +94,8 @@ private class SandboxClient(
         }.getOrElse { missing(view) }
     }
 
-    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = request.url.host != HOST
+    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
+        request.url.scheme != "https" || request.url.host != HOST
 
     private fun missing(view: WebView): WebResourceResponse {
         if (reported.compareAndSet(false, true)) view.post(onFailure)

@@ -27,6 +27,9 @@ class SettingsStore(private val prefs: Preferences, defaultThreads: Int = 8) {
             }.groupBy({ it.first }, { it.second }).mapValues { it.value.toSet() },
             language = prefs.getString("language").orEmpty(),
             autoUpdateCheck = prefs.getBoolean("autoUpdateCheck", true),
+            themeMode = prefs.getString("themeMode").let { saved ->
+                ThemeMode.entries.firstOrNull { it.preferenceValue == saved } ?: ThemeMode.System
+            },
         )
     )
     val settings = _settings.asStateFlow()
@@ -57,6 +60,7 @@ class SettingsStore(private val prefs: Preferences, defaultThreads: Int = 8) {
                     new.blockedTags.flatMap { (appId, tags) -> tags.map { "$appId:$it" } }.toSet(),
                 "language" to new.language,
                 "autoUpdateCheck" to new.autoUpdateCheck,
+                "themeMode" to new.themeMode.preferenceValue,
             )
         )
     }

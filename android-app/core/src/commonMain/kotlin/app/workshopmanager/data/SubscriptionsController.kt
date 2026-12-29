@@ -5,6 +5,7 @@ import app.workshopmanager.workshop.WorkshopPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -38,6 +39,7 @@ class SubscriptionsController(
 
     private var job: Job? = null
     private var loadedAt: Long? = null
+    private val mutations = mutableListOf<Job>()
 
     fun load(appId: Int, force: Boolean = false) {
         if (appId <= 0 || !online()) return
@@ -94,17 +96,22 @@ class SubscriptionsController(
 
     fun reset() {
         job?.cancel()
+        mutations.forEach(Job::cancel)
+        mutations.clear()
+        loadedAt = null
         _state.value = SubscriptionsState()
     }
 
     fun unsubscribe(items: List<WorkshopItem>, onDone: (removed: List<WorkshopItem>, failed: Int) -> Unit) {
         val appId = _state.value.appId
         _state.update { it.copy(removing = it.removing + items.size) }
-        scope.launch {
+        mutations.removeAll { it.isCompleted }
+        mutations += scope.launch {
             val removed = mutableListOf<WorkshopItem>()
             for (item in items) {
                 try {
                     remove(appId, item.id)
+                    ensureActive()
                     removed += item
                     _state.update { s -> s.copy(items = s.items.filterNot { it.id == item.id }) }
                 } catch (e: CancellationException) {

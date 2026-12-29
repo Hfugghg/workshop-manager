@@ -1,4 +1,16 @@
 {
+  "无法连接到 Steam 文件服务器，请检查网络、系统代理或应用内的 HTTP 代理设置后重试": "Impossibile connettersi al server di file di Steam. Controlla la rete, il proxy di sistema o il proxy HTTP dell’app e riprova.",
+  "Steam 暂未提供可用的 HTTPS 文件服务器，请检查系统代理或应用内的 HTTP 代理设置后重试": "Non è disponibile un server di file HTTPS di Steam. Controlla il proxy di sistema o il proxy HTTP dell’app e riprova.",
+  "跟随系统": "Sistema",
+  "浅色": "Chiaro",
+  "深色": "Scuro",
+  "Steam 账号管理": "Gestisci account Steam",
+  "当前账号": "Account attuale",
+  "切换": "Cambia",
+  "添加 Steam 账号": "Aggiungi account Steam",
+  "移除 Steam 账号？": "Rimuovere l’account Steam?",
+  "开源许可：MIT": "Licenza open source: MIT",
+  "GitHub 项目": "Progetto su GitHub",
   "已显示 {0} 个游戏与应用，正在读取其余内容…": "{0} giochi e app visualizzati. Caricamento degli altri…",
   "正在获取 Steam 许可证…": "Recupero delle licenze Steam…",
   "! 下载失败": "! Download non riuscito",
@@ -525,5 +537,7 @@
   "搜索本地文件": "Cerca nei file locali",
   "全部游戏": "Tutti i giochi",
   "没有符合条件的本地文件": "Nessun file locale corrispondente",
-  "没有符合条件的已下载游戏": "Nessun gioco con download corrispondente"
+  "没有符合条件的已下载游戏": "Nessun gioco con download corrispondente",
+  "还有未完成的下载": "Ci sono download in sospeso",
+  "切换账号会暂停正在下载和排队的任务，已下载的内容会保留。": "Il cambio di account metterà in pausa i download in corso e in coda. I contenuti scaricati verranno conservati."
 }

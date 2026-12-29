@@ -18,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.future.await
 import kotlinx.coroutines.channels.Channel
@@ -26,6 +27,10 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.RandomAccessFile
+import java.io.IOException
+import java.net.SocketTimeoutException
+import java.net.UnknownServiceException
+import java.util.logging.Logger
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
@@ -90,30 +95,48 @@ class DepotSource private constructor(
         private val tokens = ConcurrentHashMap<String, String>()
 
         /** Runs [block] against successive servers, starting [skip] down the list, until one succeeds. */
-        suspend fun <T> onServer(skip: Int = 0, block: suspend (Server, String?) -> T): T = coroutineScope {
+        suspend fun <T : Any> onServer(
+            skip: Int = 0,
+            attemptTimeoutMs: Long? = null,
+            block: suspend (Server, String?) -> T,
+        ): T = coroutineScope {
             var failure: Exception? = null
             val first = servers.take(MAX_SERVERS)
             for (server in first.indices.map { first[(it + skip) % first.size] }) {
                 val host = server.host.orEmpty()
                 try {
-                    return@coroutineScope try {
-                        block(server, tokens[host])
-                    } catch (e: SteamKitWebRequestException) {
-                        if (e.statusCode != 403) throw e
-                        val token = content.getCDNAuthToken(appId, depotId, host, this).await()
-                        tokens[host] = token.token
-                        block(server, token.token)
+                    val request: suspend CoroutineScope.() -> T = {
+                        try {
+                            block(server, tokens[host])
+                        } catch (e: SteamKitWebRequestException) {
+                            if (e.statusCode != 403) throw e
+                            val token = content.getCDNAuthToken(appId, depotId, host, this).await()
+                            tokens[host] = token.token
+                            block(server, token.token)
+                        }
                     }
+                    return@coroutineScope if (attemptTimeoutMs == null) request() else
+                        withTimeoutOrNull(attemptTimeoutMs, request) ?: throw SocketTimeoutException()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
+                    val policyFailure = generateSequence<Throwable>(e) { it.cause }
+                        .filterIsInstance<UnknownServiceException>()
+                        .firstOrNull { it.message.orEmpty().startsWith("CLEARTEXT communication to ") }
+                    if (policyFailure != null) {
+                        val blockedHost = policyFailure.message.orEmpty().substringAfter("CLEARTEXT communication to ")
+                            .substringBefore(' ').takeIf { it.matches(HOST_NAME) }
+                        cdnLog.warning("Steam CDN cleartext blocked: candidate=${server.vHost ?: host}, destination=$blockedHost")
+                    }
                     failure = e
                 }
             }
             throw failure ?: IllegalStateException(t("没有可用的下载服务器"))
         }
 
-        suspend fun manifest(manifestId: Long, requestCode: ULong) = onServer { server, token ->
+        suspend fun manifest(manifestId: Long, requestCode: ULong) = onServer(
+            attemptTimeoutMs = if (servers.any { it.protocol == Server.ConnectionProtocol.HTTP }) 10_000L else null,
+        ) { server, token ->
             client.downloadManifest(depotId, manifestId, requestCode, server, key, cdnAuthToken = token)
         }
 
@@ -127,7 +150,6 @@ class DepotSource private constructor(
     }
 
     companion object {
-        private const val MAX_SERVERS = 5
         private const val METADATA_TIMEOUT_MS = 30_000L
         private const val MANIFEST_TIMEOUT_MS = 60_000L
 
@@ -151,13 +173,22 @@ class DepotSource private constructor(
             }
             check(key.result == EResult.OK) { t("无法读取文件，账号可能没有这个游戏（{0}）", key.result) }
 
-            val servers = withTimeout(METADATA_TIMEOUT_MS) {
-                content.getServersForSteamPipe(client.cellID, MAX_SERVERS * 4, ioScope).await()
+            val candidates = withTimeout(METADATA_TIMEOUT_MS) {
+                content.getServersForSteamPipe(client.cellID, MAX_SERVERS * 8, ioScope).await()
             }
                 .filter { it.type == "SteamCache" || it.type == "CDN" }
                 .filter { it.allowedAppIds.isEmpty() || appId in it.allowedAppIds }
-                .sortedBy { it.weightedLoad }
-            val cdn = DepotCdn(Client(client), content, appId, depotId, key.depotKey, servers)
+            val servers = depotServers(candidates, session.restrictCleartext)
+            if (session.restrictCleartext) {
+                val endpoints = candidates.distinctBy { Triple(it.protocol, it.host, it.vHost) }.joinToString {
+                    "${it.protocol}:${it.host}/${it.vHost}"
+                }
+                val selected = servers.joinToString { "${it.protocol}:${it.vHost ?: it.host}" }
+                cdnLog.info("Steam CDN candidates for app $appId: [$endpoints]; selected: [$selected]")
+            }
+            if (servers.isEmpty()) throw IOException(t("没有可用的下载服务器"))
+            val transport = if (session.restrictCleartext) restrictedCdnClient(client, candidates) else Client(client)
+            val cdn = DepotCdn(transport, content, appId, depotId, key.depotKey, servers)
 
             val code = withTimeout(METADATA_TIMEOUT_MS) {
                 content.getManifestRequestCode(depotId, appId, manifestId, parentScope = this)
@@ -171,7 +202,7 @@ class DepotSource private constructor(
             DepotSource(cacheDir, cdn, files, threads)
           } catch (e: TimeoutCancellationException) {
             // CM or CDN never answered; a bare "timed out" would leave the page spinning.
-            error(t("读取文件列表超时"))
+            throw SocketTimeoutException(t("读取文件列表超时")).apply { initCause(e) }
           }
         }
 
@@ -183,4 +214,20 @@ class DepotSource private constructor(
             return depot?.takeIf { it != 0 } ?: appId
         }
     }
+}
+
+private const val MAX_SERVERS = 5
+private val cdnLog = Logger.getLogger("WorkshopCdn")
+private val HOST_NAME = Regex("[a-zA-Z0-9.:-]+")
+
+internal fun depotServers(
+    candidates: List<Server>,
+    preferHttps: Boolean,
+): List<Server> {
+    val eligible = candidates.sortedBy { it.weightedLoad }
+    if (!preferHttps) return eligible.take(MAX_SERVERS)
+    val (https, http) = eligible.partition { it.protocol == Server.ConnectionProtocol.HTTPS }
+    // Reserve a retry for an allowed HTTP server when Steam offers one.
+    val httpsLimit = if (http.isEmpty()) MAX_SERVERS else MAX_SERVERS - 1
+    return (https.take(httpsLimit) + http).take(MAX_SERVERS)
 }

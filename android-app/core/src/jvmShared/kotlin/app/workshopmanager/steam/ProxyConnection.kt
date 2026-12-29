@@ -19,12 +19,14 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * JavaSteam's own WebSocket connection ignores proxies. When one applies to Steam, connect through
- * the app's HTTP client instead, which follows both the app's setting and the system's.
+ * JavaSteam's own WebSocket ignores proxies and its TLS engine does not pass the hostname to
+ * Android's trust manager. OkHttp supports both proxies and Android's per-domain policies.
  */
-internal val proxyAwareConnections: IConnectionFactory = IConnectionFactory { configuration, protocol ->
+internal fun steamConnections(useOkHttpForDirect: Boolean): IConnectionFactory = IConnectionFactory { configuration, protocol ->
     val client = configuration.httpClient
-    if (ProtocolTypes.WEB_SOCKET in protocol && client.usesProxy()) OkHttpConnection(client) else null
+    if (ProtocolTypes.WEB_SOCKET in protocol && (useOkHttpForDirect || client.usesProxy())) {
+        OkHttpConnection(client)
+    } else null
 }.thenResolve(IConnectionFactory.DEFAULT)
 
 private fun OkHttpClient.usesProxy(): Boolean {
