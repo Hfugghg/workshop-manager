@@ -1,5 +1,10 @@
 # Workshop Manager
 
+[![最新版本](https://img.shields.io/github/v/release/Hfugghg/workshop-manager?logo=github&label=Release&color=2563eb)](https://github.com/Hfugghg/workshop-manager/releases/latest)
+[![累计下载量](https://img.shields.io/github/downloads/Hfugghg/workshop-manager/total?label=Downloads&color=0d9488)](https://github.com/Hfugghg/workshop-manager/releases)
+[![构建与测试](https://github.com/Hfugghg/workshop-manager/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Hfugghg/workshop-manager/actions/workflows/ci.yml)
+[![MIT 许可证](https://img.shields.io/badge/License-MIT-7953b8)](LICENSE)
+
 在 Android 和 Windows 上浏览 Steam 创意工坊、管理订阅、预览文件和批量下载物品。手机可以独立连接 Steam，电脑关机后也能下载。
 
 [下载最新版](https://github.com/Hfugghg/workshop-manager/releases/latest) · [历次更新](https://github.com/Hfugghg/workshop-manager/releases) · [界面预览](#界面预览) · [常见问题](#常见问题) · [从源码构建](#从源码构建)
