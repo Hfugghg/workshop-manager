@@ -2,15 +2,15 @@
 
 在 Android 和 Windows 上浏览 Steam 创意工坊、管理订阅、预览文件和批量下载物品。手机可以独立连接 Steam，电脑关机后也能下载。
 
-[下载 v1.0.1](https://github.com/Hfugghg/workshop-manager/releases/tag/v1.0.1) · [更新说明](docs/releases/v1.0.1.md) · [界面预览](#界面预览) · [常见问题](#常见问题) · [从源码构建](#从源码构建)
+[下载最新版](https://github.com/Hfugghg/workshop-manager/releases/latest) · [历次更新](https://github.com/Hfugghg/workshop-manager/releases) · [界面预览](#界面预览) · [常见问题](#常见问题) · [从源码构建](#从源码构建)
 
 ## 下载安装
 
-| 平台 | 在发布页选择 | 安装方式 |
+| 平台 | 文件（点击下载） | 安装方式 |
 | --- | --- | --- |
-| Android 8.0 及以上 | `WorkshopManager-1.0.1.apk` | 下载签名版 APK，按系统提示安装 |
-| Windows x64 | `WorkshopManager-1.0.1-setup.exe` | 运行安装程序，默认安装到当前用户目录 |
-| Windows x64 免安装版 | `WorkshopManager-1.0.1-windows-x64-portable.zip` | 完整解压后运行 Workshop Manager |
+| Android 8.0 及以上 | [WorkshopManager-1.0.1.apk](https://github.com/Hfugghg/workshop-manager/releases/download/v1.0.1/WorkshopManager-1.0.1.apk) | 下载签名版 APK，按系统提示安装 |
+| Windows x64 | [WorkshopManager-1.0.1-setup.exe](https://github.com/Hfugghg/workshop-manager/releases/download/v1.0.1/WorkshopManager-1.0.1-setup.exe) | 运行安装程序，默认安装到当前用户目录 |
+| Windows x64 免安装版 | [WorkshopManager-1.0.1-windows-x64-portable.zip](https://github.com/Hfugghg/workshop-manager/releases/download/v1.0.1/WorkshopManager-1.0.1-windows-x64-portable.zip) | 完整解压后运行 Workshop Manager |
 
 Android 测试版与正式版的签名可能不同。若系统要求先卸载，请先备份要保留的应用私有数据。Windows 安装包尚未签名，系统可能显示安全提示。Linux 仅预留了平台接口，暂无发行包。
 
